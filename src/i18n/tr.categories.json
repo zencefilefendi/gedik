@@ -1,518 +1,647 @@
 {
  "pwn": {
   "name": "İkili İstismar",
-  "tagline": "Yerel kontrol akışını ele geçir"
+  "tagline": "Yerel kontrol akışını ele geçir",
+  "description": "Bellek güvenliği olmayan yerel programları istismar ederek durumu bozmak ve yürütmenin kontrolünü ele geçirmek. İş; kaydedilmiş işaretçileri, fonksiyon tablolarını ya da bellek ayırıcı (allocator) meta verisini ezen girdiler üretmeye, ardından bir ROP/JOP zincirine ya da `one_gadget` kabuğuna geçmeye dayanır. CTF'te en klasik kategoridir: bir ikili dosya ve uzak bir servis verilir; pwntools ve bir hata ayıklayıcıyla çözülür."
  },
  "web": {
   "name": "Web Güvenliği",
-  "tagline": "HTTP uygulamalarına ve API'lere saldır"
+  "tagline": "HTTP uygulamalarına ve API'lere saldır",
+  "description": "HTTP'ye açık uygulamalardaki, API'lerdeki ve bunların sunucu yığınlarındaki zafiyetler. Enjeksiyondan bozuk erişim kontrolüne, SSRF'ten özel hazırlanmış isteklerle ulaşılan mantık hatalarına kadar uzanır. Pentest ve CTF işi; rotaları haritalamak, parametreleri fuzz'lamak ve ilkelleri Burp, ffuf ve nuclei ile veri sızdırmaya ya da RCE'ye zincirlemek demektir."
  },
  "crypto": {
   "name": "Kriptografi",
-  "tagline": "Kusurlu şifreleme düzenlerini kır"
+  "tagline": "Kusurlu şifreleme düzenlerini kır",
+  "description": "Kriptografik ilkellere ve bunların yanlış kullanımına yönelik saldırılar: zayıf parametreler, kötü rastgelelik, padding oracle'ları, nonce tekrarı ve ev yapımı şemalar. CTF görevleri bir şifreli metin, bir oracle ya da kaynak kod verir; anahtarın veya düz metnin kurtarılmasını bekler. Araçlar hazır exploit'lerden çok SageMath, RsaCtfTool ve göreve özel matematiğe dayanır."
  },
  "reverse": {
   "name": "Tersine Mühendislik",
-  "tagline": "İkili dosyalardan mantığı geri çıkar"
+  "tagline": "İkili dosyalardan mantığı geri çıkar",
+  "description": "Derlenmiş ya da gizlenmiş kodun statik ve dinamik analiziyle mantığını, gizli anahtarlarını veya lisans kontrollerini geri çıkarmak. Bir algoritmayı aşacak ya da yeniden yazacak kadar anlamak için disassembly, decompile ve emülasyon gerekir. Temel araçlar Ghidra, IDA, radare2 ve angr'dir."
  },
  "forensics": {
   "name": "Adli Bilişim",
-  "tagline": "Kalıntılardan olayları yeniden kur"
+  "tagline": "Kalıntılardan olayları yeniden kur",
+  "description": "Disk imajlarından, bellek dökümlerinden, paket yakalamalarından ve günlük dosyalarından kanıt kurtarmak ve yorumlamak. Görev; olanları yeniden kurmak ve gizli kalıntıyı çıkarmaktır, çoğu zaman silinmiş veriyi oymak (carving) ya da katmanlı dosya biçimlerini çözmek gerekir. Volatility, Autopsy, Wireshark ve binwalk öne çıkar."
  },
  "misc": {
   "name": "Çeşitli",
-  "tagline": "Hiçbir kutuya sığmayanlar"
+  "tagline": "Hiçbir kutuya sığmayanlar",
+  "description": "Daha net bir kategoriye sığmayan görevler ve bulgular için genel kutu: betik bulmacaları, sıra dışı biçimler, bilgi soruları ve yapıştırıcı problemler. Hiçbir sinyal yeterince güçlü olmadığında sınıflandırıcının düştüğü yerdir de. Yaklaşım doğaçlamadır ve belirli bir araca bağlı değildir."
  },
  "osint": {
   "name": "OSINT",
-  "tagline": "Açık kaynaklarda iz sür"
+  "tagline": "Açık kaynaklarda iz sür",
+  "description": "Açık kaynak istihbaratı ve onu sızdıran ifşa kusurları: kullanıcı numaralandırma, meta veri, herkese açık depolama kovaları ve indekslenmiş sırlar. CTF varyantları, dağınık açık izlerden bir kişiyi, yeri ya da hesabı bulmanı ister. Pentest tarafında karşılığı keşif ve saldırı yüzeyi haritalamadır."
  },
  "stego": {
   "name": "Steganografi",
-  "tagline": "Medyada gizlenmiş veriyi çöz"
+  "tagline": "Medyada gizlenmiş veriyi çöz",
+  "description": "Görüntü, ses, video ya da belgelerin içine gizlenmiş veri ve bu medyayı işleyen ayrıştırıcılar. Görevler yükü piksel LSB'lerine, meta veriye, spektrogramlara ya da dosya sonuna eklenmiş bloklara saklar. libpng, ImageMagick, ffmpeg ve exiftool'daki ayrıştırıcı hatalarıyla kesişir; araçlar arasında zsteg, steghide ve stegseek vardır."
  },
  "mobile-android": {
   "name": "Android",
-  "tagline": "Android uygulamalarını ve sistemini kır"
+  "tagline": "Android uygulamalarını ve sistemini kır",
+  "description": "Android uygulamalarının, çalışma ortamının ve platformun güvenliği: güvensiz depolama, dışa açık bileşenler, intent kötüye kullanımı ve yerel kütüphane hataları. İş; APK'ları açmak, smali/Java okumak ve uygulamaya çalışma anında kanca atmaktır. jadx, apktool, MobSF ve Frida temel araçlardır."
  },
  "mobile-ios": {
   "name": "iOS",
-  "tagline": "iOS uygulamalarını ve platformu kır"
+  "tagline": "iOS uygulamalarını ve platformu kır",
+  "description": "iOS/iPadOS uygulamalarının ve platformun güvenliği: anahtar zinciri (keychain) yanlış kullanımı, güvensiz IPC, WebKit'e açıklık ve sandbox zayıflıkları. Analiz; IPA'ların şifresini çözmeyi, Objective-C/Swift ikililerini incelemeyi ve Frida/objection ile enstrümantasyonu içerir. Jailbreak çalışmalarında WebKit ve çekirdek işiyle büyük ölçüde örtüşür."
  },
  "hardware-iot": {
   "name": "Donanım ve IoT",
-  "tagline": "Firmware, yönlendiriciler ve gömülü sistemler"
+  "tagline": "Firmware, yönlendiriciler ve gömülü sistemler",
+  "description": "Gömülü cihazlar, firmware ve tüketici IoT'si: yönlendiriciler, kameralar, NAS'lar ve ev cihazları. Kusurlar web arayüzlerindeki komut enjeksiyonu, gömülü kimlik bilgileri ve imzasız firmware etrafında toplanır. İş; firmware'i binwalk/unblob ile çıkarmak, servisleri emüle etmek ve çapraz derlenmiş ikilileri denetlemektir."
  },
  "network": {
   "name": "Ağ Servisleri",
-  "tagline": "Protokoller ve uzak servisler"
+  "tagline": "Protokoller ve uzak servisler",
+  "description": "Ağ servislerindeki ve protokollerdeki zafiyetler: SMB, SSH, RDP, DNS, SNMP, FTP ve benzerleri. Hedef, protokol işleyişi çökme, atlatma ya da RCE için kötüye kullanılabilen dinlemedeki bir porttur. NSE ile Nmap, Metasploit ve protokolü bilen fuzzer'lar giriş noktalarıdır."
  },
  "cloud": {
   "name": "Bulut",
-  "tagline": "AWS, Azure, GCP ve SaaS"
+  "tagline": "AWS, Azure, GCP ve SaaS",
+  "description": "Bulut platformlarının ve SaaS'ın yanlış yapılandırılması ve kötüye kullanımı: aşırı yetkili IAM, açıkta kalan depolama, meta veri SSRF'i ve token hırsızlığı. Sızma testleri tek bir kimlik bilgisinden ya da rolden yönetilen servisler arasında yatay harekete geçer. Pacu, ScoutSuite, Prowler ve sağlayıcıların CLI'ları işi yönetir."
  },
  "active-directory": {
   "name": "Active Directory",
-  "tagline": "Windows etki alanını ele geçir"
+  "tagline": "Windows etki alanını ele geçir",
+  "description": "Windows etki alanlarına yönelik saldırılar: Kerberos, NTLM, AD CS, yetki devri (delegation) ve Exchange. Amaç; relay, roasting, coercion ve sertifika kötüye kullanımıyla bir dayanak noktasından Domain Admin'e yükselmektir. BloodHound, Impacket, Certipy, Rubeus ve NetExec araç setini oluşturur."
  },
  "windows-privesc": {
   "name": "Windows Yetki Yükseltme",
-  "tagline": "Windows makinede SYSTEM ol"
+  "tagline": "Windows makinede SYSTEM ol",
+  "description": "Windows'ta düşük yetkili bir kullanıcıdan SYSTEM'e ya da yöneticiye yerel yükselme. Vektörler arasında servis ve DLL ele geçirme, tırnaksız yollar, token taklidi ve zafiyetli sürücüler var. Avı WinPEAS, PrivescCheck, Seatbelt ve LOLBAS kaynakları yönlendirir."
  },
  "linux-privesc": {
   "name": "Linux Yetki Yükseltme",
-  "tagline": "Linux makinede root ol"
+  "tagline": "Linux makinede root ol",
+  "description": "Linux/Unix'te bir kullanıcı kabuğundan root'a yerel yükselme. Vektörler arasında SUID ikilileri, sudo yanlış yapılandırması, yazılabilir yollar, capabilities ve cron kötüye kullanımı var. LinPEAS, pspy ve GTFOBins standart yardımcılardır; çoğu zaman bir çekirdek exploit'iyle birlikte kullanılır."
  },
  "kernel": {
   "name": "Çekirdek İstismarı",
-  "tagline": "İşletim sisteminin çekirdeğini boz"
+  "tagline": "İşletim sisteminin çekirdeğini boz",
+  "description": "İşletim sistemi çekirdek kodunun istismarı: kullanıcı alanından erişilebilen sürücüler, sistem çağrıları ve alt sistemler. Hatalar, ring-0 yürütmesi ya da yetki yükseltmesi veren bellek bozulmaları veya mantık kusurlarıdır. CTF'te özel bir modül ve bir çekirdek imajı verilir; iş heap düzenleme, KASLR'yi aşma ve çekirdek bağlamında ROP yükü hazırlamaktır."
  },
  "blockchain": {
   "name": "Blokzincir",
-  "tagline": "Akıllı sözleşmeler ve cüzdanlar"
+  "tagline": "Akıllı sözleşmeler ve cüzdanlar",
+  "description": "Akıllı sözleşmelerin, zincirlerin ve cüzdanların güvenliği: yeniden giriş (reentrancy), erişim kontrolü, oracle manipülasyonu ve anahtar yönetimi. CTF görevleri zafiyetli bir sözleşme yayınlar ve onu boşaltmanı ya da ele geçirmeni ister. Foundry, Slither, Mythril ve Echidna temel araçlardır."
  },
  "ai-ml": {
   "name": "Yapay Zekâ / ML",
-  "tagline": "LLM uygulamaları ve ML hatları"
+  "tagline": "LLM uygulamaları ve ML hatları",
+  "description": "Makine öğrenmesi sistemlerinin ve LLM tabanlı uygulamaların güvenliği: prompt enjeksiyonu, güvensiz model serileştirme çözme, ajan araçlarının kötüye kullanımı ve eğitim verisinin ifşası. Saldırılar bir sohbet botunu araçları kötüye kullanacak şekilde jailbreak etmekten zararlı bir pickle modelini yükletmeye kadar uzanır. Testlerde garak, promptfoo ve elle hazırlanan payload'lar öne çıkar."
  },
  "containers": {
   "name": "Konteynerler",
-  "tagline": "Docker, Kubernetes ve kaçışlar"
+  "tagline": "Docker, Kubernetes ve kaçışlar",
+  "description": "Konteyner çalışma ortamlarının ve orkestrasyonun güvenliği: Docker, containerd, runc ve Kubernetes. Kusurlar; bağlamalar (mount), capabilities ve açıkta kalan API'ler üzerinden ana makineye kaçışa ya da küme içinde yatay harekete imkân verir. kube-hunter, trivy, deepce ve CDK işi destekler."
  },
  "wireless": {
   "name": "Kablosuz ve RF",
-  "tagline": "Wi-Fi, Bluetooth ve radyo"
+  "tagline": "Wi-Fi, Bluetooth ve radyo",
+  "description": "Radyo bağlantıları üzerinden saldırılar: Wi-Fi, Bluetooth, Zigbee ve her türlü RF. El sıkışmasını yakalayıp kırmayı, sahte erişim noktalarını, BLE kötüye kullanımını ve SDR ile protokol tersine mühendisliğini kapsar. aircrack-ng, bettercap ve SDR araç zincirleri tipiktir."
  },
  "ics-scada": {
   "name": "ICS / SCADA",
-  "tagline": "Endüstriyel kontrol sistemleri"
+  "tagline": "Endüstriyel kontrol sistemleri",
+  "description": "Endüstriyel kontrol sistemleri ve operasyonel teknoloji: PLC'ler, HMI'lar ve Modbus, S7 gibi protokoller. Kusurlar çoğunlukla kimlik doğrulamasız kontrol, zayıf protokoller ve güvenliği doğrudan etkileyen kırılgan firmware'lerdir. İş; ağ analizini, protokol fuzzing'ini ve üreticiye özel araçları harmanlar."
  },
  "browser": {
   "name": "Tarayıcı İstismarı",
-  "tagline": "Motorlar, JIT'ler ve sandbox'lar"
+  "tagline": "Motorlar, JIT'ler ve sandbox'lar",
+  "description": "Tarayıcı motorlarının ve JavaScript JIT'lerinin istismarı: V8, SpiderMonkey, JavaScriptCore ile DOM ve render motoru. Hatalar genellikle addrof/fakeobj ilkeline ve keyfi okuma/yazmaya götüren tür karışıklığı ya da UAF'tir; ardından render sürecinden kaçış gelir. pwn ve tersine mühendislikle derinden bağlıdır."
  },
  "supply-chain": {
   "name": "Tedarik Zinciri",
-  "tagline": "Paketler, CI/CD ve derlemeler"
+  "tagline": "Paketler, CI/CD ve derlemeler",
+  "description": "Yazılım tedarik zincirine saldırılar: zararlı ya da typosquatting paketleri, bağımlılık karışıklığı, zehirlenmiş CI/CD ve ele geçirilmiş derleme sistemleri. Yük, güvenilen bir dağıtım kanalıyla alt kullanıcılara ulaşır. Savunma ve araştırmayı osv-scanner, Dependabot ve paket deposu adli incelemesi destekler."
  },
  "vpn-edge": {
   "name": "VPN ve Uç Cihazlar",
-  "tagline": "KEV'in hedefindeki çevre cihazları"
+  "tagline": "KEV'in hedefindeki çevre cihazları",
+  "description": "İnternete açık güvenlik ve ağ cihazları: Fortinet, Ivanti, Citrix, Palo Alto, SonicWall, F5 ve Cisco ASA. Aktif olarak istismar edilen CVE'lerin orantısız büyük bir payı bunlarda toplanır; genellikle yönetim düzleminde kimlik doğrulamasız dizin geçişi ya da RCE'dir. Tek bir hata çevre güvenliğini deler; bu yüzden KEV'e hâkimdirler."
  },
  "telecom": {
   "name": "Telekom ve Mobil Ağlar",
-  "tagline": "5G, LTE, VoIP ve sinyalleşme çekirdekleri"
+  "tagline": "5G, LTE, VoIP ve sinyalleşme çekirdekleri",
+  "description": "Telekomünikasyon altyapısı ve protokolleri: 4G/5G çekirdekleri ve baz istasyonları, IMS ve VoIP (SIP, RTP), SS7, Diameter ve GTP sinyalleşmesi, baseband modemler ve SIM/eSIM. Hatalar baseband ve SIP yığınlarındaki ayrıştırıcı bellek bozulmalarından çekirdek ağ işlevlerinin kimlik doğrulamasız kontrolüne kadar uzanır. İş; protokol fuzzing'ini, SDR lab'larını (srsRAN, Open5GS) ve Wireshark çözümleyicilerini harmanlar."
  },
  "devsecops": {
   "name": "DevSecOps ve CI/CD",
-  "tagline": "Hatlar, IaC ve sırlar"
+  "tagline": "Hatlar, IaC ve sırlar",
+  "description": "Teslim hattının kendi güvenliği: CI/CD sunucuları ve runner'lar, GitHub Actions ve GitLab CI, kod olarak altyapı (IaC), artifact depoları ve sır yönetimi. Tipik kusurlar zehirlenmiş pipeline yürütmesi, güvenilmeyen girdilerle betik enjeksiyonu, sızan token'lar ve aşırı yetkili runner'lardır. Araçlar: gitleaks/trufflehog, semgrep, trivy, checkov ve pipeline'ın kendi denetim günlükleri."
  },
  "malware": {
   "name": "Zararlı Yazılım Analizi",
-  "tagline": "Düşmanca kodu parçalarına ayır"
+  "tagline": "Düşmanca kodu parçalarına ayır",
+  "description": "Zararlı yazılımların ve arka kapı eklenmiş bileşenlerin analizi: dropper'lar, loader'lar, RAT'ler, fidye yazılımları ve truva atına dönüştürülmüş paketler. İş; yapılandırmayı, C2'yi ve IOC'leri çıkarmak için statik ön incelemeyi (strings, imports, YARA), sandbox'ta çalıştırmayı ve hata ayıklayıcıyla paket açmayı birleştirir. CTF görevleri bir örnek ya da bellek imajı verip gizli anahtarı, alan adını veya bayrağı ister; araçlar Ghidra, x64dbg, FLARE-VM, CAPA ve YARA'dır."
  },
  "firmware": {
   "name": "Firmware ve Gömülü",
-  "tagline": "Cihazları çıkar, emüle et, istismar et"
+  "tagline": "Cihazları çıkar, emüle et, istismar et",
+  "description": "Yönlendiricilere, kameralara, BMC'lere, PLC'lere ve önyükleme zincirlerine gömülü yazılımın güvenliği: UEFI, bootloader'lar, RTOS imajları ve üretici web panelleri. İş; bir imaj elde etmek (üretici indirmesi, SPI flash dökümü, UART/JTAG), binwalk ile açmak ve ardından QEMU/FirmAE ile emüle edip komut enjeksiyonu, gömülü sırlar ve bellek hataları aramaktır. CTF'te 'işte bir .bin, arka kapıyı bul' olarak karşına çıkar."
  },
  "automotive": {
   "name": "Otomotiv",
-  "tagline": "Araçlar, CAN veri yolu ve ECU'lar"
+  "tagline": "Araçlar, CAN veri yolu ve ECU'lar",
+  "description": "Araç güvenliği: bilgi-eğlence ünitesi, telematik birimleri, ECU'lar, anahtarlar ve bunları birbirine bağlayan CAN/UDS tanı protokolleri. Hatalar arasında kimlik doğrulamasız tanı servisleri, IVI sistemlerindeki Bluetooth/Wi-Fi yığınlarında bellek bozulması ve uzaktan telematik ele geçirme var. Pratikte ICSim, SocketCAN (can-utils) ve Car Hacking Village görevleri gibi CTF'ler kullanılır."
  },
  "game-hacking": {
   "name": "Oyun Hackleme",
-  "tagline": "Hileler, hile önleyiciler ve oyun motorları"
+  "tagline": "Hileler, hile önleyiciler ve oyun motorları",
+  "description": "Oyun istemcilerine, sunucularına ve motorlarına saldırılar: bellek düzenleme, ağ protokolü manipülasyonu, kayıt dosyası kurcalama ve çekirdek yetki yükseltme ilkeline dönüşen hile önleyici sürücüler. CVE'ler motorları (Unreal, Source), başlatıcıları ve zafiyetli hile önleyici sürücüleri kapsar. CTF oyun görevleri, bayrağın dnSpy, Cheat Engine ya da Frida ile mantığı yamalayarak açıldığı bir Unity/Godot derlemesi verir."
  },
  "macos": {
   "name": "macOS Güvenliği",
-  "tagline": "TCC, sandbox ve XNU"
+  "tagline": "TCC, sandbox ve XNU",
+  "description": "macOS'taki zafiyetler: TCC gizlilik denetimi atlatmaları, Gatekeeper ve notarization atlatmaları, sandbox kaçışları, XPC servislerinin kötüye kullanımı ve XNU çekirdek hataları. İstismar, kullanıcı alanındaki bir mantık hatasını yetkili bir yardımcıya ya da çekirdek ilkeline zincirler. Araçlar: Hopper/Ghidra, lldb, Frida ve objective-see araçları."
  },
  "api-security": {
   "name": "API Güvenliği",
-  "tagline": "REST, GraphQL ve gRPC"
+  "tagline": "REST, GraphQL ve gRPC",
+  "description": "OWASP API Top 10'u izleyen, makinelere açık API'lere özgü kusurlar: nesne ve fonksiyon düzeyinde bozuk yetkilendirme, toplu atama, aşırı veri ifşası, GraphQL introspection ve toplu istek kötüye kullanımı, eksik hız sınırları. Test; şemayı geri çıkarmak (OpenAPI, introspection), ardından istekleri Burp, Postman, graphql-cop ve Kiterunner ile tekrarlayıp değiştirmektir."
  },
  "radio-sdr": {
   "name": "Radyo ve SDR",
-  "tagline": "Sub-GHz, RFID, Bluetooth, uydular"
+  "tagline": "Sub-GHz, RFID, Bluetooth, uydular",
+  "description": "Klasik Wi-Fi dışındaki radyo bağlantılarına saldırılar: sub-GHz kumandalar ve garaj kapıları (tekrar oynatma, kayan kod saldırıları), RFID/NFC kartlar, Bluetooth Low Energy, Zigbee/Z-Wave, LoRa, GPS sahteciliği ve uydu indirme bağlantıları. CTF radyo görevleri GNU Radio, Universal Radio Hacker ya da inspectrum ile demodüle edilecek bir IQ kaydı verir; donanım lab'larında HackRF, Flipper Zero ve Proxmark3 kullanılır."
  },
  "side-channel": {
   "name": "Yan Kanallar",
-  "tagline": "Sırları zamanlama ve donanım üzerinden sızdır"
+  "tagline": "Sırları zamanlama ve donanım üzerinden sızdır",
+  "description": "Bir mantık hatası yerine gözlemlenebilir davranış üzerinden bilgi sızıntıları: zamanlama farkları, önbellek saldırıları (Flush+Reload, Prime+Probe), spekülatif yürütme (Spectre, Meltdown, Downfall), güç ve EM analizi ve hata enjeksiyonu (glitching, Rowhammer). CTF'lerde parola kontrollerinde zamanlama oracle'ları, AES anahtarlarını kurtarmak için güç izleri (ChipWhisperer) ve önbellek zamanlama bulmacaları görülür."
  },
  "space": {
   "name": "Uzay ve Uydular",
-  "tagline": "Yer istasyonları, CubeSat'ler, telemetri"
+  "tagline": "Yer istasyonları, CubeSat'ler, telemetri",
+  "description": "Uzay sistemlerinin güvenliği: uydu komut ve telemetri bağlantıları, yer istasyonu yazılımları, uçuş yazılımı çatıları (NASA cFS, F Prime) ve aralarındaki protokoller (CCSDS). Zafiyetler arasında kimlik doğrulamasız telekomutlar ve uçuş yazılımındaki bellek hataları var. Hack-A-Sat tarzı CTF'ler RF'i, tersine mühendisliği ve yörünge mekaniğini harmanlar."
  },
  "databases": {
   "name": "Veritabanları",
-  "tagline": "Motorlar ve veri depoları"
+  "tagline": "Motorlar ve veri depoları",
+  "description": "Veritabanı motorlarındaki ve veri depolarındaki zafiyetler: MySQL, PostgreSQL, MongoDB, Redis, Oracle ve SQLite. Sorunlar arasında kimlik doğrulama atlatma, güvensiz fonksiyonlar, serileştirme çözme ve yerel motordaki bellek bozulması var. Üstüne kurulan bir uygulamadaki SQL enjeksiyonundan ayrıdır."
  },
  "cms": {
   "name": "CMS ve Eklentiler",
-  "tagline": "WordPress, Drupal, Joomla ve diğerleri"
+  "tagline": "WordPress, Drupal, Joomla ve diğerleri",
+  "description": "İçerik yönetim platformları ve eklenti ekosistemleri: WordPress, Drupal, Joomla ve benzerleri. Platform çekirdeği genellikle sağlamdır; gerçek dünyadaki hataların çoğu üçüncü taraf eklenti ve temalarda yaşar. PHP web kusurlarından oluşan geniş bir saldırı yüzeyi: SQLi, XSS, dosya yükleme ve kimlik doğrulama atlatma."
  },
  "virtualization": {
   "name": "Sanallaştırma",
-  "tagline": "Hipervizör ve VM kaçışları"
+  "tagline": "Hipervizör ve VM kaçışları",
+  "description": "Hipervizörlerin ve emülatörlerin güvenliği: VMware ESXi/Workstation, Hyper-V, VirtualBox ve QEMU. Ödül, emüle edilen aygıt hataları ya da paylaşılan bileşen kusurları üzerinden misafirden ana makineye kaçıştır. Araştırma derin aygıt modeli bilgisi ve yerel istismar becerisi gerektirir."
  },
  "email": {
   "name": "E-posta",
-  "tagline": "Posta sunucuları ve istemcileri"
+  "tagline": "Posta sunucuları ve istemcileri",
+  "description": "Posta aktarım ajanları ve istemcileri: Exim, Postfix, Sendmail, Zimbra, Roundcube ve Exchange. Kusurlar ileti ayrıştırmada kimlik doğrulamasız RCE'den başlık enjeksiyonuna ve web posta XSS'ine kadar uzanır. Tarihsel olarak solucan gibi yayılabilen, kimlik doğrulama öncesi, internet çapında hataların kaynağı olmuştur."
  },
  "nosql-injection": {
   "name": "NoSQL Enjeksiyonu",
-  "tagline": "Belge veritabanlarında operatör enjeksiyonu"
+  "tagline": "Belge veritabanlarında operatör enjeksiyonu",
+  "description": "NoSQL sorgu dillerine enjeksiyon; çoğunlukla JSON gövdeleri ya da `param[$ne]=` sorgu dizgeleri üzerinden sızdırılan MongoDB operatörleri (`$ne`, `$gt`, `$regex`, `$where`). Sonuç kimlik doğrulama atlatma, regex oracle'larıyla kör veri çıkarma ve `$where` ya da sunucu tarafı JS ile kod çalıştırmadır. Burp ve nosqlmap ile test edilir; katı şema doğrulaması ve tipli sorgularla düzeltilir."
  },
  "ldap-injection": {
   "name": "LDAP ve XPath Enjeksiyonu",
-  "tagline": "Dizin ve XML sorgularına enjekte et"
+  "tagline": "Dizin ve XML sorgularına enjekte et",
+  "description": "Güvenilmeyen girdinin LDAP filtrelerine ya da XPath ifadelerine eklenmesi, saldırganın sorguyu yeniden yazmasına izin verir: bir girişi atlatmak için `*)(uid=*))(|(uid=*` ya da dizin özniteliklerini kör boolean yöntemle çıkarmak. Kurumsal SSO portallarında ve XML tabanlı uygulamalarda yaygındır. RFC 4515'e göre kaçış ve parametreli XPath ile düzeltilir."
  },
  "jwt-oauth": {
   "name": "JWT, OAuth ve SSO Kusurları",
-  "tagline": "Token'ları sahtele, oturumları ele geçir"
+  "tagline": "Token'ları sahtele, oturumları ele geçir",
+  "description": "Bozuk token ve federasyon mantığı: JWT `alg:none` ya da RS256->HS256 karışıklığı, zayıf HMAC sırları, `kid`/`jku` başlık enjeksiyonu, OAuth yönlendirme URI'si ve state kusurları, SAML imza sarmalama ve eksik audience kontrolleri. Sonuç hesap ele geçirme ya da sahte yönetici oturumlarıdır. Araçlar: jwt_tool, hashcat 16500 modu, Burp'ün JWT Editor'ü ve SAML Raider."
  },
  "cache-poisoning": {
   "name": "Web Önbellek Zehirleme ve Aldatma",
-  "tagline": "CDN'e senin payload'ını sundur"
+  "tagline": "CDN'e senin payload'ını sundur",
+  "description": "Kullanıcı ile uygulama arasındaki önbellekleri kötüye kullanmak: önbelleğe alınan yanıtlara yansıyan anahtarsız başlıklar (`X-Forwarded-Host`), parametre gizleme ve kurbanın özel sayfasını statik görünen bir URL altında saklatan önbellek aldatması. Tek bir istek her ziyaretçiyi zehirleyebilir. Param Miner ve PortSwigger araştırma teknikleriyle test edilir."
  },
  "crlf-injection": {
   "name": "CRLF ve Başlık Enjeksiyonu",
-  "tagline": "Yanıtları böl, başlık enjekte et"
+  "tagline": "Yanıtları böl, başlık enjekte et",
+  "description": "HTTP başlıklarına, günlüklere ya da SMTP komutlarına enjekte edilen satır başı/satır sonu dizileri (`%0d%0a`). Etkileri: yanıt bölme, çerez ayarlama, enjekte edilen gövdeyle XSS, günlük sahteciliği ve e-posta başlık enjeksiyonu. Yönlendirmeler ve başlık yansıtan parametreler kodlanmış CRLF varyantlarıyla fuzz'lanarak tespit edilir."
  },
  "clickjacking-cors": {
   "name": "CORS ve Clickjacking",
-  "tagline": "Tarayıcının güven sınırlarını kötüye kullan"
+  "tagline": "Tarayıcının güven sınırlarını kötüye kullan",
+  "description": "Yanlış yapılandırılmış kökenler arası politikalar: her `Origin`'i kimlik bilgileriyle yansıtan, `null`'a güvenen ya da alan adlarını sonek eşleştirmesiyle kabul eden CORS ve `X-Frame-Options`/`frame-ancestors` olmadan çerçevelenebilen sayfalar. Saldırganlar kimliği doğrulanmış API yanıtlarını siteler arası okur ya da kullanıcıları tıklamaya kandırır. Burp'te hazırlanmış bir Origin başlığı ve bir çerçeveleme PoC'u ile test edilir."
  },
  "redos": {
   "name": "ReDoS",
-  "tagline": "Felaket düzeyinde regex geri izleme"
+  "tagline": "Felaket düzeyinde regex geri izleme",
+  "description": "İç içe ya da örtüşen niceleyicilere (`(a+)+$`) sahip düzenli ifadeler, hazırlanmış girdide üstel geri izleme yaparak istek başına bir işlemci çekirdeğini kilitler. npm/PyPI doğrulama kütüphanelerinde son derece yaygındır. Adaylar regexploit ya da recheck ile bulunur; doğrusal zamanlı motorlar (RE2) ya da yeniden yazılmış kalıplarla düzeltilir."
  },
  "mass-assignment": {
   "name": "Toplu Atama ve Mantık Kusurları",
-  "tagline": "Ayarlamaman gereken alanları ayarla"
+  "tagline": "Ayarlamaman gereken alanları ayarla",
+  "description": "İstek parametrelerini doğrudan modellere bağlayan çatılar, saldırganın `isAdmin`, `role` ya da `balance` gibi alanları ayarlamasına izin verir; ilgili iş mantığı kusurları akışları bozar (negatif miktarlar, atlanan adımlar, yarışsız kupon tekrarı). Bir payload imzası yoktur; yanıtlardaki gizli alanları okuyup istekleri fazladan parametrelerle tekrarlayarak bulunur."
  },
  "dll-hijacking": {
   "name": "DLL ve İkili Dosya Yerleştirme",
-  "tagline": "Saldırganın kütüphanesini yükle"
+  "tagline": "Saldırganın kütüphanesini yükle",
+  "description": "Yetkili bir program, saldırganın yazabildiği bir konumdan kütüphane ya da çalıştırılabilir dosya yükler: DLL arama sırası ele geçirme, hayalet DLL'ler, tırnaksız servis yolları, yazılabilir `PATH` girdileri, Linux'ta `LD_PRELOAD`/RPATH sorunları ve macOS'ta dylib ele geçirme. Yetki yükseltme ya da kalıcılık sağlar. Procmon, PrivescCheck, WinPEAS ve linpeas ile bulunur."
  },
  "symlink": {
   "name": "Bağlantı Takibi ve TOCTOU",
-  "tagline": "Dosya sisteminde yarışı kazan"
+  "tagline": "Dosya sisteminde yarışı kazan",
+  "description": "Saldırganın kontrol ettiği sembolik bağlantıları, sert bağlantıları ya da junction'ları izleyen ya da bir dosyayı kontrol edip sonra kullanan yetkili kod. Klasik sonuçlar: `/etc/shadow`'u ya da bir sistem DLL'ini ezmek, yalnızca root'un okuyabildiği dosyaları okumak, kurulum programları ve antivirüs motorları üzerinden yetki yükseltmek. İstismar araçları: symboliclink-testing-tools (Windows), Linux'ta inotify tabanlı yarış betikleri."
  },
  "insecure-randomness": {
   "name": "Güvensiz Rastgelelik",
-  "tagline": "Tahmin edilemeyeni tahmin et"
+  "tagline": "Tahmin edilemeyeni tahmin et",
+  "description": "Öngörülebilir kaynaklardan üretilen güvenlik token'ları, anahtarlar ya da nonce'lar: `Math.random`, zamanla tohumlanmış `rand()`, Mersenne Twister durumunun kurtarılması, kısa ya da tekrar kullanılan IV'ler. Saldırganların parola sıfırlama token'larını, oturum kimliklerini ya da anahtarları tahmin etmesine izin verir. CTF klasikleri: 624 çıktıdan MT19937 durumunu kurtarmak, zaman tohumunu kaba kuvvetle bulmak."
  },
  "sqli": {
   "name": "SQL Enjeksiyonu",
-  "tagline": "SQL sorgularına enjekte et"
+  "tagline": "SQL sorgularına enjekte et",
+  "description": "SQL'e eklenen güvenilmeyen girdi, saldırganın sorgu yapısını değiştirmesine izin verir. Etkisi kimlik doğrulama atlatmadan tüm verinin sızdırılmasına, bazı motorlarda dosya erişimi ya da RCE'ye kadar uzanır. sqlmap ya da elle hazırlanan UNION/boolean/zamana dayalı payload'larla tespit edilip silaha dönüştürülür."
  },
  "xss": {
   "name": "Siteler Arası Betik (XSS)",
-  "tagline": "Kurbanın oturumunda betik çalıştır"
+  "tagline": "Kurbanın oturumunda betik çalıştır",
+  "description": "Kodlanmadan yansıtılan ya da saklanan, saldırganın kontrolündeki veri kurbanın tarayıcısında betik olarak çalışır. Oturum hırsızlığına, bağlam içi istek sahteciliğine ve arayüz manipülasyonuna imkân verir. dalfox ya da XSStrike ile bulunur; hazırlanmış DOM, yansıtılan ya da saklanan noktalar üzerinden istismar edilir."
  },
  "csrf": {
   "name": "Siteler Arası İstek Sahteciliği (CSRF)",
-  "tagline": "Kimliği doğrulanmış işlemleri zorla"
+  "tagline": "Kimliği doğrulanmış işlemleri zorla",
+  "description": "Kurbanın tarayıcısı, kimliğinin doğrulandığı bir siteye geçerli bir anti-CSRF token'ı gerektirmeden durum değiştiren istekler göndermeye kandırılır. İstenmeyen hesap ya da yapılandırma değişikliklerine yol açar. Test; token'ın varlığını, bağlanışını ve SameSite durumunu kontrol eder."
  },
  "ssrf": {
   "name": "Sunucu Taraflı İstek Sahteciliği (SSRF)",
-  "tagline": "Sunucuya senin yerine istek attır"
+  "tagline": "Sunucuya senin yerine istek attır",
+  "description": "Sunucu, saldırganın seçtiği hedeflere istek göndermeye zorlanır ve iç servislere ya da bulut meta verisine ulaşır. Kimlik bilgisi hırsızlığı için 169.254.169.254 IMDS'ye klasik bir geçiştir. interactsh/Gopherus ve URL ayrıştırıcı atlatma hileleriyle yoklanır."
  },
  "xxe": {
   "name": "XML Dış Varlık (XXE)",
-  "tagline": "XML varlık genişlemesini kötüye kullan"
+  "tagline": "XML varlık genişlemesini kötüye kullan",
+  "description": "Hoşgörülü bir XML ayrıştırıcı saldırganın tanımladığı dış varlıkları çözer; dosya okumaya, SSRF'e ve bazen RCE'ye ya da DoS'a imkân verir. Bant dışı varyantlar veriyi saldırganın sunucusuna sızdırır. İstismarı XXEinjector ve elle hazırlanan DOCTYPE payload'ları yürütür."
  },
  "ssti": {
   "name": "Sunucu Taraflı Şablon Enjeksiyonu (SSTI)",
-  "tagline": "Şablon sandbox'ından kaç"
+  "tagline": "Şablon sandbox'ından kaç",
+  "description": "Sunucu tarafı bir şablonun (Jinja2, Freemarker, Velocity, Twig) parçası olarak değerlendirilen kullanıcı girdisi, saldırganın kod çalıştırmaya kaçmasına izin verir. Etkisi bilgi ifşasından dilin çalışma ortamı üzerinden tam RCE'ye kadar uzanır. SSTImap ve tplmap tespiti ve kaçışı otomatikleştirir."
  },
  "deserialization": {
   "name": "Güvensiz Serileştirme Çözme",
-  "tagline": "Nesne grafiklerini silaha dönüştür"
+  "tagline": "Nesne grafiklerini silaha dönüştür",
+  "description": "Güvenilmeyen serileştirilmiş veri nesnelere dönüştürülür ve kod çalıştırmaya ulaşan gadget zincirlerini tetikler. Java, .NET, PHP ve Python pickle'da öne çıkar. Payload'ları ysoserial, ysoserial.net, phpggc ve marshalsec üretir."
  },
  "command-injection": {
   "name": "İşletim Sistemi Komut Enjeksiyonu",
-  "tagline": "Kabuk komutu sızdır"
+  "tagline": "Kabuk komutu sızdır",
+  "description": "Girdi etkisizleştirilmeden bir kabuğa ya da komut yorumlayıcısına ulaşır ve saldırganın işletim sistemi komutları eklemesine ya da değiştirmesine izin verir. Ana makinede RCE'ye doğrudan bir yoldur. commix keşfi otomatikleştirir; elle testte ayırıcılar, yerine koyma ve kör bant dışı geri çağrılar kullanılır."
  },
  "code-injection": {
   "name": "Kod Enjeksiyonu",
-  "tagline": "eval/OGNL/EL içine enjekte et"
+  "tagline": "eval/OGNL/EL içine enjekte et",
+  "description": "Girdi bir yorumlayıcı ya da ifade dili tarafından kod olarak değerlendirilir: eval, OGNL, EL/SpEL ya da dinamik require. Uygulamanın çalışma ortamı içinde çalıştığı için işletim sistemi komut enjeksiyonundan ayrılır. Log4Shell/JNDI ve Struts OGNL tipik örneklerdir."
  },
  "path-traversal": {
   "name": "Dizin Geçişi (Path Traversal)",
-  "tagline": "Amaçlanan dizinin dışına çık"
+  "tagline": "Amaçlanan dizinin dışına çık",
+  "description": "Yeterince doğrulanmamış yol girdisi, saldırganın amaçlanan dizin dışındaki dosyalara başvurmasına izin verir; LFI ve RFI de buna dahildir. Sırları ve kaynak kodu okur; günlük zehirleme ya da saldırgan içeriğinin dahil edilmesiyle RCE'ye ulaşabilir. Kaldıraçlar nokta-nokta dizileri, kodlamalar ve null baytlardır."
  },
  "file-upload": {
   "name": "Kısıtlanmamış Dosya Yükleme",
-  "tagline": "Çalıştırılabilir bir dosya yerleştir"
+  "tagline": "Çalıştırılabilir bir dosya yerleştir",
+  "description": "Bir yükleme özelliği tehlikeli dosya türlerini kabul eder ya da depolamayı kısıtlamaz; saldırganın bir web kabuğu yerleştirmesine ya da dosyaların üzerine yazmasına izin verir. Çoğu zaman bir web sunucusunda RCE'ye giden en kısa yoldur. İstismar uzantılar, content-type, sihirli baytlar ve yol kontrolüyle oynar."
  },
  "auth-bypass": {
   "name": "Kimlik Doğrulama Atlatma",
-  "tagline": "Geçerli kimlik bilgisi olmadan gir"
+  "tagline": "Geçerli kimlik bilgisi olmadan gir",
+  "description": "Kimlik doğrulama mekanizmasındaki kusurlar, saldırganın geçerli kimlik bilgileri olmadan bir kimliğe bürünmesine izin verir: eksik kontroller, mantık hataları, token sahteciliği ya da varsayılan hesaplar. Bozuk oturum yönetimi ve MFA atlatma da buna dahildir. Sonuç, korunan işlevlere kimlik doğrulama öncesi erişimdir."
  },
  "idor": {
   "name": "Bozuk Erişim Kontrolü",
-  "tagline": "Erişmemen gereken nesnelere ulaş"
+  "tagline": "Erişmemen gereken nesnelere ulaş",
+  "description": "Yetkilendirme nesne ya da işlev başına uygulanmaz; saldırgan, klasik olarak bir kimliği değiştirerek (IDOR) başka bir kullanıcının verisine ya da yetkili işlemlere ulaşır. Eksik işlev düzeyi kontrollerini ve zorla gezinmeyi kapsar. Test, başvuruları numaralandırır ve kiracılar arası erişimi dener."
  },
  "open-redirect": {
   "name": "Açık Yönlendirme",
-  "tagline": "Saldırgan alan adına yönlendir"
+  "tagline": "Saldırgan alan adına yönlendir",
+  "description": "Yönlendirme hedefi doğrulanmamış girdiden alınır ve kullanıcıları saldırganın seçtiği siteye gönderir. Oltalamada ve OAuth token hırsızlığı ile SSRF filtre atlatmanın bir parçası olarak işe yarar. Test return/next/url parametrelerini ve başlık tabanlı yönlendirmeleri kurcalar."
  },
  "prototype-pollution": {
   "name": "Prototip Kirletme",
-  "tagline": "Object.prototype'ı zehirle"
+  "tagline": "Object.prototype'ı zehirle",
+  "description": "Bir JavaScript birleştirme ya da özellik atama rutini, saldırganın Object.prototype'a yazmasına ve tüm nesnelerin miras aldığı özellikleri enjekte etmesine izin verir. Sonuçları DoS'tan yetki yükseltmeye, XSS'e ve Node'da gadget'larla RCE'ye kadar uzanır. Payload'lar __proto__, constructor ve prototype anahtarlarını hedefler."
  },
  "request-smuggling": {
   "name": "HTTP İstek Kaçakçılığı",
-  "tagline": "Ön ve arka uçları senkrondan çıkar"
+  "tagline": "Ön ve arka uçları senkrondan çıkar",
+  "description": "Ön uç ile arka uç sunucuların istek sınırları (CL'ye karşı TE) konusundaki anlaşmazlığı, saldırganın gizli bir istek kaçırmasına izin verir. Önbellek zehirlemeye, istek ele geçirmeye ve ön uç denetimlerinin atlatılmasına imkân verir. CL.TE/TE.CL/TE.TE varyantlarının tespitini Burp'ün smuggler araçları yürütür."
  },
  "buffer-overflow": {
   "name": "Arabellek Taşması",
-  "tagline": "Yığın ya da heap arabelleğini taşır"
+  "tagline": "Yığın ya da heap arabelleğini taşır",
+  "description": "Bir arabelleğin sınırları ötesine yazmak, yığın ya da heap'teki komşu belleği bozar; dönüş adreslerini, işaretçileri ya da bellek ayırıcı meta verisini ezer. Yerel kod çalıştırmaya giden klasik yoldur. pwntools ve GEF altında kalıp ofsetleri, ROP zincirleri ve heap düzenlemeyle istismar edilir."
  },
  "use-after-free": {
   "name": "Use-After-Free",
-  "tagline": "Serbest bırakılmış işaretçiyi sallandır"
+  "tagline": "Serbest bırakılmış işaretçiyi sallandır",
+  "description": "Bellek serbest bırakıldıktan sonra kullanılır; o ayırmayı geri alan saldırgan, eskimiş nesnenin içeriğini kontrol eder. Tarayıcılarda ve çekirdeklerde baskın bir hata sınıfıdır; tür karışıklığı ve keyfi okuma/yazma verir. İstismar, boşluğun üzerine kontrollü bir nesne yerleştirmek için heap'i düzenler."
  },
  "double-free": {
   "name": "Çift Serbest Bırakma",
-  "tagline": "Aynı bloğu iki kez serbest bırak"
+  "tagline": "Aynı bloğu iki kez serbest bırak",
+  "description": "Aynı ayırma birden fazla kez serbest bırakılır; bellek ayırıcının serbest listeleri bozulur ve örtüşen ayırmalar mümkün olur. glibc'de bu, keyfi yazma ilkeli için tcache/fastbin zehirlemesinin tohumudur. pwn görevlerinde temel bir heap tekniğidir."
  },
  "integer-overflow": {
   "name": "Tamsayı Taşması",
-  "tagline": "Aritmetiği sarıp hataya çevir"
+  "tagline": "Aritmetiği sarıp hataya çevir",
+  "description": "Bir türün aralığını aşan aritmetik başa döner ve yanlış bir boyut ya da indeks üretir. Çoğu zaman küçük boyutlu bir ayırmanın ve ardından gelen heap taşmasının habercisidir. Ayırmalar ve döngüler etrafındaki boyut hesaplamaları ve sınır matematiği denetlenerek bulunur."
  },
  "format-string": {
   "name": "Biçim Dizgesi",
-  "tagline": "Denetimsiz biçim argümanlarını kötüye kullan"
+  "tagline": "Denetimsiz biçim argümanlarını kötüye kullan",
+  "description": "Saldırganın kontrolündeki veri printf ailesinden bir biçim dizgesi olarak kullanılır ve %x/%s okumalarını ve %n yazmalarını açığa çıkarır. Bellek ifşası (yığın kanaryaları ve libc sızıntıları dahil) ve keyfi yazma sağlar. Önce sızdırıp sonra GOT girdilerinin üzerine yazmak için klasik bir CTF ilkelidir."
  },
  "type-confusion": {
   "name": "Tür Karışıklığı",
-  "tagline": "Bir türü başka bir türle karıştır"
+  "tagline": "Bir türü başka bir türle karıştır",
+  "description": "Kod bir nesneyi gerçekte olduğundan farklı bir tür olarak ele alır; alanlar yanlış yorumlanır ve sınırlar uyuşmaz. JIT motorlarında bu doğrudan addrof/fakeobj ve keyfi okuma/yazma verir. Tarayıcı ve dil çalışma ortamı istismarında başı çeken bir sınıftır."
  },
  "out-of-bounds": {
   "name": "Sınır Dışı Erişim",
-  "tagline": "Sınırın ötesini oku ya da yaz"
+  "tagline": "Sınırın ötesini oku ya da yaz",
+  "description": "Bir indeks ya da işaretçi, okuma veya yazma için bir ayırmanın sınırlarının dışına çıkar. Sınır dışı okumalar komşu belleği sızdırır (Heartbleed'deki gibi); sınır dışı yazmalar onu kontrol akışını ele geçirmeye doğru bozar. Kökü yerel koddaki eksik ya da hatalı sınır kontrolleridir."
  },
  "race-condition": {
   "name": "Yarış Durumu / TOCTOU",
-  "tagline": "Adımlar arasındaki pencereyi kazan"
+  "tagline": "Adımlar arasındaki pencereyi kazan",
+  "description": "Davranış eşzamanlı işlemlerin zamanlamasına bağlıdır; adımları araya sokan bir saldırgan tutarsız bir duruma ulaşır. Kontrol zamanı/kullanım zamanı dosya yarışları ve çift okuma (double-fetch) çekirdek hataları tipiktir. İstismar, çoğu zaman dosya sistemi ya da sinyal hileleriyle o dar pencereyi zorlar."
  },
  "null-deref": {
   "name": "NULL İşaretçi Başvurusu",
-  "tagline": "Boş erişimde çök"
+  "tagline": "Boş erişimde çök",
+  "description": "Kod NULL olabilen bir işaretçiyi kullanır ve genellikle süreci çökerterek hizmet reddine yol açar. Düşük belleğin eşlenebildiği yerlerde ya da çekirdek bağlamında zaman zaman istismar edilebilir. Kontrol edilmeyen dönüş değerleri ve isteğe bağlı alanlar izlenerek bulunur."
  },
  "memory-leak": {
   "name": "Bellek Sızıntısı",
-  "tagline": "Zamanla belleği tüket"
+  "tagline": "Zamanla belleği tüket",
+  "description": "Ayrılan bellek hiç serbest bırakılmaz; uzun süre çalışan ya da saldırganın tetiklediği döngüler kaynakları tüketip servisi yavaşlatır veya çökertir. Kontrol akışından çok bir güvenilirlik ve erişilebilirlik sorunudur. Valgrind/ASan ve sürekli yükle tespit edilir."
  },
  "info-disclosure": {
   "name": "Bilgi İfşası",
-  "tagline": "Görmemen gereken veriyi sızdır"
+  "tagline": "Görmemen gereken veriyi sızdır",
+  "description": "Hassas veri hata mesajları, ayrıntılı yanıtlar, hata ayıklama çıktısı, günlükler ya da tahmin edilebilir uç noktalar üzerinden açığa çıkar. Yığın izlerinden ve iç yollardan kimlik bilgilerine ve kişisel verilere kadar uzanır. Çoğu zaman daha ağır bir saldırının kilidini açan keşif adımıdır."
  },
  "hardcoded-creds": {
   "name": "Gömülü / Varsayılan Kimlik Bilgileri",
-  "tagline": "Ürünün içine gömülmüş anahtarlar"
+  "tagline": "Ürünün içine gömülmüş anahtarlar",
+  "description": "Kimlik bilgileri, API anahtarları ya da kriptografik materyal koda veya firmware'e gömülüdür ya da değiştirilemez varsayılanlar olarak gelir. İkili dosyaya ya da ürüne sahip herkes sırra da sahip olur. strings ile, firmware'i decompile ederek ya da varsayılan kimlik bilgisi listelerine bakarak kurtarılır."
  },
  "weak-crypto": {
   "name": "Zayıf Kriptografi",
-  "tagline": "Bozuk ilkeller ve RNG"
+  "tagline": "Bozuk ilkeller ve RNG",
+  "description": "Bozuk ya da yanlış yapılandırılmış kriptografi kullanımı: eskimiş şifreler ve özetler, ECB kipi, yetersiz rastgelelik, sabit IV/tuzlar ya da hatalı imza doğrulama. Sahteciliğe, şifre çözmeye ya da tahmin edilebilir token'lara imkân verir. Algoritma seçimi, kip ve anahtar/nonce yönetimi gözden geçirilerek değerlendirilir."
  },
  "cert-validation": {
   "name": "Hatalı Sertifika Doğrulama",
-  "tagline": "Kötü bir sertifikaya güven"
+  "tagline": "Kötü bir sertifikaya güven",
+  "description": "TLS/X.509 doğrulaması eksik ya da kusurludur: atlanan kontroller, doğrulanmamış ana makine adları ya da kabul edilen kendinden imzalı zincirler. Aksi halde şifreli olan trafiğin ortadaki adam saldırısıyla dinlenmesinin yolunu açar. Güven yapılandırması ve istemci doğrulama kodu incelenerek tespit edilir."
  },
  "dos": {
   "name": "Hizmet Reddi",
-  "tagline": "Hedefi çökert"
+  "tagline": "Hedefi çökert",
+  "description": "Bir kusur, saldırganın kaynakları tüketmesine ya da hedefi çökertmesine ve meşru kullanıcıların hizmet almasını engellemesine izin verir. Nedenler arasında sınırsız ayırma, algoritmik karmaşıklık (ReDoS), özyineleme ve erişilebilir assert'ler var. Yalnızca etkiye dayanır: asıl sonuç erişilebilirlik olduğunda bu sınıfa girer."
  },
  "privesc": {
   "name": "Yetki Yükseltme",
-  "tagline": "Daha yüksek yetkiler kazan"
+  "tagline": "Daha yüksek yetkiler kazan",
+  "description": "Bir kusur, bir aktörün kendisine atananın ötesinde yetkiler kazanmasına izin verir: kullanıcıdan root/SYSTEM'e ya da bir rolden daha yükseğine. İşletim sistemi, uygulama ve konteyner bağlamlarını kapsayan genel bir yetki yükseltme sonucudur. İlk dayanak noktasından sonraki olağan ikinci aşamadır."
  },
  "rce": {
   "name": "Uzaktan Kod Çalıştırma",
-  "tagline": "Hedefte kod çalıştır"
+  "tagline": "Hedefte kod çalıştır",
+  "description": "Saldırganın hedefte keyfi kod çalıştırdığı etki sınıfı; genellikle uzaktan ve çoğu zaman kimlik doğrulaması olmadan. Enjeksiyon, serileştirme çözme ya da bellek bozulmasıyla ulaşılan en ağır sonuçtur. Kök neden hatası olarak değil, sonuç olarak etiketlenir."
  },
  "sandbox-escape": {
   "name": "Sandbox Kaçışı",
-  "tagline": "Hapisten kurtul"
+  "tagline": "Hapisten kurtul",
+  "description": "Kod, onu sınırlamak için tasarlanmış bir yalıtım sınırından kurtulur: bir VM, konteyner, tarayıcı render süreci, yorumlayıcı sandbox'ı ya da seccomp hapsi. Kaçış, kısıtlı yürütmeden ana makineye ya da daha geniş bir bağlama yükseltir. Tarayıcı, sanallaştırma ve konteyner istismarının merkezindedir."
  },
  "injection-other": {
   "name": "Diğer Enjeksiyonlar",
-  "tagline": "LDAP, XML ve başlık enjeksiyonu"
+  "tagline": "LDAP, XML ve başlık enjeksiyonu",
+  "description": "Yaygın web kümesi dışındaki yorumlayıcılara ve protokollere enjeksiyon: LDAP, XPath, NoSQL, CRLF/başlık, günlük ve posta enjeksiyonu. Girdi, denetimleri atlatmak ya da içerik sahtelemek için bir sorgunun veya iletinin yapısını değiştirir. Daha seyrek ama etkili varyantlar olarak birlikte gruplanır."
  },
  "lang-c": {
   "name": "C",
-  "tagline": "Bellek güvensiz iş beygiri"
+  "tagline": "Bellek güvensiz iş beygiri",
+  "description": "C ile yazılmış zafiyetli kod; işletim sistemi çekirdeklerinin, ağ servislerinin ve gömülü firmware'in omurgası. Elle bellek yönetimi onu arabellek taşmalarının, UAF'in ve biçim dizgesi hatalarının baskın kaynağı yapar. Çoğu CTF pwn görevinin derlendiği yerel dildir."
  },
  "lang-cpp": {
   "name": "C++",
-  "tagline": "Yerel güç, yerel tuzaklar"
+  "tagline": "Yerel güç, yerel tuzaklar",
+  "description": "C++ ile yazılmış zafiyetli kod; tarayıcıların, oyun motorlarının ve performans kritik sunucuların gücü. C'nin bellek modelinin üstüne vtable'lar, şablonlar ve RAII ekler; bu da tür karışıklığını ve UAF'i özellikle öne çıkarır. Tarayıcı motoru ve sanallaştırma hatalarında yaygındır."
  },
  "lang-rust": {
   "name": "Rust",
-  "tagline": "Varsayılan olarak güvenli, istenirse unsafe"
+  "tagline": "Varsayılan olarak güvenli, istenirse unsafe",
+  "description": "Rust ile yazılmış zafiyetli kod; sahiplik modeli güvenli koddaki bellek hatalarının çoğunu ortadan kaldırır. Kalan sorunlar `unsafe` bloklarında, mantık hatalarında ve bağımlılık kusurlarında yaşar. Sistem ve kripto kütüphanelerinde giderek daha çok görülür."
  },
  "lang-go": {
   "name": "Go",
-  "tagline": "Ölçekte eşzamanlı servisler"
+  "tagline": "Ölçekte eşzamanlı servisler",
+  "description": "Go ile yazılmış zafiyetli kod; bulut altyapısında, konteynerlerde ve ağ servislerinde yaygındır. Bellek güvenlidir; hatalar mantığa, dizin geçişine, istek işlemeye ve goroutine kaynaklı DoS'a kayar. Docker'ın, Kubernetes'in ve CNCF araçlarının çoğunun yazıldığı dildir."
  },
  "lang-python": {
   "name": "Python",
-  "tagline": "Yapıştırıcı, web ve ML"
+  "tagline": "Yapıştırıcı, web ve ML",
+  "description": "Python ile yazılmış zafiyetli kod; web çatılarından otomasyona ve ML yığınına kadar. Tipik kusurlar güvensiz serileştirme çözme (pickle/YAML), SSTI, os/subprocess ile komut enjeksiyonu ve dizin geçişidir. Yapay zekâ/ML araçlarının varsayılan dilidir."
  },
  "lang-java": {
   "name": "Java",
-  "tagline": "Kurumsal dünya ve JVM"
+  "tagline": "Kurumsal dünya ve JVM",
+  "description": "Java ile yazılmış zafiyetli kod; kurumsal dünyanın ve Android arka uçlarının dayanağı. Sıcak noktalar güvensiz serileştirme çözme, ifade dili enjeksiyonu (OGNL/SpEL) ve Struts ile Log4Shell'deki gibi JNDI'dır. JVM ekosistemi gadget zinciri avı için zengin bir alandır."
  },
  "lang-kotlin": {
   "name": "Kotlin",
-  "tagline": "Modern JVM ve Android"
+  "tagline": "Modern JVM ve Android",
+  "description": "Kotlin ile yazılmış zafiyetli kod; modern Android uygulamalarında ve JVM arka uçlarında yaygındır. Bazı null güvenliği hatalarını azaltırken JVM'in serileştirme ve enjeksiyon yüzeyini paylaşır. Aynı bayt kodu araçlarıyla Java ile birlikte incelenir."
  },
  "lang-javascript": {
   "name": "JavaScript",
-  "tagline": "Tarayıcı ve ötesi"
+  "tagline": "Tarayıcı ve ötesi",
+  "description": "JavaScript ile yazılmış zafiyetli kod; tarayıcılarda ve web ön yüzünün her yerinde çalışır. Kusurlar arasında DOM XSS, prototip kirletme ve güvensiz dinamik değerlendirme var. İstemci tarafı istismarın ve Node.js arka uçlarının ortak dilidir."
  },
  "lang-typescript": {
   "name": "TypeScript",
-  "tagline": "Ölçekte tipli JavaScript"
+  "tagline": "Ölçekte tipli JavaScript",
+  "description": "TypeScript ile yazılmış zafiyetli kod; web ve Node servisleri için JavaScript'e derlenir. Tip denetimi bazı hataları yakalar ama çalışma anındaki enjeksiyonu, prototip kirletmeyi ya da mantık kusurlarını yakalamaz. Büyük ön yüzlerde ve VSCode eklentilerinde yaygındır."
  },
  "lang-nodejs": {
   "name": "Node.js",
-  "tagline": "Sunucu tarafı JavaScript çalışma ortamı"
+  "tagline": "Sunucu tarafı JavaScript çalışma ortamı",
+  "description": "Node.js çalışma ortamını ve npm ekosistemini hedefleyen zafiyetli kod. Karakteristik sorunlar prototip kirletme, child_process ile komut enjeksiyonu, dizin geçişi ve gadget'larla RCE'dir. Tarayıcı JavaScript'inin sunucu tarafındaki karşılığıdır."
  },
  "lang-php": {
   "name": "PHP",
-  "tagline": "Web'in uzun kuyruğu"
+  "tagline": "Web'in uzun kuyruğu",
+  "description": "PHP ile yazılmış zafiyetli kod; WordPress ve eski uygulamalar dahil web'in büyük bir kısmının gücü. Klasik kusurlar SQLi, dosya dahil etme (LFI/RFI), nesne enjeksiyonuyla serileştirme çözme ve kısıtsız yüklemedir. CMS eklenti hatalarının arkasındaki baskın dildir."
  },
  "lang-ruby": {
   "name": "Ruby",
-  "tagline": "Rails ve DSL'ler"
+  "tagline": "Rails ve DSL'ler",
+  "description": "Ruby ile yazılmış zafiyetli kod; en görünür hali Rails uygulamalarıdır. Tipik hatalar toplu atama, YAML/Marshal serileştirme çözme, SSTI ve ters tırnak/system ile komut enjeksiyonudur. Rails'in kurala dayalı tasarımı bunların birkaçını yoğunlaştırır."
  },
  "lang-csharp": {
   "name": "C# / .NET",
-  "tagline": "Microsoft yığını"
+  "tagline": "Microsoft yığını",
+  "description": ".NET platformunda C# ile yazılmış zafiyetli kod; ASP.NET web uygulamalarından Windows yazılımlarına kadar. Sıcak noktalar BinaryFormatter/JSON serileştirme çözme, güvensiz tipleme ve SQLi'dir. .NET istismarı için gadget zincirlerini ysoserial.net üretir."
  },
  "lang-swift": {
   "name": "Swift",
-  "tagline": "Apple'ın modern dili"
+  "tagline": "Apple'ın modern dili",
+  "description": "iOS, macOS ve sunucu tarafı için Swift ile yazılmış zafiyetli kod. Objective-C'den daha bellek güvenlidir ama birlikte çalışabilirlik, mantık hataları ve güvensiz işaretçi API'leriyle hâlâ açıktır. iOS uygulaması ve platform bağlamında incelenir."
  },
  "lang-objective-c": {
   "name": "Objective-C",
-  "tagline": "Apple'ın eski çalışma ortamı"
+  "tagline": "Apple'ın eski çalışma ortamı",
+  "description": "Objective-C ile yazılmış zafiyetli kod; Apple platformlarının tarihsel dili ve hâlâ birçok uygulamada ve çatıda mevcut. C temelleri ve dinamik mesajlaşması bellek bozulmasını ve mantık kusurlarını açığa çıkarır. Tersine mühendislik altındaki eski iOS/macOS ikililerinde yaygındır."
  },
  "lang-perl": {
   "name": "Perl",
-  "tagline": "Betikler ve CGI kalıntıları"
+  "tagline": "Betikler ve CGI kalıntıları",
+  "description": "Perl ile yazılmış zafiyetli kod; sistem betiklerinde ve eski CGI'larda yaşamaya devam ediyor. İmza sorunları open/ters tırnak ile komut enjeksiyonu, taint kipindeki boşluklar ve biçim dizgesine benzer printf kötüye kullanımıdır. Eski ağ cihazlarının yönetim kodunda sık rastlanır."
  },
  "lang-lua": {
   "name": "Lua",
-  "tagline": "Gömülü betik dili"
+  "tagline": "Gömülü betik dili",
+  "description": "Lua ile yazılmış zafiyetli kod; oyunlara, ağ cihazlarına ve Redis/nginx eklentilerine gömülüdür. Tekrarlayan temalar sandbox kaçışları ve güvensiz `load`/`loadstring` değerlendirmesidir. Çoğu zaman saldırı altındaki bir C ana programının üstündeki betik katmanıdır."
  },
  "lang-scala": {
   "name": "Scala",
-  "tagline": "Fonksiyonel JVM"
+  "tagline": "Fonksiyonel JVM",
+  "description": "JVM üzerinde Scala ile yazılmış zafiyetli kod; veri platformlarında ve arka uçlarda yaygındır. Kendi serileştirme kütüphanelerini eklerken JVM'in serileştirme ve enjeksiyon yüzeyini miras alır. Daha geniş Java araçlarıyla incelenir."
  },
  "lang-elixir": {
   "name": "Elixir",
-  "tagline": "BEAM eşzamanlılığı"
+  "tagline": "BEAM eşzamanlılığı",
+  "description": "BEAM/Erlang VM üzerinde Elixir ile yazılmış zafiyetli kod; Phoenix web uygulamalarında ve mesajlaşma sistemlerinde kullanılır. Kusurlar atom tükenmesi DoS'u, güvensiz serileştirme çözme ve şablon/mantık sorunlarına eğilimlidir. Çalışma ortamı özelliklerini Erlang ile paylaşır."
  },
  "lang-erlang": {
   "name": "Erlang",
-  "tagline": "Telekom sınıfı BEAM"
+  "tagline": "Telekom sınıfı BEAM",
+  "description": "BEAM VM üzerinde Erlang ile yazılmış zafiyetli kod; telekomda, mesajlaşmada ve SSH/OTP yığınında bulunur. Dağıtım protokolünün açıkta olması ve term serileştirme çözme dikkat çeken risklerdir. Yakın tarihli OTP SSH kimlik doğrulama öncesi RCE'si önemini vurguladı."
  },
  "lang-haskell": {
   "name": "Haskell",
-  "tagline": "Saf fonksiyonel"
+  "tagline": "Saf fonksiyonel",
+  "description": "Haskell ile yazılmış zafiyetli kod; derleyicilerde, finansta ve araçlarda kullanılır. Güçlü tipleme birçok hata sınıfını ortadan kaldırır; geriye mantık hataları, alan sızıntısı DoS'u ve bağımlılık kusurları kalır. Seyrek ama araştırma ve fintek alanında mevcut."
  },
  "lang-dart": {
   "name": "Dart",
-  "tagline": "Flutter uygulamaları"
+  "tagline": "Flutter uygulamaları",
+  "description": "Dart ile yazılmış zafiyetli kod; Flutter mobil ve web uygulamalarının dili. Sorunlar güvensiz depolama, platform kanalı kötüye kullanımı ve Pub ekosistemindeki bağımlılık kusurları etrafında toplanır. Mobil uygulama yüzeyi içinde değerlendirilir."
  },
  "lang-r": {
   "name": "R",
-  "tagline": "İstatistik ve veri"
+  "tagline": "İstatistik ve veri",
+  "description": "R ile yazılmış zafiyetli kod; istatistik ve veri biliminde baskın. Riskler arasında RDS/RData'nın güvensiz serileştirme çözmesi, system ile komut çalıştırma ve CRAN'daki paket tedarik sorunları var. Analitik hatlarının güvenilmeyen veriyi işlediği yerlerde ortaya çıkar."
  },
  "lang-julia": {
   "name": "Julia",
-  "tagline": "Bilimsel hesaplama"
+  "tagline": "Bilimsel hesaplama",
+  "description": "Julia ile yazılmış zafiyetli kod; bilimsel ve sayısal hesaplamada kullanılır. Açıklık serileştirme çözmeden, güvenilmeyen ifadelerin `eval` edilmesinden ve yerel birlikte çalışabilirlik hatalarından gelir. Kendi paket deposu olan, daha küçük ama büyüyen bir ekosistem."
  },
  "lang-shell": {
   "name": "Shell",
-  "tagline": "Bash, sh ve yapıştırıcı"
+  "tagline": "Bash, sh ve yapıştırıcı",
+  "description": "Kabukta (bash/sh) yazılmış zafiyetli kod; sistem yönetiminin ve init betiklerinin yapıştırıcısı. Kelime bölme, tırnaksız değişkenler ve `eval`, komut enjeksiyonunu yaygın kılar. Shellshock, etki alanının sembol örneği olmaya devam ediyor."
  },
  "lang-powershell": {
   "name": "PowerShell",
-  "tagline": "Windows otomasyonu"
+  "tagline": "Windows otomasyonu",
+  "description": "PowerShell ile yazılmış zafiyetli kod; Windows'un otomasyon ve yönetim dili. Riskler arasında Invoke-Expression ile enjeksiyon, güvensiz serileştirme çözme ve fazla güvenilen uzaktan yönetim var. Hem Windows araçlarının hem de saldırı sonrası (post-exploitation) işlerin merkezindedir."
  },
  "lang-sql": {
   "name": "SQL / PLSQL",
-  "tagline": "Saklı yordamlar ve motorlar"
+  "tagline": "Saklı yordamlar ve motorlar",
+  "description": "SQL lehçeleri ve yordamsal uzantılarda (PL/SQL, T-SQL, PL/pgSQL) yazılmış zafiyetli mantık. Saklı yordamlardaki güvensiz dinamik SQL'i ve veritabanı içindeki definer-rights yetki sorunlarını kapsar. Uygulama katmanındaki SQL enjeksiyonundan ayrıdır."
  },
  "lang-solidity": {
   "name": "Solidity",
-  "tagline": "EVM akıllı sözleşmeleri"
+  "tagline": "EVM akıllı sözleşmeleri",
+  "description": "Ethereum Virtual Machine için Solidity ile yazılmış zafiyetli kod. İmza hataları yeniden giriş (reentrancy), tamsayı ve erişim kontrolü kusurları ve kontrol edilmeyen dış çağrılardır. Akıllı sözleşme istismarının ve DeFi kayıplarının arkasındaki ana dildir."
  },
  "lang-assembly": {
   "name": "Assembly",
-  "tagline": "Ham makine kodu"
+  "tagline": "Ham makine kodu",
+  "description": "Önyükleyicilerde, shellcode'da, kriptoda ve sıcak yollarda karşılaşılan zafiyetli ya da elle yazılmış assembly. Analiz; yazmaçlar, yığın ve çağrı kuralları üzerine saf komut düzeyinde akıl yürütmedir. pwn payload'larının ve tersine mühendisliğin nihayetinde vardığı ortamdır."
  },
  "lang-zig": {
   "name": "Zig",
-  "tagline": "Modern sistem dili, C'nin yerine"
+  "tagline": "Modern sistem dili, C'nin yerine",
+  "description": "Zig ile yazılmış zafiyetli kod; daha güvenli bir C olarak konumlanan bir sistem dili. Güvenlik denetimli derlemelere rağmen elle bellek yönetimi, kalan taşma ve UAF riski anlamına gelir. Düşük seviyeli araçlarda yeni yükselen bir varlık."
  },
  "lang-nim": {
   "name": "Nim",
-  "tagline": "Derlenen ve anlatımcı"
+  "tagline": "Derlenen ve anlatımcı",
+  "description": "Nim ile yazılmış zafiyetli kod; Python benzeri sözdizimine sahip, araçlarda ve kötü şöhretli biçimde zararlı yazılımlarda kullanılan derlenen bir dil. Risk alanları güvensiz FFI, işaretçi işlemleri ve `exec` benzeri çağrılardır. CVE verisinde seyrek ama saldırı tekniklerinde mevcut."
  },
  "lang-groovy": {
   "name": "Groovy",
-  "tagline": "Dinamik JVM betikleri"
+  "tagline": "Dinamik JVM betikleri",
+  "description": "Groovy ile yazılmış zafiyetli kod; Jenkins pipeline'larının ve Gradle derlemelerinin arkasındaki dinamik JVM dili. Çalışma anı metaprogramlaması sandbox kaçışını ve kod enjeksiyonunu tekrarlayan bir endişe yapar. CI/CD ele geçirmelerinde sık görülen bir vektördür."
  },
  "lang-clojure": {
   "name": "Clojure",
-  "tagline": "JVM üzerinde Lisp"
+  "tagline": "JVM üzerinde Lisp",
+  "description": "Clojure ile yazılmış zafiyetli kod; veri ve web arka uçlarında kullanılan, JVM üzerinde bir Lisp. Riskler arasında güvenilmeyen formların güvensiz `read`/`eval` edilmesi ve JVM'in serileştirme yüzeyi var. Niş ama güvenlik açısından önemli fonksiyonel bir yığın."
  },
  "lang-ocaml": {
   "name": "OCaml",
-  "tagline": "ML ailesinden sistem dili"
+  "tagline": "ML ailesinden sistem dili",
+  "description": "OCaml ile yazılmış zafiyetli kod; derleyicilerde, doğrulamada ve bazı finans sistemlerinde kullanılır. Güçlü tipleme hata sınıflarını Marshal serileştirme çözme, FFI ve mantık hatalarıyla sınırlar. opam ekosistemi üzerinden paketlenir."
  },
  "lang-fsharp": {
   "name": "F#",
-  "tagline": "Fonksiyonel .NET"
+  "tagline": "Fonksiyonel .NET",
+  "description": "F# ile yazılmış zafiyetli kod; .NET üzerindeki fonksiyonel dil. Değişmezliği tercih ederken platformun serileştirme ve birlikte çalışabilirlik risklerini paylaşır. Daha geniş .NET ekosistemi içinde incelenir."
  },
  "lang-vb": {
   "name": "Visual Basic",
-  "tagline": "VB.NET, VBA ve VBScript"
+  "tagline": "VB.NET, VBA ve VBScript",
+  "description": "Visual Basic ailesinde yazılmış zafiyetli kod: VB.NET, VBA makroları ve eski VBScript. VBA makroları kalıcı bir zararlı yazılım dağıtım vektörüdür; VBScript'in geçmişi ise eski IE/Windows bileşenlerine musallat olmaya devam eder. Office'te ve eski kurumsal kodda hâlâ karşılaşılır."
  },
  "lang-fortran": {
   "name": "Fortran",
-  "tagline": "Bilimsel miras"
+  "tagline": "Bilimsel miras",
+  "description": "Fortran ile yazılmış zafiyetli kod; HPC'de ve bilimsel hesaplamada yaşamını sürdürüyor. Sabit boyutlu diziler ve elle sınır yönetimi, sayı işleme kodunda taşma olasılığı bırakır. CVE akışlarında seyrek ama araştırma altyapısında önemlidir."
  },
  "lang-cobol": {
   "name": "COBOL",
-  "tagline": "Ana bilgisayar iş mantığı"
+  "tagline": "Ana bilgisayar iş mantığı",
+  "description": "COBOL ile yazılmış zafiyetli kod; hâlâ çekirdek bankacılık ve kamu ana bilgisayar sistemlerini çalıştırıyor. Riskler sabit PICTURE alanlarındaki arabellek yönetimi ve modern ön yüzlere uzanan güvensiz entegrasyon katmanlarıdır. Açık CVE verisinde az, ama bulunduğu yerde etkisi yüksek."
  },
  "lang-delphi": {
   "name": "Delphi / Pascal",
-  "tagline": "Object Pascal uygulamaları"
+  "tagline": "Object Pascal uygulamaları",
+  "description": "Delphi/Object Pascal ile yazılmış zafiyetli kod; uzun ömürlü Windows masaüstü ve endüstriyel yazılımlarda yaygındır. Elle bellek ve dizge yönetimi taşma ve biçim sorunlarını açığa çıkarır. Eski ikililerin tersine mühendisliğinde sıkça karşılaşılır."
  },
  "lang-wasm": {
   "name": "WebAssembly",
-  "tagline": "Taşınabilir bayt kodu"
+  "tagline": "Taşınabilir bayt kodu",
+  "description": "WebAssembly'ye derlenen ya da onun için yazılan, tarayıcılarda ve uç çalışma ortamlarında çalışan zafiyetli kod. Kaynak dilin doğrusal bellek hataları Wasm'a da taşınır; ana makine bağlama sınırları kendi riskini ekler. Büyüyen bir sandbox ve tersine mühendislik hedefi."
  },
  "lang-crystal": {
   "name": "Crystal",
-  "tagline": "Ruby benzeri, derlenen"
+  "tagline": "Ruby benzeri, derlenen",
+  "description": "Crystal ile yazılmış zafiyetli kod; Ruby benzeri sözdizimine sahip derlenen bir dil. Tip sistemine rağmen elle birlikte çalışabilirlik ve makro kodu bellek ve enjeksiyon risklerini geri getirebilir. Küçük, modern bir ekosistem."
  },
  "lang-vyper": {
   "name": "Vyper",
-  "tagline": "Python tarzı akıllı sözleşmeler"
+  "tagline": "Python tarzı akıllı sözleşmeler",
+  "description": "EVM için Python benzeri bir akıllı sözleşme dili olan Vyper ile yazılmış zafiyetli kod. Bilerek kısıtlanmış bir tasarım; ama derleyici hataları (özellikle yeniden giriş korumasındaki arızalar) gerçek kayıplara yol açtı. Solidity'den sonra zincir üstü istismarın ikinci dili."
  },
  "lang-apex": {
   "name": "Apex",
-  "tagline": "Salesforce platform kodu"
+  "tagline": "Salesforce platform kodu",
+  "description": "Salesforce platformunun Java benzeri dili Apex ile yazılmış zafiyetli kod. Riskler SOQL/SOSL enjeksiyonu, paylaşım kuralı atlatma ve güvensiz dış çağrılardır. Uzmanlaşmış bir SaaS geliştirme yüzeyi."
  }
 }

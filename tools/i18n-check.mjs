@@ -26,7 +26,7 @@ const tax = readFileSync(join(root, "src-tauri/src/taxonomy.rs"), "utf8");
 const slugs = new Set([...tax.matchAll(/cat!\(\s*"([^"]+)"/g)].map((m) => m[1]));
 const cats = JSON.parse(readFileSync(join(root, "src/i18n/tr.categories.json"), "utf8"));
 const catProblems = [
-  ...[...slugs].filter((s) => !cats[s]?.name || !cats[s]?.tagline).map((s) => `missing category ${s}`),
+  ...[...slugs].filter((s) => !cats[s]?.name || !cats[s]?.tagline || !cats[s]?.description).map((s) => `missing category name/tagline/description: ${s}`),
   ...Object.keys(cats).filter((s) => !slugs.has(s)).map((s) => `unknown category ${s}`),
 ];
 const missing = [...used.keys()].filter((k) => !(k in cat));

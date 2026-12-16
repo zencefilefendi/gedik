@@ -327,7 +327,17 @@ pub fn finalize(conn: &Connection, progress: &(dyn Fn(&str, &str, f64) + Send + 
     }
 
     let total: i64 = conn.query_row("SELECT COUNT(*) FROM vulns", [], |r| r.get(0))?;
-    conn.execute_batch("BEGIN; DELETE FROM vuln_cats;")?;
+    // Categories are built in a side table and swapped in at the end in one
+    // transaction: a sync interrupted here (app closed, process killed) keeps
+    // the previous, complete categories instead of a half-built table.
+    conn.execute_batch(
+        "DROP TABLE IF EXISTS vuln_cats_build;
+         CREATE TABLE vuln_cats_build (
+             slug TEXT NOT NULL, vuln_id TEXT NOT NULL, rank INTEGER NOT NULL DEFAULT 0,
+             PRIMARY KEY (slug, vuln_id)
+         ) WITHOUT ROWID;
+         BEGIN;",
+    )?;
     let mut last_rowid: i64 = 0;
     let mut done: i64 = 0;
     loop {
@@ -394,7 +404,7 @@ pub fn finalize(conn: &Connection, progress: &(dyn Fn(&str, &str, f64) + Send + 
             };
             let cats = taxonomy::classify(&input);
             for (rank, slug) in cats.iter().enumerate() {
-                conn.prepare_cached("INSERT OR IGNORE INTO vuln_cats (slug, vuln_id, rank) VALUES (?1, ?2, ?3)")?
+                conn.prepare_cached("INSERT OR IGNORE INTO vuln_cats_build (slug, vuln_id, rank) VALUES (?1, ?2, ?3)")?
                     .execute(params![slug, v.id, rank as i64])?;
             }
             let title = make_title(v.kev_name.as_str(), best_title.get(&v.id).map(|t| t.1.as_str()), &v.alt_title, &v.vendor, &v.product, &v.cwes, &cwe_names, &v.description);
@@ -409,7 +419,14 @@ pub fn finalize(conn: &Connection, progress: &(dyn Fn(&str, &str, f64) + Send + 
             0.15 + 0.7 * (done as f64 / total.max(1) as f64),
         );
     }
-    conn.execute_batch("COMMIT;")?;
+    conn.execute_batch(
+        "COMMIT;
+         BEGIN;
+         DELETE FROM vuln_cats;
+         INSERT INTO vuln_cats (slug, vuln_id, rank) SELECT slug, vuln_id, rank FROM vuln_cats_build;
+         DROP TABLE vuln_cats_build;
+         COMMIT;",
+    )?;
 
     progress(stage, "indexing products and versions", 0.86);
     crate::versions::rebuild_products(conn)?;
