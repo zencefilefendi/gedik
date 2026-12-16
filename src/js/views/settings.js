@@ -40,7 +40,7 @@ export async function settings({ view }) {
             <div style="display:flex;gap:8px"><select class="input" id="s-aiauto" style="flex:1"><option value="1" ${s.ai_auto ? "selected" : ""}>On — new KEV entries and fresh critical / exploited CVEs</option><option value="0" ${!s.ai_auto ? "selected" : ""}>Off</option></select>
             <input class="input" id="s-aicount" type="number" min="1" max="200" value="${s.ai_auto_count}" style="width:90px" title="Max write-ups per sync"></div></div>
           <button class="btn primary" id="s-ai-save">${icon("lucide:save")}Save AI settings</button>
-          <p class="faint" style="font-size:12px;margin-top:10px">The key stays in your local database and is only sent to the provider you choose.</p>
+          <p class="faint" style="font-size:12px;margin-top:10px">Keys and tokens are kept in your system keychain (Keychain on macOS, Credential Manager on Windows, Secret Service on Linux) and are only sent to their own service.</p>
         </div>
         <div class="box"><h3>${icon("si:github")}GitHub token (optional)</h3>
           <p class="desc s">Live PoC search uses GitHub's API: 10 searches/minute without a token, 30 with one. A fine-grained token with no permissions is enough.</p>

@@ -5,6 +5,7 @@ mod db;
 mod enrich;
 mod feeds;
 mod playbook;
+mod secrets;
 mod sync;
 mod taxonomy;
 mod versions;
@@ -429,9 +430,9 @@ async fn enrich(state: State<'_, AppState>, id: String, force: bool) -> Res<Valu
             }
         }
         let keys = enrich::Keys {
-            github: db::get_setting(&conn, "github_token"),
-            cvedetails: db::get_setting(&conn, "cvedetails_key"),
-            virustotal: db::get_setting(&conn, "vt_key"),
+            github: secrets::get(&conn, "github_token"),
+            cvedetails: secrets::get(&conn, "cvedetails_key"),
+            virustotal: secrets::get(&conn, "vt_key"),
         };
         (have, need, keys)
     };
@@ -453,6 +454,19 @@ async fn enrich(state: State<'_, AppState>, id: String, force: bool) -> Res<Valu
 
 /// Fetch exploit / module / template source to display it in the app.
 /// Restricted to the code hosts our feeds point to; cached for a week.
+/// Follow redirects only within the host that was allowed, so an allow-listed
+/// URL cannot bounce the fetch to an arbitrary server.
+fn same_host_redirects() -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(|a| {
+        let first = a.previous().first().and_then(|u| u.host_str()).map(str::to_owned);
+        if a.previous().len() < 5 && a.url().scheme() == "https" && first.as_deref() == a.url().host_str() {
+            a.follow()
+        } else {
+            a.stop()
+        }
+    })
+}
+
 #[tauri::command]
 async fn source_code(state: State<'_, AppState>, url: String) -> Res<String> {
     const ALLOWED: &[&str] = &[
@@ -472,6 +486,7 @@ async fn source_code(state: State<'_, AppState>, url: String) -> Res<String> {
     let c = reqwest::Client::builder()
         .user_agent(feeds::UA)
         .timeout(std::time::Duration::from_secs(30))
+        .redirect(same_host_redirects())
         .build()
         .map_err(err)?;
     let resp = c.get(&url).send().await.map_err(err)?;
@@ -611,10 +626,10 @@ fn get_settings(state: State<'_, AppState>) -> Res<SettingsView> {
             if p.is_empty() { "anthropic".into() } else { p }
         },
         ai_model: db::get_setting(&conn, "ai_model"),
-        ai_key_set: !db::get_setting(&conn, "ai_key").is_empty(),
-        github_token_set: !db::get_setting(&conn, "github_token").is_empty(),
-        vt_key_set: !db::get_setting(&conn, "vt_key").is_empty(),
-        cvedetails_key_set: !db::get_setting(&conn, "cvedetails_key").is_empty(),
+        ai_key_set: !secrets::get(&conn, "ai_key").is_empty(),
+        github_token_set: !secrets::get(&conn, "github_token").is_empty(),
+        vt_key_set: !secrets::get(&conn, "vt_key").is_empty(),
+        cvedetails_key_set: !secrets::get(&conn, "cvedetails_key").is_empty(),
         ai_auto: db::get_setting(&conn, "ai_auto") != "0",
         ai_auto_count: db::get_setting(&conn, "ai_auto_count").parse().unwrap_or(12),
         osv_ecosystems: opts.osv,
@@ -631,6 +646,9 @@ fn set_setting(state: State<'_, AppState>, key: String, value: String) -> Res<()
         return Err(format!("Unknown setting {key}"));
     }
     let conn = state.db.lock().map_err(err)?;
+    if secrets::is_secret(&key) {
+        return secrets::set(&conn, &key, &value).map_err(err);
+    }
     db::set_setting(&conn, &key, value.trim()).map_err(err)
 }
 
@@ -722,7 +740,10 @@ fn run_sync_cli(full: bool) -> i32 {
     }
     let db_path = dir.join("gedik.db");
     let opts = match db::open(&db_path) {
-        Ok(c) => sync::options_from_settings(&c, full),
+        Ok(c) => {
+            secrets::migrate(&c);
+            sync::options_from_settings(&c, full)
+        }
         Err(e) => {
             eprintln!("gedik: cannot open database: {e}");
             return 1;
@@ -797,6 +818,7 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             let db_path = dir.join("gedik.db");
             let conn = db::open(&db_path)?;
+            secrets::migrate(&conn);
             let last_sync = db::get_setting(&conn, "last_sync");
             let hours: i64 = db::get_setting(&conn, "auto_sync_hours").parse().unwrap_or(12);
             app.manage(AppState {
