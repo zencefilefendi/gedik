@@ -72,8 +72,13 @@ pub fn dispatch(args: &[String]) -> Option<i32> {
         "show" => cmd_show(rest),
         "kev" => cmd_kev(rest),
         "product" => cmd_product(rest),
-        // Anything else (e.g. flags macOS passes to apps) starts the GUI.
-        _ => return None,
+        // Flags the system passes to apps (macOS -psn_…) start the GUI…
+        flag if flag.starts_with('-') => return None,
+        // …but a mistyped command must not silently open a window.
+        other => {
+            eprintln!("gedik: unknown command {other:?} (see `gedik help`)");
+            1
+        }
     };
     Some(code)
 }
@@ -600,6 +605,7 @@ mod tests {
         assert_eq!(dispatch(&s(&["gedik", "-psn_0_12345"])), None);
         assert_eq!(dispatch(&s(&["gedik", "--version"])), Some(0));
         assert_eq!(dispatch(&s(&["gedik", "search"])), Some(1));
+        assert_eq!(dispatch(&s(&["gedik", "serach", "x"])), Some(1));
         assert_eq!(dispatch(&s(&["gedik", "kev", "--since", "soon"])), Some(1));
     }
 

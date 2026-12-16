@@ -51,9 +51,19 @@ cask "gedik" do
     "~/Library/WebKit/io.github.zencefilefendi.gedik",
   ]
 
+  # Gedik is ad-hoc signed, not notarized: macOS kills a quarantined copy
+  # without a word (the gedik command exits 137). Clear the quarantine flag
+  # of this download in the staged copy, before it is moved into place.
+  preflight_steps do
+    run "/usr/bin/xattr",
+        args:  ["-dr", "com.apple.quarantine", "Gedik.app"],
+        chdir: "."
+  end
+
   caveats <<~EOS
-    Gedik is not notarized yet. If macOS refuses to open it, run:
-      xattr -dr com.apple.quarantine "#{appdir}/Gedik.app"
+    Gedik is not notarized by Apple yet; this cask clears the quarantine flag
+    on install so it opens normally. Source and builds:
+      https://github.com/$REPO
   EOS
 end
 CASK
@@ -67,7 +77,7 @@ if [ "$PUSH" = "--push" ]; then
     printf '\n## Gedik\n\n```sh\nbrew install --cask zencefilefendi/tap/gedik\n```\n\nThe cask is written from the release .dmg by `scripts/update-cask.sh` in [zencefilefendi/gedik](https://github.com/zencefilefendi/gedik).\n' >> README.md
   fi
   git add Casks/gedik.rb README.md
-  git commit -q -m "gedik $VERSION"
+  git commit -q -m "gedik $VERSION" || true
   git push -q
   echo "pushed $TAP"
 else
