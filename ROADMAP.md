@@ -66,11 +66,15 @@ records where it is going and why, phase by phase. Every phase ships only when
 - Open: Maven `pom.xml` / Gradle lockfiles directly (SBOMs cover them today),
   Go pseudo-versions and PEP 440 post-releases in the version order.
 
-## Phase 5: a real CLI
+## Phase 5: a real CLI ✅
 
-- `gedik search <query>`, `gedik show <CVE>`, `gedik kev --since 7d`,
-  `gedik product <vendor> <product> [version]`, all with `--json`.
-- Replaces the ad-hoc `--versions` / `--reindex` flags (kept as aliases).
+- `gedik search | show | kev | product | scan | sync | reindex | help |
+  version`, `--json` everywhere, colour only on a terminal (and never with
+  `NO_COLOR`), documented exit codes (4 = unknown id). The old `--sync`,
+  `--reindex` and `--versions` flags still work; unknown first words (such
+  as the flags macOS passes to apps) start the GUI.
+- Open: nickname search (log4shell, heartbleed, eternalblue) since NVD
+  descriptions do not use those names.
 
 ## Phase 6: release
 

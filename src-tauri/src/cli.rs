@@ -1,0 +1,610 @@
+//! The `gedik` command line. With no command (or only flags the GUI ignores)
+//! the desktop app starts; otherwise one command runs against the local
+//! library and the process exits.
+//!
+//!   gedik search <query> [--kev] [--exploit] [--severity critical,high] [--limit N] [--json]
+//!   gedik show <ID> [--json]
+//!   gedik kev [--since 7d] [--limit N] [--json]
+//!   gedik product <vendor> <product> [version] [--json]
+//!   gedik scan <lockfile|sbom> [--json] [--fail-on kev|critical|high|any]
+//!   gedik sync [--full]          (also: --sync [--full])
+//!   gedik reindex                (also: --reindex)
+//!   gedik help | --help | version | --version
+//!
+//! Exit codes: 0 ok, 1 error / bad usage, 2 sync finished with warnings,
+//! 3 `scan --fail-on` threshold hit, 4 `show`: id not in the library.
+
+use crate::{data_dir, db, news_lines, scan, sync, versions};
+use serde_json::json;
+use std::io::IsTerminal;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
+
+const HELP: &str = "\
+gedik — offline library of public vulnerabilities, exploits and patches
+
+USAGE
+  gedik                                   open the desktop app
+  gedik search <query> [options]          full-text search (ids, products, CWE, categories)
+      --kev  --exploit  --msf  --rce  --severity critical,high  --category <slug>
+      --year <yyyy>  --limit <n>  --json
+  gedik show <ID> [--json]                one vulnerability: scores, exploits, fixes, refs
+  gedik kev [--since 7d] [--limit n] [--json]
+                                          recent CISA KEV additions (h, d or w)
+  gedik product <vendor> <product> [version] [--json]
+                                          versions of a product and what hits them
+  gedik scan <file> [--json] [--fail-on kev|critical|high|any]
+                                          check a lockfile or SBOM against the library
+  gedik sync [--full]                     download the feeds (headless)
+  gedik reindex                           rebuild categories, ranking and search
+  gedik help | version
+
+EXIT CODES
+  0 ok · 1 error · 2 sync with warnings · 3 scan threshold hit · 4 unknown id
+";
+
+/// Run a CLI command, or None when the GUI should start.
+pub fn dispatch(args: &[String]) -> Option<i32> {
+    let rest = args.get(2..).unwrap_or(&[]);
+    // Flags kept from the upstream project, so old scripts still work.
+    if args.iter().any(|a| a == "--sync") {
+        return Some(cmd_sync(args.iter().any(|a| a == "--full")));
+    }
+    if args.iter().any(|a| a == "--reindex") {
+        return Some(cmd_reindex());
+    }
+    if let Some(i) = args.iter().position(|a| a == "--versions") {
+        return Some(cmd_product(args.get(i + 1..).unwrap_or(&[])));
+    }
+    let code = match args.get(1).map(String::as_str)? {
+        "help" | "-h" | "--help" => {
+            print!("{HELP}");
+            0
+        }
+        "version" | "-V" | "--version" => {
+            println!("gedik {}", env!("CARGO_PKG_VERSION"));
+            0
+        }
+        "sync" => cmd_sync(rest.iter().any(|a| a == "--full")),
+        "reindex" => cmd_reindex(),
+        "scan" => cmd_scan(rest),
+        "search" => cmd_search(rest),
+        "show" => cmd_show(rest),
+        "kev" => cmd_kev(rest),
+        "product" => cmd_product(rest),
+        // Anything else (e.g. flags macOS passes to apps) starts the GUI.
+        _ => return None,
+    };
+    Some(code)
+}
+
+// ---------------------------------------------------------------- helpers
+
+struct Style {
+    on: bool,
+}
+
+impl Style {
+    fn new() -> Style {
+        Style { on: std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none() }
+    }
+    fn paint(&self, code: &str, s: &str) -> String {
+        if self.on { format!("\x1b[{code}m{s}\x1b[0m") } else { s.to_string() }
+    }
+    fn sev(&self, sev: &str) -> String {
+        let label = format!("{:<8}", if sev.is_empty() { "-" } else { sev });
+        match sev {
+            "CRITICAL" => self.paint("1;31", &label),
+            "HIGH" => self.paint("33", &label),
+            "MEDIUM" => self.paint("93", &label),
+            "LOW" => self.paint("32", &label),
+            _ => self.paint("2", &label),
+        }
+    }
+    fn dim(&self, s: &str) -> String {
+        self.paint("2", s)
+    }
+    fn bold(&self, s: &str) -> String {
+        self.paint("1", s)
+    }
+}
+
+/// Split args into positionals and `--flag [value]` options. Flags listed in
+/// `valued` take the next argument as their value.
+/// (positional arguments, `--flag` / `--flag value` options)
+type Parsed<'a> = (Vec<&'a str>, Vec<(&'a str, &'a str)>);
+
+fn parse_args<'a>(args: &'a [String], valued: &[&str]) -> Result<Parsed<'a>, String> {
+    let (mut pos, mut opts) = (Vec::new(), Vec::new());
+    let mut it = args.iter().map(String::as_str);
+    while let Some(a) = it.next() {
+        if let Some(flag) = a.strip_prefix("--") {
+            if let Some((k, v)) = flag.split_once('=') {
+                opts.push((k, v));
+            } else if valued.contains(&flag) {
+                opts.push((flag, it.next().ok_or(format!("--{flag} needs a value"))?));
+            } else {
+                opts.push((flag, ""));
+            }
+        } else {
+            pos.push(a);
+        }
+    }
+    Ok((pos, opts))
+}
+
+fn opt<'a>(opts: &[(&str, &'a str)], k: &str) -> Option<&'a str> {
+    opts.iter().find(|(n, _)| *n == k).map(|(_, v)| *v)
+}
+
+fn has(opts: &[(&str, &str)], k: &str) -> bool {
+    opts.iter().any(|(n, _)| *n == k)
+}
+
+fn check_known(opts: &[(&str, &str)], known: &[&str]) -> Result<(), String> {
+    match opts.iter().find(|(n, _)| !known.contains(n)) {
+        Some((n, _)) => Err(format!("unknown option --{n}")),
+        None => Ok(()),
+    }
+}
+
+fn open_library() -> Result<rusqlite::Connection, String> {
+    let path = data_dir().join("gedik.db");
+    if !path.exists() {
+        return Err("no library yet: run `gedik sync` (or open the app) first".into());
+    }
+    db::open(&path).map_err(|e| format!("cannot open the library: {e}"))
+}
+
+fn fail(cmd: &str, e: impl std::fmt::Display) -> i32 {
+    eprintln!("gedik {cmd}: {e}");
+    1
+}
+
+/// "7d", "24h", "2w" -> hours.
+fn duration_hours(s: &str) -> Option<i64> {
+    let (n, unit) = s.split_at(s.len().checked_sub(1)?);
+    let n: i64 = n.parse().ok()?;
+    match unit {
+        "h" => Some(n),
+        "d" => Some(n * 24),
+        "w" => Some(n * 24 * 7),
+        _ => None,
+    }
+}
+
+fn card_line(st: &Style, c: &db::Card) -> String {
+    let mut flags = Vec::new();
+    if c.kev {
+        flags.push(st.paint("1;31", "KEV"));
+    }
+    if c.n_msf > 0 {
+        flags.push("msf".to_string());
+    }
+    if c.n_edb > 0 {
+        flags.push("edb".to_string());
+    }
+    if c.n_nuclei > 0 {
+        flags.push("nuclei".to_string());
+    }
+    if c.n_poc > 0 {
+        flags.push("poc".to_string());
+    }
+    let epss = c.epss.map(|e| format!("EPSS {:.1}%", e * 100.0)).unwrap_or_default();
+    format!(
+        "{} {:<18} {:>4} {:<12} {}  {}",
+        st.sev(&c.severity),
+        c.id,
+        c.cvss.map(|x| format!("{x:.1}")).unwrap_or_else(|| "-".into()),
+        epss,
+        flags.join(","),
+        st.dim(&c.title.chars().take(90).collect::<String>())
+    )
+}
+
+// ---------------------------------------------------------------- commands
+
+fn cmd_search(args: &[String]) -> i32 {
+    let (pos, opts) = match parse_args(args, &["severity", "category", "year", "limit"]) {
+        Ok(x) => x,
+        Err(e) => return fail("search", e),
+    };
+    if let Err(e) = check_known(&opts, &["kev", "exploit", "msf", "rce", "severity", "category", "year", "limit", "json"]) {
+        return fail("search", e);
+    }
+    if pos.is_empty() {
+        return fail("search", "usage: gedik search <query> [--kev] [--exploit] [--limit n] [--json]");
+    }
+    let f = db::Filters {
+        kev: has(&opts, "kev"),
+        exploit: has(&opts, "exploit"),
+        msf: has(&opts, "msf"),
+        rce: has(&opts, "rce"),
+        severity: opt(&opts, "severity").map(|s| s.split(',').map(|x| x.trim().to_uppercase()).filter(|x| !x.is_empty()).collect()).unwrap_or_default(),
+        category: opt(&opts, "category").map(str::to_string),
+        year: opt(&opts, "year").and_then(|y| y.parse().ok()),
+        sort: "heat".into(),
+        ..Default::default()
+    };
+    let limit = opt(&opts, "limit").and_then(|n| n.parse().ok()).unwrap_or(20i64).clamp(1, 500);
+    let conn = match open_library() {
+        Ok(c) => c,
+        Err(e) => return fail("search", e),
+    };
+    let rows = match db::search(&conn, &pos.join(" "), &f, limit) {
+        Ok(r) => r,
+        Err(e) => return fail("search", e),
+    };
+    if has(&opts, "json") {
+        println!("{}", serde_json::to_string_pretty(&rows).unwrap_or_default());
+    } else {
+        let st = Style::new();
+        for c in &rows {
+            println!("{}", card_line(&st, c));
+        }
+        if rows.is_empty() {
+            eprintln!("no results");
+        }
+    }
+    0
+}
+
+fn cmd_show(args: &[String]) -> i32 {
+    let (pos, opts) = match parse_args(args, &[]) {
+        Ok(x) => x,
+        Err(e) => return fail("show", e),
+    };
+    if let Err(e) = check_known(&opts, &["json"]) {
+        return fail("show", e);
+    }
+    let Some(id) = pos.first().map(|s| s.trim().to_uppercase()) else {
+        return fail("show", "usage: gedik show <CVE-…|GHSA-…> [--json]");
+    };
+    let conn = match open_library() {
+        Ok(c) => c,
+        Err(e) => return fail("show", e),
+    };
+    let full = match db::vuln_full(&conn, &id) {
+        Ok(Some(v)) => v,
+        Ok(None) => {
+            eprintln!("gedik show: {id} is not in the library");
+            return 4;
+        }
+        Err(e) => return fail("show", e),
+    };
+    let exploits = db::exploits_for(&conn, &id).unwrap_or_default();
+    let packages = db::packages_for(&conn, &id).unwrap_or_default();
+    if has(&opts, "json") {
+        println!("{}", serde_json::to_string_pretty(&json!({ "vuln": full, "exploits": exploits, "packages": packages })).unwrap_or_default());
+        return 0;
+    }
+    let st = Style::new();
+    let c = &full.card;
+    println!("{}  {}", st.bold(&c.id), c.title);
+    let mut line = vec![st.sev(&c.severity).trim_end().to_string()];
+    if let Some(x) = c.cvss {
+        line.push(format!("CVSS {x:.1}"));
+    }
+    if let (Some(e), Some(p)) = (c.epss, c.epss_pct) {
+        line.push(format!("EPSS {:.2}% (top {:.1}%)", e * 100.0, (1.0 - p) * 100.0));
+    }
+    if !c.published.is_empty() {
+        line.push(format!("published {}", &c.published[..c.published.len().min(10)]));
+    }
+    if !full.cwes.is_empty() {
+        line.push(full.cwes.join(" "));
+    }
+    println!("{}", line.join(" · "));
+    if !c.vendor.is_empty() || !c.product.is_empty() {
+        println!("{}", st.dim(&format!("{} {}", c.vendor, c.product)));
+    }
+    if c.kev {
+        println!(
+            "{} added {} · due {}{}",
+            st.paint("1;31", "Exploited in the wild (CISA KEV)"),
+            c.kev_added,
+            full.kev_due,
+            if c.ransomware { " · used by ransomware" } else { "" }
+        );
+        if !full.kev_action.is_empty() {
+            println!("  action: {}", full.kev_action);
+        }
+    }
+    println!();
+    println!("{}", textwrap(&full.description, 100));
+    if !exploits.is_empty() {
+        println!("\n{}", st.bold(&format!("Exploits ({})", exploits.len())));
+        for e in exploits.iter().take(15) {
+            let r: String = if e.reference.chars().count() > 52 { e.reference.chars().take(51).chain(['…']).collect() } else { e.reference.clone() };
+            println!("  {:<10} {:<52} {}", e.source, r, st.dim(&e.url));
+        }
+    }
+    let fixed: Vec<_> = packages.iter().filter(|p| !p.fixed.is_empty()).collect();
+    if !fixed.is_empty() {
+        println!("\n{}", st.bold("Fixed versions"));
+        for p in fixed.iter().take(15) {
+            let intro = if p.introduced.is_empty() { "0".to_string() } else { p.introduced.clone() };
+            println!("  {:<10} {:<40} {} → {}", p.ecosystem, p.name, intro, p.fixed);
+        }
+    }
+    if let Some(refs) = full.refs.as_array() {
+        if !refs.is_empty() {
+            println!("\n{}", st.bold("References"));
+            for r in refs.iter().take(8) {
+                println!("  {}", r["url"].as_str().unwrap_or(""));
+            }
+        }
+    }
+    0
+}
+
+fn textwrap(s: &str, width: usize) -> String {
+    let mut out = String::new();
+    let mut col = 0;
+    for w in s.split_whitespace() {
+        if col > 0 && col + 1 + w.chars().count() > width {
+            out.push('\n');
+            col = 0;
+        } else if col > 0 {
+            out.push(' ');
+            col += 1;
+        }
+        out.push_str(w);
+        col += w.chars().count();
+    }
+    out
+}
+
+fn cmd_kev(args: &[String]) -> i32 {
+    let (_, opts) = match parse_args(args, &["since", "limit"]) {
+        Ok(x) => x,
+        Err(e) => return fail("kev", e),
+    };
+    if let Err(e) = check_known(&opts, &["since", "limit", "json"]) {
+        return fail("kev", e);
+    }
+    let since = opt(&opts, "since").unwrap_or("30d");
+    let Some(hours) = duration_hours(since) else {
+        return fail("kev", format!("--since takes a duration like 24h, 7d or 2w, not {since}"));
+    };
+    let limit = opt(&opts, "limit").and_then(|n| n.parse().ok()).unwrap_or(100i64).clamp(1, 2000);
+    let conn = match open_library() {
+        Ok(c) => c,
+        Err(e) => return fail("kev", e),
+    };
+    let cutoff = (chrono::Utc::now() - chrono::Duration::hours(hours)).format("%Y-%m-%d").to_string();
+    let rows = match db::cards(&conn, "WHERE v.kev = 1 AND v.kev_added >= ?1 ORDER BY v.kev_added DESC, v.id LIMIT ?2", &[&cutoff, &limit]) {
+        Ok(r) => r,
+        Err(e) => return fail("kev", e),
+    };
+    if has(&opts, "json") {
+        println!("{}", serde_json::to_string_pretty(&rows).unwrap_or_default());
+        return 0;
+    }
+    let st = Style::new();
+    for c in &rows {
+        println!("{}  {}", st.dim(&c.kev_added), card_line(&st, c));
+    }
+    eprintln!("{} added to CISA KEV since {cutoff}", rows.len());
+    0
+}
+
+fn cmd_product(args: &[String]) -> i32 {
+    let (pos, opts) = match parse_args(args, &[]) {
+        Ok(x) => x,
+        Err(e) => return fail("product", e),
+    };
+    if let Err(e) = check_known(&opts, &["json"]) {
+        return fail("product", e);
+    }
+    let (Some(vendor), Some(product)) = (pos.first(), pos.get(1)) else {
+        return fail("product", "usage: gedik product <vendor> <product> [version] [--json]   e.g. gedik product php php 8.1.2");
+    };
+    let conn = match open_library() {
+        Ok(c) => c,
+        Err(e) => return fail("product", e),
+    };
+    let idx = match versions::load(&conn, vendor, product) {
+        Ok(i) => i,
+        Err(e) => return fail("product", e),
+    };
+    let table = match idx.table(&conn, 600) {
+        Ok(t) => t,
+        Err(e) => return fail("product", e),
+    };
+    if let Some(ver) = pos.get(2) {
+        let ids = idx.affecting(ver);
+        let cards = ids.iter().filter_map(|id| db::card(&conn, id).ok().flatten()).collect::<Vec<_>>();
+        if has(&opts, "json") {
+            println!("{}", serde_json::to_string_pretty(&json!({ "vendor": vendor, "product": product, "version": ver, "vulnerabilities": cards })).unwrap_or_default());
+            return 0;
+        }
+        let st = Style::new();
+        let mut cards = cards;
+        cards.sort_by(|a, b| b.kev.cmp(&a.kev).then(b.cvss.partial_cmp(&a.cvss).unwrap_or(std::cmp::Ordering::Equal)));
+        for c in &cards {
+            println!("{}", card_line(&st, c));
+        }
+        eprintln!("{vendor} {product} {ver}: {} vulnerabilities", cards.len());
+        return 0;
+    }
+    if has(&opts, "json") {
+        println!("{}", serde_json::to_string_pretty(&json!({ "vendor": vendor, "product": product, "versions": table })).unwrap_or_default());
+        return 0;
+    }
+    println!("{vendor} {product}: {} vulnerabilities across {} versions", idx.vuln_ids.len(), table.len());
+    for r in table.iter().take(25) {
+        println!("  {:<18} total {:>4}  critical {:>3}  kev {:>3}  exploit {:>3}", r.version, r.total, r.critical, r.kev, r.exploit);
+    }
+    0
+}
+
+fn cmd_reindex() -> i32 {
+    let conn = match open_library() {
+        Ok(c) => c,
+        Err(e) => return fail("reindex", e),
+    };
+    let p = |s: &str, d: &str, f: f64| eprintln!("{s} {d} {:.0}%", f * 100.0);
+    match sync::finalize(&conn, &p) {
+        Ok(()) => 0,
+        Err(e) => fail("reindex", e),
+    }
+}
+
+/// Headless sync with progress on stderr.
+fn cmd_sync(full: bool) -> i32 {
+    let dir = data_dir();
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        return fail("sync", format!("cannot create {}: {e}", dir.display()));
+    }
+    let db_path = dir.join("gedik.db");
+    let opts = match db::open(&db_path) {
+        Ok(c) => {
+            crate::secrets::migrate(&c);
+            sync::options_from_settings(&c, full)
+        }
+        Err(e) => return fail("sync", format!("cannot open database: {e}")),
+    };
+    let shared: sync::Shared = Arc::new(Mutex::new(sync::Status::default()));
+    let cancel = AtomicBool::new(false);
+    let last = Mutex::new((String::new(), std::time::Instant::now()));
+    let emit = |s: &sync::Status| {
+        let mut l = last.lock().unwrap();
+        let line = format!("[{}/{}] {} — {}", s.step, s.steps, s.stage, s.detail);
+        if line != l.0 && (l.1.elapsed().as_millis() > 1000 || s.stage != l.0.split(" — ").next().unwrap_or("")) {
+            eprintln!("{line}");
+            *l = (line, std::time::Instant::now());
+        }
+    };
+    if let Err(e) = sync::run(&db_path, &dir.join("cache"), opts, &shared, &cancel, &emit) {
+        return fail("sync", format!("sync failed: {e}"));
+    }
+    let s = shared.lock().unwrap();
+    for l in &s.log {
+        println!("  {l}");
+    }
+    for e in &s.errors {
+        eprintln!("  ! {e}");
+    }
+    if let Ok(c) = db::open(&db_path) {
+        if let Ok(news) = scan::new_findings(&c) {
+            if !news.is_empty() {
+                println!("New in your projects ({}):", news.len());
+                for l in news_lines(&news, usize::MAX) {
+                    println!("  {l}");
+                }
+            }
+        }
+        if let Ok(st) = db::stats(&c) {
+            println!(
+                "Gedik: {} vulnerabilities · {} actively exploited · {} with public exploits · {} Metasploit · {} nuclei · {} GitHub PoC",
+                st.total, st.kev, st.with_exploit, st.msf, st.nuclei, st.poc
+            );
+        }
+    }
+    if s.errors.is_empty() { 0 } else { 2 }
+}
+
+/// `gedik scan <file> [--json] [--fail-on kev|critical|high|any]`.
+fn cmd_scan(args: &[String]) -> i32 {
+    let (pos, opts) = match parse_args(args, &["fail-on"]) {
+        Ok(x) => x,
+        Err(e) => return fail("scan", e),
+    };
+    if let Err(e) = check_known(&opts, &["json", "fail-on"]) {
+        return fail("scan", e);
+    }
+    let fail_on = opt(&opts, "fail-on").unwrap_or("");
+    if !["", "kev", "critical", "high", "any"].contains(&fail_on) {
+        return fail("scan", "--fail-on takes kev, critical, high or any");
+    }
+    let Some(file) = pos.first() else {
+        return fail("scan", "usage: gedik scan <lockfile|sbom.json> [--json] [--fail-on kev|critical|high|any]");
+    };
+    let content = match std::fs::read_to_string(file) {
+        Ok(c) => c,
+        Err(e) => return fail("scan", format!("{file}: {e}")),
+    };
+    let (kind, deps) = match scan::parse(file, &content) {
+        Ok(x) => x,
+        Err(e) => return fail("scan", e),
+    };
+    let conn = match open_library() {
+        Ok(c) => c,
+        Err(e) => return fail("scan", e),
+    };
+    let report = match scan::scan(&conn, &deps) {
+        Ok(r) => r,
+        Err(e) => return fail("scan", e),
+    };
+    if has(&opts, "json") {
+        println!("{}", serde_json::to_string_pretty(&json!({ "file": file, "kind": kind, "report": report })).unwrap_or_default());
+    } else {
+        let st = Style::new();
+        let s = &report.summary;
+        println!("{file} ({kind}): {} dependencies, {} affected by {} vulnerabilities", s.deps, s.affected_deps, s.vulns);
+        println!(
+            "  critical {} · high {} · medium {} · low {} · exploited in the wild {} · public exploit {} · fix available {}",
+            s.critical, s.high, s.medium, s.low, s.kev, s.with_exploit, s.fixable
+        );
+        for f in report.findings.iter().filter(|f| !f.unconfirmed) {
+            println!(
+                "  {} {:<20} {}@{}{}{}",
+                st.sev(&f.vuln.severity),
+                f.vuln.id,
+                f.dep.name,
+                f.dep.version,
+                f.fix.as_ref().map(|x| format!("  → {x}")).unwrap_or_default(),
+                if f.vuln.kev { st.paint("1;31", "  [KEV]") } else { String::new() },
+            );
+        }
+        if s.unconfirmed > 0 {
+            println!("  {} advisories name a dependency without version data (not counted)", s.unconfirmed);
+        }
+        if !report.missing_ecosystems.is_empty() {
+            println!("  note: no advisories imported for {} (Settings → Package ecosystems)", report.missing_ecosystems.join(", "));
+        }
+    }
+    if scan::fails(&report, fail_on) { 3 } else { 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn s(v: &[&str]) -> Vec<String> {
+        v.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn args_and_durations() {
+        let a = s(&["log4j", "--kev", "--limit", "5", "--severity=critical,high", "core"]);
+        let (pos, opts) = parse_args(&a, &["limit"]).unwrap();
+        assert_eq!(pos, ["log4j", "core"]);
+        assert_eq!(opt(&opts, "limit"), Some("5"));
+        assert_eq!(opt(&opts, "severity"), Some("critical,high"));
+        assert!(has(&opts, "kev") && !has(&opts, "json"));
+        assert!(check_known(&opts, &["kev", "limit"]).is_err());
+        assert!(parse_args(&s(&["--limit"]), &["limit"]).is_err());
+        assert_eq!(duration_hours("7d"), Some(168));
+        assert_eq!(duration_hours("24h"), Some(24));
+        assert_eq!(duration_hours("2w"), Some(336));
+        assert_eq!(duration_hours("7"), None);
+        assert_eq!(duration_hours(""), None);
+    }
+
+    #[test]
+    fn gui_flags_fall_through() {
+        // macOS passes -psn_…; an unknown first word must start the app.
+        assert_eq!(dispatch(&s(&["gedik"])), None);
+        assert_eq!(dispatch(&s(&["gedik", "-psn_0_12345"])), None);
+        assert_eq!(dispatch(&s(&["gedik", "--version"])), Some(0));
+        assert_eq!(dispatch(&s(&["gedik", "search"])), Some(1));
+        assert_eq!(dispatch(&s(&["gedik", "kev", "--since", "soon"])), Some(1));
+    }
+
+    #[test]
+    fn wraps_text() {
+        assert_eq!(textwrap("a bb ccc dddd", 6), "a bb\nccc\ndddd");
+    }
+}

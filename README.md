@@ -75,10 +75,13 @@ On Windows, `install.ps1` installs Rust and the Visual Studio C++ Build Tools wi
 On first launch Gedik downloads everything: roughly 1 GB of feeds and 20–40 minutes, depending on your connection. Later syncs are incremental (HTTP caching, seconds to minutes) and run automatically every 12 hours by default.
 
 ```bash
-gedik --sync          # headless sync (cron/systemd friendly)
-gedik --sync --full   # re-import the full NVD history
-gedik --reindex       # rebuild categories, titles and search index
-gedik --versions php php 8.1.2   # vulnerabilities affecting one version, in the terminal
+gedik search log4j --kev              # full-text search, filters: --exploit --msf --rce --severity --category --year
+gedik show CVE-2021-44228             # one vulnerability: scores, KEV, exploits, fixed versions, references
+gedik kev --since 7d                  # what CISA added to KEV this week
+gedik product apache log4j 2.14.1     # every vulnerability affecting one version
+gedik scan Cargo.lock --fail-on high  # check a lockfile or SBOM (exit 3 on a hit)
+gedik sync [--full]                   # headless sync (cron/systemd friendly)
+gedik help                            # everything else; add --json for machine-readable output
 ```
 
 ## Does it hit me? (Projects)

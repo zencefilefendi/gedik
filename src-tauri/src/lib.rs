@@ -13,6 +13,7 @@ mod sync;
 mod taxonomy;
 mod versions;
 mod chat;
+mod cli;
 
 use db::{Card, Filters};
 use rusqlite::{params, Connection};
@@ -593,7 +594,7 @@ fn start_sync(app: &tauri::AppHandle, full: bool) -> Res<()> {
 }
 
 /// One line per new finding, most urgent first (as scan sorts them).
-fn news_lines(news: &[(String, scan::Finding)], max: usize) -> Vec<String> {
+pub(crate) fn news_lines(news: &[(String, scan::Finding)], max: usize) -> Vec<String> {
     news.iter()
         .take(max)
         .map(|(stack, f)| {
@@ -815,88 +816,6 @@ fn stack_delete(state: State<'_, AppState>, id: i64) -> Res<()> {
     scan::delete_stack(&conn, id).map_err(err)
 }
 
-/// `gedik scan <file> [--json] [--fail-on kev|critical|high|any]`.
-/// Exit codes: 0 clean (or under the threshold), 3 threshold hit, 1 error.
-fn run_scan_cli(args: &[String]) -> i32 {
-    let mut file = None;
-    let (mut as_json, mut fail_on) = (false, String::new());
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--json" => as_json = true,
-            "--fail-on" => fail_on = it.next().cloned().unwrap_or_default(),
-            x if x.starts_with("--fail-on=") => fail_on = x["--fail-on=".len()..].to_string(),
-            x if !x.starts_with("--") && file.is_none() => file = Some(x.to_string()),
-            x => {
-                eprintln!("gedik scan: unknown option {x}");
-                return 1;
-            }
-        }
-    }
-    if !["", "kev", "critical", "high", "any"].contains(&fail_on.as_str()) {
-        eprintln!("gedik scan: --fail-on takes kev, critical, high or any");
-        return 1;
-    }
-    let Some(file) = file else {
-        eprintln!("usage: gedik scan <lockfile|sbom.json> [--json] [--fail-on kev|critical|high|any]");
-        return 1;
-    };
-    let content = match std::fs::read_to_string(&file) {
-        Ok(c) => c,
-        Err(e) => {
-            eprintln!("gedik scan: {file}: {e}");
-            return 1;
-        }
-    };
-    let (kind, deps) = match scan::parse(&file, &content) {
-        Ok(x) => x,
-        Err(e) => {
-            eprintln!("gedik scan: {e}");
-            return 1;
-        }
-    };
-    let conn = match db::open(&data_dir().join("gedik.db")) {
-        Ok(c) => c,
-        Err(e) => {
-            eprintln!("gedik scan: cannot open the library: {e}");
-            return 1;
-        }
-    };
-    let report = match scan::scan(&conn, &deps) {
-        Ok(r) => r,
-        Err(e) => {
-            eprintln!("gedik scan: {e}");
-            return 1;
-        }
-    };
-    if as_json {
-        println!("{}", serde_json::to_string_pretty(&json!({ "file": file, "kind": kind, "report": report })).unwrap_or_default());
-    } else {
-        let s = &report.summary;
-        println!("{file} ({kind}): {} dependencies, {} affected by {} vulnerabilities", s.deps, s.affected_deps, s.vulns);
-        println!("  critical {} · high {} · medium {} · low {} · exploited in the wild {} · public exploit {} · fix available {}",
-            s.critical, s.high, s.medium, s.low, s.kev, s.with_exploit, s.fixable);
-        for f in report.findings.iter().filter(|f| !f.unconfirmed) {
-            println!(
-                "  {:<9} {:<18} {}@{}{}{}",
-                if f.vuln.severity.is_empty() { "-" } else { &f.vuln.severity },
-                f.vuln.id,
-                f.dep.name,
-                f.dep.version,
-                f.fix.as_ref().map(|x| format!("  → {x}")).unwrap_or_default(),
-                if f.vuln.kev { "  [KEV]" } else { "" },
-            );
-        }
-        if s.unconfirmed > 0 {
-            println!("  {} advisories name a dependency without version data (not counted)", s.unconfirmed);
-        }
-        if !report.missing_ecosystems.is_empty() {
-            println!("  note: no advisories imported for {} (Settings → Package ecosystems)", report.missing_ecosystems.join(", "));
-        }
-    }
-    if scan::fails(&report, &fail_on) { 3 } else { 0 }
-}
-
 #[tauri::command]
 fn open_url(url: String) -> Res<()> {
     if !(url.starts_with("http://") || url.starts_with("https://")) {
@@ -916,103 +835,18 @@ fn open_url(url: String) -> Res<()> {
 // Startup
 // ---------------------------------------------------------------------------
 
-fn data_dir() -> PathBuf {
+pub(crate) fn data_dir() -> PathBuf {
     directories::BaseDirs::new()
         .map(|b| b.data_dir().to_path_buf())
         .unwrap_or_else(|| PathBuf::from("."))
         .join("io.github.zencefilefendi.gedik")
 }
 
-/// `gedik --sync [--full]`: headless sync with progress on stderr.
-fn run_sync_cli(full: bool) -> i32 {
-    let dir = data_dir();
-    if let Err(e) = std::fs::create_dir_all(&dir) {
-        eprintln!("gedik: cannot create {}: {e}", dir.display());
-        return 1;
-    }
-    let db_path = dir.join("gedik.db");
-    let opts = match db::open(&db_path) {
-        Ok(c) => {
-            secrets::migrate(&c);
-            sync::options_from_settings(&c, full)
-        }
-        Err(e) => {
-            eprintln!("gedik: cannot open database: {e}");
-            return 1;
-        }
-    };
-    let shared: sync::Shared = Arc::new(Mutex::new(sync::Status::default()));
-    let cancel = AtomicBool::new(false);
-    let last = Mutex::new((String::new(), std::time::Instant::now()));
-    let emit = |s: &sync::Status| {
-        let mut l = last.lock().unwrap();
-        let line = format!("[{}/{}] {} — {}", s.step, s.steps, s.stage, s.detail);
-        if line != l.0 && (l.1.elapsed().as_millis() > 1000 || s.stage != l.0.split(" — ").next().unwrap_or("")) {
-            eprintln!("{line}");
-            *l = (line, std::time::Instant::now());
-        }
-    };
-    if let Err(e) = sync::run(&db_path, &dir.join("cache"), opts, &shared, &cancel, &emit) {
-        eprintln!("gedik: sync failed: {e}");
-        return 1;
-    }
-    let s = shared.lock().unwrap();
-    for l in &s.log {
-        println!("  {l}");
-    }
-    for e in &s.errors {
-        eprintln!("  ! {e}");
-    }
-    if let Ok(c) = db::open(&db_path) {
-        if let Ok(news) = scan::new_findings(&c) {
-            if !news.is_empty() {
-                println!("New in your projects ({}):", news.len());
-                for l in news_lines(&news, usize::MAX) {
-                    println!("  {l}");
-                }
-            }
-        }
-        if let Ok(st) = db::stats(&c) {
-            println!(
-                "Gedik: {} vulnerabilities · {} actively exploited · {} with public exploits · {} Metasploit · {} nuclei · {} GitHub PoC",
-                st.total, st.kev, st.with_exploit, st.msf, st.nuclei, st.poc
-            );
-        }
-    }
-    if s.errors.is_empty() { 0 } else { 2 }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
-    if args.get(1).map(String::as_str) == Some("scan") {
-        std::process::exit(run_scan_cli(&args[2..]));
-    }
-    if args.iter().any(|a| a == "--sync") {
-        std::process::exit(run_sync_cli(args.iter().any(|a| a == "--full")));
-    }
-    if let Some(i) = args.iter().position(|a| a == "--versions") {
-        // gedik --versions <vendor> <product> [version]: print the version table
-        let c = db::open(&data_dir().join("gedik.db")).expect("open db");
-        let (v, p) = (args.get(i + 1).cloned().unwrap_or_default(), args.get(i + 2).cloned().unwrap_or_default());
-        let t = std::time::Instant::now();
-        let idx = versions::load(&c, &v, &p).expect("load");
-        let table = idx.table(&c, 600).expect("table");
-        println!("{v} {p}: {} vulns, {} versions ({:?})", idx.vuln_ids.len(), table.len(), t.elapsed());
-        for r in table.iter().take(15) {
-            println!("  {:<16} total {:>4}  critical {:>3}  kev {:>3}  exploit {:>3}", r.version, r.total, r.critical, r.kev, r.exploit);
-        }
-        if let Some(ver) = args.get(i + 3) {
-            let ids = idx.affecting(ver);
-            println!("{ver}: {} vulns, e.g. {:?}", ids.len(), &ids[..ids.len().min(8)]);
-        }
-        return;
-    }
-    if args.iter().any(|a| a == "--reindex") {
-        let c = db::open(&data_dir().join("gedik.db")).expect("open db");
-        let p = |s: &str, d: &str, f: f64| eprintln!("{s} {d} {:.0}%", f * 100.0);
-        sync::finalize(&c, &p).expect("reindex");
-        return;
+    if let Some(code) = cli::dispatch(&args) {
+        std::process::exit(code);
     }
 
     tauri::Builder::default()
