@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 — 2026-12-16
+
+- **A real command line**: `gedik search`, `show`, `kev --since 7d`,
+  `product <vendor> <product> [version]`, `scan`, `sync`, `reindex`, `help`,
+  `--version`; `--json` everywhere, colour only on a terminal (`NO_COLOR`
+  respected), documented exit codes. Old `--sync` / `--versions` flags still
+  work; a mistyped command now says so instead of opening the app.
+- **Search by nickname**: log4shell, heartbleed, eternalblue, regreSSHion,
+  Dirty Pipe and 24 more find their CVEs, in the app and the CLI.
+- **Feeds keep the last good data**: if a source changes its format, the
+  import now fails with a clear warning instead of wiping that source
+  (Metasploit, nuclei, Exploit-DB, Vulhub, PoCs, ATT&CK, EPSS), and an
+  interrupted import no longer leaves the database stuck in a transaction.
+- Homebrew: `brew install --cask zencefilefendi/tap/gedik` now opens normally.
+
 ## 0.4.0 — 2026-12-16
 
 **Does it hit me?** Gedik now checks your own projects.
