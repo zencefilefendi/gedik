@@ -49,7 +49,7 @@ Gedik downloads the world's public vulnerability intelligence into a local SQLit
 
 ## Install
 
-**Prebuilt installers** for each version (macOS universal `.dmg`, Windows `.exe`/`.msi`, Debian/Ubuntu/Kali `.deb`, Fedora `.rpm`, any distro `.AppImage`) are on the [Releases](https://github.com/zencefilefendi/gedik/releases) page. The macOS build is not notarized yet: on first launch right-click the app and choose **Open**.
+**Prebuilt installers** for each version (macOS universal `.dmg`, Windows `.exe`/`.msi`, Debian/Ubuntu/Kali `.deb`, Fedora `.rpm`, any distro `.AppImage`) are on the [Releases](https://github.com/zencefilefendi/gedik/releases) page. The macOS build is not notarized yet: on first launch right-click the app and choose **Open** (the Homebrew cask, `brew install --cask zencefilefendi/tap/gedik`, handles this for you). Every release has a `SHA256SUMS` file: `shasum -a 256 -c SHA256SUMS --ignore-missing` checks what you downloaded.
 
 **From source**
 

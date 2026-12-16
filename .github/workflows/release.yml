@@ -73,6 +73,22 @@ jobs:
           releaseDraft: false
           prerelease: false
 
+  checksums:
+    # After every installer is attached: one SHA256SUMS file for all of them.
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: SHA256SUMS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir dist && cd dist
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --skip-existing
+          rm -f SHA256SUMS
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS -R "$GITHUB_REPOSITORY" --clobber
+
   test:
     runs-on: ubuntu-22.04
     steps:
