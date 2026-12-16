@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Render the real frontend (src/) in headless Chrome with a stubbed Tauri
+# backend fed from your library, and save screenshots.
+#   tools/ui-preview/shoot.sh [OUT_DIR]      (default: assets/screenshots)
+# Writes <view>.png for home, browse and settings, plus home-tr.png.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+OUT="${1:-$ROOT/assets/screenshots}"
+CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"; kill $SRV 2>/dev/null || true' EXIT
+cp -R "$ROOT/src/." "$WORK/"
+python3 "$ROOT/tools/ui-preview/stubdata.py" "${GEDIK_DB:-$HOME/Library/Application Support/io.github.zencefilefendi.gedik/gedik.db}" "$WORK/stubdata.js"
+cp "$ROOT/tools/ui-preview/stub.js" "$WORK/stub.js"
+sed -i.bak 's#<head>#<head><script src="stubdata.js"></script><script src="stub.js"></script>#' "$WORK/index.html"
+PORT=$((20000 + RANDOM % 20000))
+python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$WORK" >/dev/null 2>&1 & SRV=$!
+sleep 1
+mkdir -p "$OUT"
+shot() { "$CHROME" --headless=new --disable-gpu --hide-scrollbars --window-size=1440,900 --virtual-time-budget=5000 --screenshot="$OUT/$2.png" "http://127.0.0.1:$PORT/index.html#/$1" 2>/dev/null; }
+for v in home browse settings; do shot "$v" "$v"; done
+sed -i.bak 's/"ui_lang": "en"/"ui_lang": "tr"/' "$WORK/stubdata.js"; shot home home-tr
+ls -1 "$OUT"

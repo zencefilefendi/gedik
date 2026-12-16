@@ -16,6 +16,13 @@
 
 *Gedik* is Turkish for a breach in a wall: the gap an attacker walks through.
 
+<p align="center"><img src="assets/screenshots/home.png" alt="Gedik home" width="100%"></p>
+
+<table>
+<tr><td><img src="assets/screenshots/browse.png" alt="All categories"></td><td><img src="assets/screenshots/home-tr.png" alt="Gedik in Turkish"></td></tr>
+<tr><td align="center"><sub>129 categories: CTF domains, bug classes, languages</sub></td><td align="center"><sub>English and Turkish interface</sub></td></tr>
+</table>
+
 Gedik downloads the world's public vulnerability intelligence into a local SQLite database (~1.5 GB, 420 000+ vulnerabilities since 1999), cross-links it, and lets you browse it like a music app. Shelves of new and trending bugs scroll on the home page. Each category has its own page. Each vulnerability has a full page covering what it is, how it is exploited, how it is patched, the tools to test it and a lab to practise on. A built-in Claude assistant answers questions by querying that library.
 
 > **For education, CTFs and authorized testing only.**
@@ -94,6 +101,6 @@ NIST NVD (public domain) · CISA KEV (public domain) · FIRST EPSS · Exploit-DB
 
 ## Credits
 
-Gedik started as a fork of [CVEDeck](https://github.com/HACKER2025998/cvedeck) by HACKER2025998, released under the MIT licence. The original copyright notice is kept in [LICENSE](LICENSE). Development: verify everything with `./scripts/check.sh` before committing.
+Gedik started as a fork of [CVEDeck](https://github.com/HACKER2025998/cvedeck) by HACKER2025998, released under the MIT licence. The original copyright notice is kept in [LICENSE](LICENSE). Development: verify everything with `./scripts/check.sh` before committing. `tools/ui-preview/shoot.sh` renders the frontend in headless Chrome against your own library (the screenshots above were made with it).
 
 MIT licensed.
