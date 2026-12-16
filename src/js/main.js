@@ -1,6 +1,6 @@
 // App shell: theme bridge, sidebar, top bar, sync "now playing" bar, routes, shortcuts.
 
-import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash, MOD, t, initI18n, lang } from "./core.js";
+import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash, MOD, t, initI18n, lang, applyColorScheme, themePref } from "./core.js";
 import { cover, gradient } from "./ui.js";
 import { home } from "./views/home.js";
 import { list, browse, category, search, library } from "./views/lists.js";
@@ -16,6 +16,11 @@ document.addEventListener("error", (e) => { if (e.target instanceof HTMLImageEle
 // ---------------------------------------------------------------- theme (follows the desktop)
 let themeSig = "";
 async function applyTheme() {
+  // The Linux desktop-theme bridge only applies when following the system.
+  if (themePref() !== "system") {
+    if (themeSig) { themeSig = ""; document.documentElement.removeAttribute("style"); }
+    return;
+  }
   const t = await invoke("desktop_theme").catch(() => null);
   if (!t) return;
   const sig = JSON.stringify(t);
@@ -160,6 +165,7 @@ function onSync(s) {
 
 // ---------------------------------------------------------------- boot
 async function boot() {
+  applyColorScheme();
   await loadSprite();
   store.settings = await invoke("get_settings").catch(() => null);
   await initI18n(store.settings?.ui_lang);

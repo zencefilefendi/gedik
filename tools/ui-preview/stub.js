@@ -1,3 +1,6 @@
+// ?theme=light|dark|system picks the theme preference for this render.
+const __theme = new URLSearchParams(location.search).get("theme");
+if (__theme) localStorage.setItem("gedik-theme", __theme);
 window.__violations = [];
 document.addEventListener("securitypolicyviolation", (e) => window.__violations.push(e.violatedDirective));
 window.__TAURI__ = {

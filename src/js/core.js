@@ -19,6 +19,24 @@ export async function initI18n(pref) {
   [CATALOG, CAT_NAMES] = LANG === "en" ? [{}, {}] : await Promise.all([load(`${LANG}.json`), load(`${LANG}.categories.json`)]);
 }
 export const lang = () => LANG;
+
+// ---------------------------------------------------------------- theme
+// "system" (default), "dark" or "light", kept in localStorage: it only concerns
+// this window. <html data-theme> drives the CSS; the native title bar follows.
+const THEME_KEY = "gedik-theme";
+const media = window.matchMedia("(prefers-color-scheme: light)");
+export const themePref = () => localStorage.getItem(THEME_KEY) || "system";
+export function applyColorScheme() {
+  const pref = themePref();
+  const theme = pref === "system" ? (media.matches ? "light" : "dark") : pref;
+  document.documentElement.dataset.theme = theme;
+  window.__TAURI__?.window?.getCurrentWindow?.().setTheme(pref === "system" ? null : theme).catch(() => {});
+}
+export function setThemePref(pref) {
+  localStorage.setItem(THEME_KEY, pref);
+  applyColorScheme();
+}
+media.addEventListener("change", () => themePref() === "system" && applyColorScheme());
 /** Marks a literal for translation where it is defined; t() translates it where shown. */
 export const N_ = (s) => s;
 export const locale = () => (LANG === "tr" ? "tr-TR" : "en-GB");

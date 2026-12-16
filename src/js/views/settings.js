@@ -1,4 +1,4 @@
-import { html, icon, invoke, $, $$, toast, fmtNum, fmtDate, ago, store, openUrl, t, N_, lang } from "../core.js";
+import { html, icon, invoke, $, $$, toast, fmtNum, fmtDate, ago, store, openUrl, t, N_, lang, themePref, setThemePref } from "../core.js";
 
 const T_version = () => window.__TAURI__.app.getVersion().catch(() => "");
 
@@ -13,8 +13,9 @@ export async function settings({ view }) {
     <div style="padding:10px 0 18px"><div class="eyebrow">${t("Preferences")}</div><h1 class="h-xl" style="font-size:44px">${t("Settings")}</h1></div>
     <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
       <div>
-        <div class="box"><h3>${icon("lucide:globe")}${t("Language")}</h3>
-          <div class="field"><select class="input" id="s-lang">${[["", N_("Same as the system")], ["en", "English"], ["tr", "Türkçe"]].map(([v, l]) => html`<option value="${v}" ${(s.ui_lang || "") === v ? "selected" : ""}>${t(l)}</option>`)}</select></div>
+        <div class="box"><h3>${icon("lucide:globe")}${t("Language and appearance")}</h3>
+          <div class="field"><label>${t("Theme")}</label><select class="input" id="s-theme">${[["system", N_("Same as the system")], ["dark", N_("Dark")], ["light", N_("Light")]].map(([v, l]) => html`<option value="${v}" ${themePref() === v ? "selected" : ""}>${t(l)}</option>`)}</select></div>
+          <div class="field"><label>${t("Language")}</label><select class="input" id="s-lang">${[["", N_("Same as the system")], ["en", "English"], ["tr", "Türkçe"]].map(([v, l]) => html`<option value="${v}" ${(s.ui_lang || "") === v ? "selected" : ""}>${t(l)}</option>`)}</select></div>
           <p class="faint" style="font-size:12px">${t("The interface, and the AI write-ups and assistant answers, use this language. Vulnerability descriptions come from the sources in English.")}</p>
         </div>
         <div class="box"><h3>${icon("lucide:refresh-cw")}${t("Sync")}</h3>
@@ -68,6 +69,7 @@ export async function settings({ view }) {
       </div>
     </div>`);
   T_version().then((v) => { const el = $("#s-ver", view); if (el) el.textContent = v; });
+  $("#s-theme", view).onchange = (e) => setThemePref(e.target.value);
   $("#s-lang", view).onchange = async (e) => {
     await invoke("set_setting", { key: "ui_lang", value: e.target.value });
     location.reload();
