@@ -12,8 +12,9 @@ const GO: &[(&str, &str, &str, &str)] = &[
     ("home", "Home", "Ana sayfa", "CmdOrCtrl+1"),
     ("browse", "Browse", "Göz at", "CmdOrCtrl+2"),
     ("products", "Products & versions", "Ürünler ve sürümler", "CmdOrCtrl+3"),
-    ("learn", "Learn", "Öğren", "CmdOrCtrl+4"),
-    ("library", "Library", "Kütüphane", "CmdOrCtrl+5"),
+    ("stacks", "Projects", "Projelerim", "CmdOrCtrl+4"),
+    ("learn", "Learn", "Öğren", "CmdOrCtrl+5"),
+    ("library", "Library", "Kütüphane", "CmdOrCtrl+6"),
 ];
 
 fn pick<'a>(tr: bool, en: &'a str, tr_text: &'a str) -> &'a str {

@@ -667,10 +667,10 @@ pre.code code { font: inherit; background: none; padding: 0; }
 .tracks .ttl .tx { min-width: 0; }
 .tracks .ttl b { display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56vw; }
 .tracks .ttl span { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 56vw; }
-.tracks .ex { display: flex; gap: 6px; color: var(--text-3); }
-.tracks .ex .i { width: 15px; height: 15px; }
-.tracks .ex .on { color: var(--text); }
-.tracks .ex .on.red { color: var(--red); }
+.tracks .ex, .findings .ex { display: flex; gap: 6px; color: var(--text-3); }
+.tracks .ex .i, .findings .ex .i { width: 15px; height: 15px; }
+.tracks .ex .on, .findings .ex .on { color: var(--text); }
+.tracks .ex .on.red, .findings .ex .on.red { color: var(--red); }
 .tracks .date { color: var(--text-2); white-space: nowrap; font: 500 12px var(--mono); }
 .tracks .epss { font: 600 12px var(--mono); white-space: nowrap; }
 .bar-mini { width: 54px; height: 4px; border-radius: 3px; background: var(--hover-2); overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
@@ -788,6 +788,33 @@ textarea.input { height: auto; min-height: 220px; padding: 12px; font: 13px/1.6 
 .fade-in { animation: fadeUp .35s var(--ease); }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } }
 @media (max-width: 980px) { :root { --side: 84px; } .brand b, .brand small, .nav a span, .nav .count, .lib-head span, .lib-tabs, .lib-item .t { display: none; } .nav a { justify-content: center; } }
+
+/* projects (stacks) */
+.drop { margin: 18px 0 8px; padding: 28px 24px; border: 1.5px dashed var(--line-2); border-radius: var(--radius-l);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; background: var(--card); transition: border-color .15s, background .15s; }
+.drop.over { border-color: var(--accent); background: var(--hover); }
+.drop > .i { color: var(--text-2); }
+.drop b { font-size: 16px; }
+.drop .supported { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--text-3); }
+.drop .supported b { font-size: 12px; color: var(--text-2); }
+.stack-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.stack-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: var(--radius); background: var(--panel-2); border: 1px solid var(--line); transition: background .15s, border-color .15s; }
+.stack-card:hover { background: var(--hover); border-color: var(--line-2); }
+.stack-card .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.stack-card .hd b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sev-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; font: 700 11px var(--mono); background: var(--raised); }
+.chip.red { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
+.chip.green { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 18px; }
+.stat-row .stat { align-items: flex-start; padding: 14px 16px; border-radius: var(--radius); background: var(--panel-2); border: 1px solid var(--line); }
+.stat-row .stat b { font-size: 26px; }
+.stat-row .stat b small { font-size: 14px; color: var(--text-3); font-weight: 600; }
+.box.warn { display: flex; gap: 10px; align-items: center; border-color: color-mix(in srgb, var(--yellow) 40%, transparent); color: var(--text-2); }
+.box.warn > .i { color: var(--yellow); }
+.findings tbody tr { cursor: pointer; }
+.findings tbody tr:hover { background: var(--hover); }
+details.box summary { cursor: pointer; font-weight: 650; }
 
 /* learn */
 .pills { display: flex; gap: 6px; flex-wrap: wrap; }

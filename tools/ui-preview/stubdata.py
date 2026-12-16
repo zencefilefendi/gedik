@@ -51,5 +51,13 @@ data = dict(
                       ai_provider="anthropic", ai_model="", ai_key_set=False, github_token_set=False, vt_key_set=False, cvedetails_key_set=False,
                       ai_auto=True, ai_auto_count=12, auto_sync_hours=12, data_dir="~/Library/Application Support/io.github.zencefilefendi.gedik"),
     categories=cats, stats=stats, home=home, sync_status=dict(running=False, log=[], errors=[]), library=dict(saved=[], notes=[], history=[]))
+# Optional demo project: SCAN_JSON is `gedik scan <file> --json` output.
+scan_json = os.environ.get("SCAN_JSON")
+if scan_json and os.path.exists(scan_json):
+    sj = json.load(open(scan_json))
+    stack = dict(id=1, name=os.environ.get("SCAN_NAME", "demo"), kind=sj["kind"], filename=os.path.basename(sj["file"]),
+                 created=stats["last_sync"], updated=stats["last_sync"], deps=sj["report"]["summary"]["deps"])
+    data["stacks"] = [dict(stack, summary=sj["report"]["summary"])]
+    data["stack_report"] = dict(stack=stack, report=sj["report"], deps=[])
 OUT.write_text("window.__STUB = " + json.dumps(data) + ";")
 print(f"{OUT}: {stats['total']} vulns, {len(cats)} categories")

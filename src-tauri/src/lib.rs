@@ -7,6 +7,7 @@ mod feeds;
 mod playbook;
 #[cfg(target_os = "macos")]
 mod menu;
+mod scan;
 mod secrets;
 mod sync;
 mod taxonomy;
@@ -576,11 +577,49 @@ fn start_sync(app: &tauri::AppHandle, full: bool) -> Res<()> {
                 if let Ok(mut h) = st.home_cache.lock() {
                     *h = None;
                 }
+                // What newly hits the user's projects after this sync.
+                if let Ok(conn) = st.db.lock() {
+                    match scan::new_findings(&conn) {
+                        Ok(news) if !news.is_empty() => notify_news(&app2, &ai::answer_lang(&conn), &news),
+                        Ok(_) => {}
+                        Err(e) => eprintln!("gedik: project check after sync failed: {e}"),
+                    }
+                }
             }
             let _ = app2.emit("sync-done", ());
         })
         .map_err(err)?;
     Ok(())
+}
+
+/// One line per new finding, most urgent first (as scan sorts them).
+fn news_lines(news: &[(String, scan::Finding)], max: usize) -> Vec<String> {
+    news.iter()
+        .take(max)
+        .map(|(stack, f)| {
+            let kev = if f.vuln.kev { " [KEV]" } else { "" };
+            format!("{}{kev} · {}@{} · {stack}", f.vuln.id, f.dep.name, f.dep.version)
+        })
+        .collect()
+}
+
+/// Desktop notification + "stack-news" event for findings new since last time.
+fn notify_news(app: &tauri::AppHandle, lang: &str, news: &[(String, scan::Finding)]) {
+    use tauri_plugin_notification::NotificationExt;
+    let n = news.len();
+    let kev = news.iter().filter(|(_, f)| f.vuln.kev).count();
+    let title = match (lang, kev) {
+        ("tr", 0) => format!("Projelerinde {n} yeni zafiyet"),
+        ("tr", k) => format!("Projelerinde {n} yeni zafiyet ({k} tanesi sahada istismar ediliyor)"),
+        (_, 0) => format!("{n} new vulnerabilities in your projects"),
+        (_, k) => format!("{n} new vulnerabilities in your projects ({k} exploited in the wild)"),
+    };
+    let mut body = news_lines(news, 3).join("\n");
+    if n > 3 {
+        body.push_str(&if lang == "tr" { format!("\n… ve {} tane daha", n - 3) } else { format!("\n… and {} more", n - 3) });
+    }
+    let _ = app.notification().builder().title(&title).body(&body).show();
+    let _ = app.emit("stack-news", json!({ "count": n, "kev": kev, "title": title }));
 }
 
 #[tauri::command]
@@ -713,6 +752,151 @@ fn desktop_theme() -> Value {
         .unwrap_or(Value::Null)
 }
 
+// ---------------------------------------------------------------------------
+// Stacks: "does it hit me?"
+// ---------------------------------------------------------------------------
+
+/// Lockfiles and SBOMs larger than this are refused (a large monorepo
+/// package-lock.json is a few MB).
+const MAX_MANIFEST: usize = 64 * 1024 * 1024;
+
+#[derive(Serialize)]
+struct StackView {
+    #[serde(flatten)]
+    stack: scan::Stack,
+    summary: scan::Summary,
+}
+
+#[tauri::command]
+fn stacks(state: State<'_, AppState>) -> Res<Vec<StackView>> {
+    let conn = state.db.lock().map_err(err)?;
+    let mut out = Vec::new();
+    for st in scan::stacks(&conn).map_err(err)? {
+        let deps = scan::stack_deps(&conn, st.id).map_err(err)?;
+        let summary = scan::scan(&conn, &deps).map_err(err)?.summary;
+        out.push(StackView { stack: st, summary });
+    }
+    Ok(out)
+}
+
+/// Parse a manifest and store it as a new stack, or as the new contents of
+/// stack `id`. Returns the stack id.
+#[tauri::command]
+fn stack_import(state: State<'_, AppState>, name: String, filename: String, content: String, id: Option<i64>) -> Res<i64> {
+    if content.len() > MAX_MANIFEST {
+        return Err("File too large".into());
+    }
+    let (kind, deps) = scan::parse(&filename, &content).map_err(err)?;
+    if deps.is_empty() {
+        return Err(format!("No pinned dependencies found in {filename}"));
+    }
+    let conn = state.db.lock().map_err(err)?;
+    let name = if name.trim().is_empty() { filename.clone() } else { name.trim().to_string() };
+    let id = scan::save_stack(&conn, &name, &kind, &filename, &deps, id).map_err(err)?;
+    // What matches today is not news: only later matches are notified.
+    let report = scan::scan(&conn, &deps).map_err(err)?;
+    scan::mark_seen(&conn, id, &report).map_err(err)?;
+    Ok(id)
+}
+
+#[tauri::command]
+fn stack_report(state: State<'_, AppState>, id: i64) -> Res<Value> {
+    let conn = state.db.lock().map_err(err)?;
+    let st = scan::stacks(&conn).map_err(err)?.into_iter().find(|s| s.id == id).ok_or("Unknown stack")?;
+    let deps = scan::stack_deps(&conn, id).map_err(err)?;
+    let report = scan::scan(&conn, &deps).map_err(err)?;
+    scan::mark_seen(&conn, id, &report).map_err(err)?;
+    Ok(json!({ "stack": st, "report": report, "deps": deps }))
+}
+
+#[tauri::command]
+fn stack_delete(state: State<'_, AppState>, id: i64) -> Res<()> {
+    let conn = state.db.lock().map_err(err)?;
+    scan::delete_stack(&conn, id).map_err(err)
+}
+
+/// `gedik scan <file> [--json] [--fail-on kev|critical|high|any]`.
+/// Exit codes: 0 clean (or under the threshold), 3 threshold hit, 1 error.
+fn run_scan_cli(args: &[String]) -> i32 {
+    let mut file = None;
+    let (mut as_json, mut fail_on) = (false, String::new());
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--json" => as_json = true,
+            "--fail-on" => fail_on = it.next().cloned().unwrap_or_default(),
+            x if x.starts_with("--fail-on=") => fail_on = x["--fail-on=".len()..].to_string(),
+            x if !x.starts_with("--") && file.is_none() => file = Some(x.to_string()),
+            x => {
+                eprintln!("gedik scan: unknown option {x}");
+                return 1;
+            }
+        }
+    }
+    if !["", "kev", "critical", "high", "any"].contains(&fail_on.as_str()) {
+        eprintln!("gedik scan: --fail-on takes kev, critical, high or any");
+        return 1;
+    }
+    let Some(file) = file else {
+        eprintln!("usage: gedik scan <lockfile|sbom.json> [--json] [--fail-on kev|critical|high|any]");
+        return 1;
+    };
+    let content = match std::fs::read_to_string(&file) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("gedik scan: {file}: {e}");
+            return 1;
+        }
+    };
+    let (kind, deps) = match scan::parse(&file, &content) {
+        Ok(x) => x,
+        Err(e) => {
+            eprintln!("gedik scan: {e}");
+            return 1;
+        }
+    };
+    let conn = match db::open(&data_dir().join("gedik.db")) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("gedik scan: cannot open the library: {e}");
+            return 1;
+        }
+    };
+    let report = match scan::scan(&conn, &deps) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("gedik scan: {e}");
+            return 1;
+        }
+    };
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&json!({ "file": file, "kind": kind, "report": report })).unwrap_or_default());
+    } else {
+        let s = &report.summary;
+        println!("{file} ({kind}): {} dependencies, {} affected by {} vulnerabilities", s.deps, s.affected_deps, s.vulns);
+        println!("  critical {} · high {} · medium {} · low {} · exploited in the wild {} · public exploit {} · fix available {}",
+            s.critical, s.high, s.medium, s.low, s.kev, s.with_exploit, s.fixable);
+        for f in report.findings.iter().filter(|f| !f.unconfirmed) {
+            println!(
+                "  {:<9} {:<18} {}@{}{}{}",
+                if f.vuln.severity.is_empty() { "-" } else { &f.vuln.severity },
+                f.vuln.id,
+                f.dep.name,
+                f.dep.version,
+                f.fix.as_ref().map(|x| format!("  → {x}")).unwrap_or_default(),
+                if f.vuln.kev { "  [KEV]" } else { "" },
+            );
+        }
+        if s.unconfirmed > 0 {
+            println!("  {} advisories name a dependency without version data (not counted)", s.unconfirmed);
+        }
+        if !report.missing_ecosystems.is_empty() {
+            println!("  note: no advisories imported for {} (Settings → Package ecosystems)", report.missing_ecosystems.join(", "));
+        }
+    }
+    if scan::fails(&report, &fail_on) { 3 } else { 0 }
+}
+
 #[tauri::command]
 fn open_url(url: String) -> Res<()> {
     if !(url.starts_with("http://") || url.starts_with("https://")) {
@@ -780,6 +964,14 @@ fn run_sync_cli(full: bool) -> i32 {
         eprintln!("  ! {e}");
     }
     if let Ok(c) = db::open(&db_path) {
+        if let Ok(news) = scan::new_findings(&c) {
+            if !news.is_empty() {
+                println!("New in your projects ({}):", news.len());
+                for l in news_lines(&news, usize::MAX) {
+                    println!("  {l}");
+                }
+            }
+        }
         if let Ok(st) = db::stats(&c) {
             println!(
                 "Gedik: {} vulnerabilities · {} actively exploited · {} with public exploits · {} Metasploit · {} nuclei · {} GitHub PoC",
@@ -793,6 +985,9 @@ fn run_sync_cli(full: bool) -> i32 {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("scan") {
+        std::process::exit(run_scan_cli(&args[2..]));
+    }
     if args.iter().any(|a| a == "--sync") {
         std::process::exit(run_sync_cli(args.iter().any(|a| a == "--full")));
     }
@@ -821,6 +1016,7 @@ pub fn run() {
     }
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let dir = data_dir();
             std::fs::create_dir_all(&dir)?;
@@ -855,7 +1051,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             categories, home, list, category, search, vuln, products, product, product_version, enrich, source_code, save_note,
             toggle_saved, library, stats, sync_start, sync_cancel, sync_status, get_settings,
-            set_setting, ai_explain, ai_cached, chat_turn, startup_route, desktop_theme, open_url
+            set_setting, ai_explain, ai_cached, chat_turn, startup_route, desktop_theme, open_url,
+            stacks, stack_import, stack_report, stack_delete
         ])
         .run(tauri::generate_context!())
         .expect("error while running Gedik");

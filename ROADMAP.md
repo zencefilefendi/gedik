@@ -48,21 +48,23 @@ records where it is going and why, phase by phase. Every phase ships only when
 - Homebrew cask in `zencefilefendi/homebrew-tap`: waits for the first signed
   release (phase 6), since a cask points at a published `.dmg`.
 
-## Phase 4: from library to watchtower
+## Phase 4: from library to watchtower ✅
 
-The upstream app answers "what is this CVE?". Gedik should also answer "does it
-hit me?".
-
-- **Stack**: import what you run (package-lock.json, Cargo.lock, go.sum,
-  requirements.txt/poetry.lock, Gemfile.lock, composer.lock, CycloneDX/SPDX
-  SBOMs, or a product+version list) into named stacks.
-- Match each stack against OSV ranges and NVD CPE ranges already in the
-  database; show what is affected, what is exploited (KEV, EPSS), and the fixed
-  version.
-- After each sync, a native notification for new KEV entries or critical CVEs
-  that hit a stack.
-- `gedik scan <lockfile>` in the terminal, with JSON output and a non-zero exit
-  code for CI use.
+- OSV data fixed first (schema v4): every affected range of a package is kept
+  (the old key kept one per advisory: 15,491 package/advisory pairs lost
+  ranges on the real library), explicit version lists are stored, and the
+  "all versions" rows that were really "unknown" dropped from 522 to 14.
+- `scan.rs`: 15 manifest formats + CycloneDX/SPDX via package URLs; range
+  matching with ecosystem name normalisation; the suggested fix is the
+  highest fixed version among the hit ranges, and none when advisories
+  disagree about a fix.
+- Projects page (import by drop or picker, report, upgrade plan, filters),
+  `gedik scan` with `--json` and `--fail-on` (exit 3), desktop notification
+  after a sync when a project gets a new finding.
+- First real run found critical advisories in Gedik's own `zip` 2.6.1 and a
+  SQLite advisory via `libsqlite3-sys`; upgraded to zip 9 and rusqlite 0.44.
+- Open: Maven `pom.xml` / Gradle lockfiles directly (SBOMs cover them today),
+  Go pseudo-versions and PEP 440 post-releases in the version order.
 
 ## Phase 5: a real CLI
 

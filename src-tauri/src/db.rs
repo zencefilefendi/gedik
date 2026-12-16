@@ -26,7 +26,7 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
     Ok(conn)
 }
 
-const SCHEMA_VERSION: i64 = 3;
+const SCHEMA_VERSION: i64 = 4;
 
 pub fn init(conn: &Connection) -> Result<()> {
     let v: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -42,6 +42,16 @@ pub fn init(conn: &Connection) -> Result<()> {
         conn.execute_batch(
             "DELETE FROM feeds_meta WHERE url LIKE '%nvdcve%' OR url LIKE '%capec%';
              DELETE FROM settings WHERE key = 'nvd_full_done';",
+        )
+        .ok();
+    }
+    if (2..4).contains(&v) {
+        // v4 keeps every affected range of a package (the old key kept one per
+        // advisory) plus explicit version lists and a normalised name for
+        // lockfile matching: rebuild the table and re-read the OSV feeds once.
+        conn.execute_batch(
+            "DROP TABLE IF EXISTS packages;
+             DELETE FROM feeds_meta WHERE url LIKE '%osv-vulnerabilities%';",
         )
         .ok();
     }
@@ -111,6 +121,13 @@ pub fn init(conn: &Connection) -> Result<()> {
         ) WITHOUT ROWID;
         CREATE INDEX IF NOT EXISTS ix_x_src ON exploits(source, date DESC);
 
+        -- One row per affected range of a package in an advisory.
+        -- introduced: first affected version ("" or "0" = from the start)
+        -- fixed: first fixed version, "> X" when OSV only gives last_affected X,
+        --        "" when there is no fix
+        -- versions: explicit affected versions (space separated) for advisories
+        --        without ranges; empty otherwise
+        -- nname: normalised name for matching lockfiles (see scan::norm_name)
         CREATE TABLE IF NOT EXISTS packages (
             vuln_id    TEXT NOT NULL,
             ecosystem  TEXT NOT NULL,
@@ -118,8 +135,11 @@ pub fn init(conn: &Connection) -> Result<()> {
             introduced TEXT NOT NULL DEFAULT '',
             fixed      TEXT NOT NULL DEFAULT '',
             advisory   TEXT NOT NULL DEFAULT '',
-            PRIMARY KEY (vuln_id, ecosystem, name, advisory)
+            versions   TEXT NOT NULL DEFAULT '',
+            nname      TEXT NOT NULL DEFAULT '',
+            PRIMARY KEY (vuln_id, ecosystem, name, advisory, introduced, fixed)
         ) WITHOUT ROWID;
+        CREATE INDEX IF NOT EXISTS ix_pkg_match ON packages(ecosystem, nname);
 
         CREATE TABLE IF NOT EXISTS cpe_match (
             vuln_id    TEXT NOT NULL,
@@ -251,6 +271,7 @@ pub fn init(conn: &Connection) -> Result<()> {
     )?;
     // v3 columns added to existing tables
     let _ = conn.execute("ALTER TABLE capec ADD COLUMN attack TEXT NOT NULL DEFAULT ''", []);
+    crate::scan::init_tables(conn)?;
     conn.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION};"))?;
     Ok(())
 }
@@ -404,20 +425,30 @@ pub fn replace_cpe_rows(conn: &Connection, vuln_id: &str, rows: &[CpeRow]) -> Re
     Ok(())
 }
 
-pub fn upsert_package(
-    conn: &Connection,
-    vuln_id: &str,
-    ecosystem: &str,
-    name: &str,
-    introduced: &str,
-    fixed: &str,
-    advisory: &str,
-) -> Result<()> {
+/// One affected range (or explicit version list) of a package.
+pub struct PackageRange<'a> {
+    pub ecosystem: &'a str,
+    pub name: &'a str,
+    pub introduced: &'a str,
+    pub fixed: &'a str,
+    pub versions: &'a str,
+}
+
+pub fn upsert_package(conn: &Connection, vuln_id: &str, advisory: &str, p: &PackageRange) -> Result<()> {
     conn.prepare_cached(
-        "INSERT OR REPLACE INTO packages (vuln_id, ecosystem, name, introduced, fixed, advisory)
-         VALUES (?1,?2,?3,?4,?5,?6)",
+        "INSERT OR REPLACE INTO packages (vuln_id, ecosystem, name, introduced, fixed, advisory, versions, nname)
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
     )?
-    .execute(params![vuln_id, ecosystem, name, introduced, fixed, advisory])?;
+    .execute(params![
+        vuln_id,
+        p.ecosystem,
+        p.name,
+        p.introduced,
+        p.fixed,
+        advisory,
+        p.versions,
+        crate::scan::norm_name(p.ecosystem, p.name)
+    ])?;
     Ok(())
 }
 
@@ -502,6 +533,11 @@ pub fn card_from(r: &rusqlite::Row) -> rusqlite::Result<Card> {
         cats: cats.split_whitespace().map(str::to_string).collect(),
         summary: r.get(17)?,
     })
+}
+
+/// One vulnerability's card, if it is in the library.
+pub fn card(conn: &Connection, id: &str) -> Result<Option<Card>> {
+    Ok(cards(conn, "WHERE v.id = ?1", &[&id])?.into_iter().next())
 }
 
 pub fn cards(conn: &Connection, sql_tail: &str, p: &[&dyn rusqlite::ToSql]) -> Result<Vec<Card>> {

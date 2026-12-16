@@ -1,6 +1,6 @@
 // App shell: theme bridge, sidebar, top bar, sync "now playing" bar, routes, shortcuts.
 
-import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash, MOD, t, initI18n, lang, applyColorScheme, themePref } from "./core.js";
+import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash, MOD, t, initI18n, lang, applyColorScheme, themePref, toast } from "./core.js";
 import { cover, gradient } from "./ui.js";
 import { home } from "./views/home.js";
 import { list, browse, category, search, library } from "./views/lists.js";
@@ -9,6 +9,7 @@ import { initAsk, toggleAsk } from "./chat.js";
 import { learnHome, learnPlatform, learnTool } from "./views/learn.js";
 import { vuln } from "./views/vuln.js";
 import { settings } from "./views/settings.js";
+import { stacksHome, stackPage } from "./views/stacks.js";
 
 // Remote images that fail to load are removed (inline onerror is blocked by the CSP).
 document.addEventListener("error", (e) => { if (e.target instanceof HTMLImageElement && e.target.hasAttribute("data-drop-on-error")) e.target.remove(); }, true);
@@ -59,6 +60,7 @@ function shell() {
           <a href="#/search" data-r="/search">${icon("lucide:search")}<span>${t("Search")}</span></a>
           <a href="#/browse" data-r="/browse">${icon("lucide:layout-grid")}<span>${t("Browse")}</span><span class="count" id="n-cats"></span></a>
           <a href="#/products" data-r="/products">${icon("lucide:boxes")}<span>${t("Products & versions")}</span></a>
+          <a href="#/stacks" data-r="/stacks">${icon("lucide:shield-check")}<span>${t("Projects")}</span></a>
           <a href="#/learn" data-r="/learn">${icon("lucide:graduation-cap")}<span>${t("Learn")}</span></a>
           <a href="#/library" data-r="/library">${icon("lucide:library-big")}<span>${t("Library")}</span></a>
           <a href="#/settings" data-r="/settings">${icon("lucide:settings-2")}<span>${t("Settings")}</span></a>
@@ -190,11 +192,13 @@ async function boot() {
   route(/^\/list$/, list);
   route(/^\/library$/, library);
   route(/^\/settings$/, settings);
+  route(/^\/stacks$/, stacksHome);
+  route(/^\/stacks\/(\d+)$/, stackPage);
 
   // nav highlight + topbar
   document.addEventListener("routed", (e) => {
     const p = e.detail.path;
-    $$("#nav a").forEach((a) => a.classList.toggle("on", p === a.dataset.r || (a.dataset.r === "/browse" && p.startsWith("/c/")) || (a.dataset.r === "/products" && p.startsWith("/p/")) || (a.dataset.r === "/learn" && p.startsWith("/learn"))));
+    $$("#nav a").forEach((a) => a.classList.toggle("on", p === a.dataset.r || (a.dataset.r === "/browse" && p.startsWith("/c/")) || (a.dataset.r === "/products" && p.startsWith("/p/")) || (a.dataset.r === "/learn" && p.startsWith("/learn")) || (a.dataset.r === "/stacks" && p.startsWith("/stacks"))));
     $$("#lib-list .lib-item[data-cat]").forEach((x) => x.classList.toggle("on", p === "/c/" + x.dataset.cat));
   });
   const sc = $("#scroller");
@@ -233,7 +237,7 @@ async function boot() {
   $("#top-ask").onclick = () => toggleAsk();
 
   // macOS menu bar (src-tauri/src/menu.rs) sends the id of the chosen item.
-  const MENU_ROUTES = { home: "/home", browse: "/browse", products: "/products", learn: "/learn", library: "/library", settings: "/settings" };
+  const MENU_ROUTES = { home: "/home", browse: "/browse", products: "/products", stacks: "/stacks", learn: "/learn", library: "/library", settings: "/settings" };
   await listen("menu", (e) => {
     const id = e.payload;
     if (MENU_ROUTES[id]) return go(MENU_ROUTES[id]);
@@ -265,6 +269,8 @@ async function boot() {
   $("#b-full").onclick = () => confirm(t("Re-download everything (full NVD history and all sources)? This takes a while.")) && invoke("sync_start", { full: true });
   $("#b-stop").onclick = () => invoke("sync_cancel");
   await listen("sync", (e) => onSync(e.payload));
+  // New vulnerabilities in the user's projects after a sync (also a desktop notification).
+  await listen("stack-news", (e) => toast(e.payload.title));
   await listen("sync-done", async () => {
     await loadCategories().catch(() => {});
     $("#n-cats").textContent = store.cats.length || "";

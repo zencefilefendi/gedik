@@ -53,7 +53,8 @@ fn import_zip(ctx: &Ctx, path: &std::path::Path, eco: &str) -> Result<usize> {
             Ok(e) => e,
             Err(_) => continue,
         };
-        let name = e.name().to_string();
+        // zip 9 validates entry names; skip an entry whose name it rejects.
+        let Ok(name) = e.name().map(|n| n.to_string()) else { continue };
         // Malicious-package reports are not vulnerabilities in code you run.
         if name.starts_with("MAL-") || !name.ends_with(".json") {
             continue;
@@ -146,7 +147,7 @@ fn import_entry(ctx: &Ctx, v: &Value, eco: &str) -> Result<usize> {
         })
         .unwrap_or_default();
 
-    let mut pkgs: Vec<(String, String, String, String)> = Vec::new(); // eco, name, introduced, fixed
+    let mut pkgs: Vec<Range> = Vec::new();
     let mut first_pkg = String::new();
     if let Some(aff) = v["affected"].as_array() {
         for a in aff {
@@ -158,35 +159,20 @@ fn import_entry(ctx: &Ctx, v: &Value, eco: &str) -> Result<usize> {
             if first_pkg.is_empty() {
                 first_pkg = pn.clone();
             }
-            let mut any = false;
-            if let Some(ranges) = a["ranges"].as_array() {
-                for r in ranges {
-                    let mut intro = String::new();
-                    let mut fixed = String::new();
-                    if let Some(evs) = r["events"].as_array() {
-                        for e in evs {
-                            if let Some(x) = e["introduced"].as_str() {
-                                intro = x.to_string();
-                            }
-                            if let Some(x) = e["fixed"].as_str() {
-                                fixed = x.to_string();
-                            }
-                            if let Some(x) = e["last_affected"].as_str() {
-                                if fixed.is_empty() {
-                                    fixed = format!("> {x}");
-                                }
-                            }
-                        }
-                    }
-                    if r["type"].as_str() == Some("GIT") {
-                        continue; // commit hashes, not versions
-                    }
-                    pkgs.push((pe.clone(), pn.clone(), intro, fixed));
-                    any = true;
+            let before = pkgs.len();
+            for r in a["ranges"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
+                if r["type"].as_str() == Some("GIT") {
+                    continue; // commit hashes, not versions
+                }
+                for (intro, fixed) in segments(r["events"].as_array().map(Vec::as_slice).unwrap_or(&[])) {
+                    pkgs.push(Range { ecosystem: pe.clone(), name: pn.clone(), introduced: intro, fixed, versions: String::new() });
                 }
             }
-            if !any {
-                pkgs.push((pe, pn, String::new(), String::new()));
+            if pkgs.len() == before {
+                // No usable range: keep the explicit version list when there is one
+                // (an empty list means "unknown", which the scanner reports as such).
+                let versions: Vec<&str> = a["versions"].as_array().map(|l| l.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+                pkgs.push(Range { ecosystem: pe, name: pn, introduced: String::new(), fixed: String::new(), versions: versions.join(" ") });
             }
         }
     }
@@ -244,8 +230,9 @@ fn import_entry(ctx: &Ctx, v: &Value, eco: &str) -> Result<usize> {
         } else {
             db::upsert_vuln(ctx.conn, &vin)?;
         }
-        for (pe, pn, intro, fixed) in &pkgs {
-            db::upsert_package(ctx.conn, id, pe, pn, intro, fixed, &osv_id)?;
+        for r in &pkgs {
+            let range = db::PackageRange { ecosystem: &r.ecosystem, name: &r.name, introduced: &r.introduced, fixed: &r.fixed, versions: &r.versions };
+            db::upsert_package(ctx.conn, id, &osv_id, &range)?;
             written += 1;
         }
     }
@@ -253,6 +240,38 @@ fn import_entry(ctx: &Ctx, v: &Value, eco: &str) -> Result<usize> {
 }
 
 /// CVSS v3.x base score from a vector string (FIRST specification).
+struct Range {
+    ecosystem: String,
+    name: String,
+    introduced: String,
+    fixed: String,
+    versions: String,
+}
+
+/// Split an OSV range's events into (introduced, fixed) segments. A segment
+/// closed by `last_affected: X` gets fixed = "> X"; one never closed gets
+/// fixed = "" (no fix). Events are in order per the OSV schema.
+fn segments(events: &[Value]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut open: Option<String> = None;
+    for e in events {
+        if let Some(x) = e["introduced"].as_str() {
+            if let Some(start) = open.take() {
+                out.push((start, String::new()));
+            }
+            open = Some(x.to_string());
+        } else if let Some(x) = e["fixed"].as_str() {
+            out.push((open.take().unwrap_or_default(), x.to_string()));
+        } else if let Some(x) = e["last_affected"].as_str() {
+            out.push((open.take().unwrap_or_default(), format!("> {x}")));
+        }
+    }
+    if let Some(start) = open {
+        out.push((start, String::new()));
+    }
+    out
+}
+
 pub fn cvss3_base(vector: &str) -> Option<f64> {
     let mut m = std::collections::HashMap::new();
     for part in vector.split('/').skip(1) {
@@ -300,6 +319,21 @@ fn roundup(x: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn range_segments() {
+        use serde_json::json;
+        let seg = |e: serde_json::Value| super::segments(e.as_array().unwrap());
+        let s = |a: &str, b: &str| (a.to_string(), b.to_string());
+        assert_eq!(seg(json!([{"introduced": "0"}, {"fixed": "1.2"}])), [s("0", "1.2")]);
+        assert_eq!(
+            seg(json!([{"introduced": "1.0"}, {"fixed": "1.4"}, {"introduced": "2.0"}, {"fixed": "2.3"}])),
+            [s("1.0", "1.4"), s("2.0", "2.3")]
+        );
+        assert_eq!(seg(json!([{"introduced": "3.0"}, {"last_affected": "3.1"}])), [s("3.0", "> 3.1")]);
+        assert_eq!(seg(json!([{"introduced": "5.0"}])), [s("5.0", "")]);
+        assert_eq!(seg(json!([{"introduced": "1"}, {"introduced": "2"}, {"fixed": "3"}])), [s("1", ""), s("2", "3")]);
+    }
+
     #[test]
     fn cvss() {
         assert_eq!(super::cvss3_base("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"), Some(10.0));

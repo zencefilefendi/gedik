@@ -21,6 +21,8 @@
 <table>
 <tr><td><img src="assets/screenshots/browse.png" alt="All categories"></td><td><img src="assets/screenshots/home-tr.png" alt="Gedik in Turkish"></td></tr>
 <tr><td align="center"><sub>129 categories: CTF domains, bug classes, languages</sub></td><td align="center"><sub>English and Turkish interface</sub></td></tr>
+<tr><td><img src="assets/screenshots/project.png" alt="Project report"></td><td><img src="assets/screenshots/home-light.png" alt="Light theme"></td></tr>
+<tr><td align="center"><sub>Projects: which dependencies are hit, and the upgrade that fixes them</sub></td><td align="center"><sub>Light theme, or follow the system</sub></td></tr>
 </table>
 
 Gedik downloads the world's public vulnerability intelligence into a local SQLite database (~1.5 GB, 420 000+ vulnerabilities since 1999), cross-links it, and lets you browse it like a music app. Shelves of new and trending bugs scroll on the home page. Each category has its own page. Each vulnerability has a full page covering what it is, how it is exploited, how it is patched, the tools to test it and a lab to practise on. A built-in Claude assistant answers questions by querying that library.
@@ -78,6 +80,22 @@ gedik --sync --full   # re-import the full NVD history
 gedik --reindex       # rebuild categories, titles and search index
 gedik --versions php php 8.1.2   # vulnerabilities affecting one version, in the terminal
 ```
+
+## Does it hit me? (Projects)
+
+Drop a lockfile or SBOM on **Projects** and every dependency is matched, offline, against the OSV / GitHub advisory ranges in your library: what is affected, how badly (KEV, severity, EPSS, public exploits), and an upgrade plan with the version that clears every fixable finding. After each sync Gedik checks your projects again and sends a notification when something new hits them.
+
+Supported: `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `Cargo.lock`, `requirements*.txt`, `poetry.lock`, `uv.lock`, `Pipfile.lock`, `go.mod`, `go.sum`, `Gemfile.lock`, `composer.lock`, NuGet `packages.lock.json`, and CycloneDX / SPDX JSON SBOMs (any ecosystem with a package URL, Maven included).
+
+The same check runs in a terminal or CI:
+
+```bash
+gedik scan package-lock.json                  # table of findings
+gedik scan Cargo.lock --json                  # machine-readable report
+gedik scan sbom.cdx.json --fail-on high       # exit 3 on critical/high or anything exploited
+```
+
+`--fail-on` takes `kev`, `critical`, `high` or `any`. Advisories that name a package without any version data are listed separately and never counted as hits.
 
 ## Languages
 

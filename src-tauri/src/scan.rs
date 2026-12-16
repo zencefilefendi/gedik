@@ -1,0 +1,934 @@
+//! "Does it hit me?": read what a project runs (lockfiles, SBOMs), match every
+//! dependency against the OSV / GitHub advisory ranges in the library, and
+//! report what is affected, how badly, and which version fixes it.
+//!
+//! Supported inputs
+//!   npm        package-lock.json, npm-shrinkwrap.json, yarn.lock, pnpm-lock.yaml, bun.lock
+//!   crates.io  Cargo.lock
+//!   PyPI       requirements*.txt (== pins), poetry.lock, uv.lock, Pipfile.lock
+//!   Go         go.mod, go.sum
+//!   RubyGems   Gemfile.lock
+//!   Packagist  composer.lock
+//!   NuGet      packages.lock.json
+//!   any        CycloneDX JSON and SPDX JSON SBOMs (package URLs)
+
+use crate::db::{self, Card};
+use crate::versions::Ver;
+use anyhow::{anyhow, bail, Result};
+use rusqlite::{params, Connection};
+use serde::Serialize;
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+/// A dependency as found in a manifest.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub struct Dep {
+    pub ecosystem: String,
+    pub name: String,
+    pub version: String,
+}
+
+impl Dep {
+    fn new(ecosystem: &str, name: &str, version: &str) -> Option<Dep> {
+        let name = name.trim();
+        let version = version.trim().trim_start_matches('=').trim();
+        if name.is_empty() || version.is_empty() {
+            return None;
+        }
+        Some(Dep { ecosystem: ecosystem.into(), name: name.into(), version: version.into() })
+    }
+}
+
+/// Name as the ecosystem compares it: case-insensitive everywhere we support,
+/// and PyPI treats runs of `-`, `_` and `.` as the same character (PEP 503).
+pub fn norm_name(ecosystem: &str, name: &str) -> String {
+    let lower = name.trim().to_lowercase();
+    if ecosystem == "PyPI" {
+        let mut out = String::with_capacity(lower.len());
+        let mut sep = false;
+        for c in lower.chars() {
+            if matches!(c, '-' | '_' | '.') {
+                sep = true;
+            } else {
+                if sep && !out.is_empty() {
+                    out.push('-');
+                }
+                sep = false;
+                out.push(c);
+            }
+        }
+        out
+    } else {
+        lower
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Parsing
+// ---------------------------------------------------------------------------
+
+/// Parse a manifest. `filename` picks the format (its last path component);
+/// JSON SBOMs are recognised by content. Returns (format label, deps).
+pub fn parse(filename: &str, content: &str) -> Result<(String, Vec<Dep>)> {
+    let base = filename.rsplit(['/', '\\']).next().unwrap_or(filename).to_lowercase();
+    let (kind, mut deps) = match base.as_str() {
+        "package-lock.json" | "npm-shrinkwrap.json" => ("npm lockfile", npm_lock(content)?),
+        "yarn.lock" => ("yarn.lock", yarn_lock(content)),
+        "pnpm-lock.yaml" => ("pnpm-lock.yaml", pnpm_lock(content)),
+        "bun.lock" => ("bun.lock", bun_lock(content)?),
+        "cargo.lock" => ("Cargo.lock", toml_packages(content, "crates.io")),
+        "poetry.lock" => ("poetry.lock", toml_packages(content, "PyPI")),
+        "uv.lock" => ("uv.lock", toml_packages(content, "PyPI")),
+        "pipfile.lock" => ("Pipfile.lock", pipfile_lock(content)?),
+        "go.mod" => ("go.mod", go_mod(content)),
+        "go.sum" => ("go.sum", go_sum(content)),
+        "gemfile.lock" => ("Gemfile.lock", gemfile_lock(content)),
+        "composer.lock" => ("composer.lock", composer_lock(content)?),
+        "packages.lock.json" => ("NuGet lockfile", nuget_lock(content)?),
+        b if b.ends_with(".txt") && b.contains("requirements") => ("requirements.txt", requirements(content)),
+        _ => {
+            let v: Value = serde_json::from_str(content)
+                .map_err(|_| anyhow!("Unrecognised file {filename}: expected a lockfile or a CycloneDX / SPDX JSON SBOM"))?;
+            if v["bomFormat"] == "CycloneDX" {
+                ("CycloneDX SBOM", cyclonedx(&v))
+            } else if v["spdxVersion"].is_string() {
+                ("SPDX SBOM", spdx(&v))
+            } else {
+                bail!("Unrecognised JSON in {filename}: expected a CycloneDX or SPDX SBOM");
+            }
+        }
+    };
+    deps.sort();
+    deps.dedup();
+    Ok((kind.into(), deps))
+}
+
+fn npm_lock(content: &str) -> Result<Vec<Dep>> {
+    let v: Value = serde_json::from_str(content)?;
+    let mut out = Vec::new();
+    if let Some(pkgs) = v["packages"].as_object() {
+        // lockfileVersion 2/3: "node_modules/a/node_modules/@s/b": { version }
+        for (path, p) in pkgs {
+            if path.is_empty() || p["link"].as_bool() == Some(true) {
+                continue;
+            }
+            let name = p["name"].as_str().map(str::to_string).unwrap_or_else(|| {
+                path.rsplit_once("node_modules/").map(|(_, n)| n.to_string()).unwrap_or_default()
+            });
+            out.extend(Dep::new("npm", &name, p["version"].as_str().unwrap_or("")));
+        }
+    } else {
+        // lockfileVersion 1: nested "dependencies"
+        fn walk(deps: &Value, out: &mut Vec<Dep>) {
+            if let Some(m) = deps.as_object() {
+                for (name, d) in m {
+                    out.extend(Dep::new("npm", name, d["version"].as_str().unwrap_or("")));
+                    walk(&d["dependencies"], out);
+                }
+            }
+        }
+        walk(&v["dependencies"], &mut out);
+    }
+    Ok(out)
+}
+
+/// Package name from an npm spec like `@scope/pkg@^1.0.0` or `pkg@npm:^2`.
+fn npm_spec_name(spec: &str) -> &str {
+    let spec = spec.trim().trim_matches('"');
+    let at = if let Some(rest) = spec.strip_prefix('@') { rest.find('@').map(|i| i + 1) } else { spec.find('@') };
+    match at {
+        Some(i) => &spec[..i],
+        None => spec,
+    }
+}
+
+fn yarn_lock(content: &str) -> Vec<Dep> {
+    // Classic:  "@s/a@^1.0.0", "@s/a@^1.1.0":\n  version "1.2.3"
+    // Berry:    "@s/a@npm:^1.0.0":\n  version: 1.2.3
+    let mut out = Vec::new();
+    let mut name: Option<String> = None;
+    for line in content.lines() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if !line.starts_with(' ') && line.trim_end().ends_with(':') {
+            let first = line.trim_end().trim_end_matches(':').split(',').next().unwrap_or("");
+            let n = npm_spec_name(first);
+            name = (!n.is_empty() && n != "__metadata").then(|| n.to_string());
+        } else if let Some(n) = &name {
+            let t = line.trim();
+            if let Some(v) = t.strip_prefix("version ").or_else(|| t.strip_prefix("version: ")) {
+                out.extend(Dep::new("npm", n, v.trim().trim_matches('"')));
+                name = None;
+            }
+        }
+    }
+    out
+}
+
+/// JSON with trailing commas (bun.lock) -> plain JSON. Strings are left alone.
+fn strip_trailing_commas(src: &str) -> String {
+    let chars: Vec<char> = src.chars().collect();
+    let mut out = String::with_capacity(src.len());
+    let (mut in_str, mut esc) = (false, false);
+    for (i, &c) in chars.iter().enumerate() {
+        if in_str {
+            out.push(c);
+            if esc {
+                esc = false;
+            } else if c == '\\' {
+                esc = true;
+            } else if c == '"' {
+                in_str = false;
+            }
+            continue;
+        }
+        if c == '"' {
+            in_str = true;
+        } else if c == ',' {
+            let next = chars[i + 1..].iter().find(|x| !x.is_whitespace());
+            if matches!(next, Some('}') | Some(']')) {
+                continue;
+            }
+        }
+        out.push(c);
+    }
+    out
+}
+
+fn bun_lock(content: &str) -> Result<Vec<Dep>> {
+    // "packages": { "key": ["name@version", "", {…}, "sha512-…"], … }
+    let v: Value = serde_json::from_str(&strip_trailing_commas(content))?;
+    let mut out = Vec::new();
+    for (_, entry) in v["packages"].as_object().into_iter().flatten() {
+        let Some(spec) = entry[0].as_str() else { continue };
+        let name = npm_spec_name(spec);
+        let ver = spec.get(name.len() + 1..).unwrap_or("");
+        let local = ["workspace:", "link:", "file:", "github:", "git", "http", "npm:"];
+        if local.iter().any(|p| ver.starts_with(p)) {
+            continue;
+        }
+        out.extend(Dep::new("npm", name, ver));
+    }
+    Ok(out)
+}
+
+fn pnpm_lock(content: &str) -> Vec<Dep> {
+    // packages:
+    //   /@s/a@1.2.3:            (v6)    /a/1.2.3:  (v5)    '@s/a@1.2.3(peer@2)':  (v9)
+    let mut out = Vec::new();
+    let mut in_pkgs = false;
+    for line in content.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        if !line.starts_with(' ') {
+            in_pkgs = matches!(line.trim_end(), "packages:" | "snapshots:");
+            continue;
+        }
+        if !in_pkgs || line.starts_with("    ") || !line.trim_end().ends_with(':') {
+            continue;
+        }
+        let key = line.trim().trim_end_matches(':').trim_matches(['\'', '"']).trim_start_matches('/');
+        let key = key.split('(').next().unwrap_or(key);
+        let (name, ver) = if let Some(i) = key.rfind('@').filter(|&i| i > 0) {
+            (&key[..i], &key[i + 1..])
+        } else if let Some((n, v)) = key.rsplit_once('/') {
+            (n, v)
+        } else {
+            continue;
+        };
+        out.extend(Dep::new("npm", name, ver));
+    }
+    out
+}
+
+/// `[[package]]` tables with `name = "…"` and `version = "…"` (Cargo.lock,
+/// poetry.lock, uv.lock). A minimal reader: those files are machine-written.
+fn toml_packages(content: &str, ecosystem: &str) -> Vec<Dep> {
+    let mut out = Vec::new();
+    let (mut name, mut version) = (String::new(), String::new());
+    let mut in_pkg = false;
+    let flush = |name: &mut String, version: &mut String, out: &mut Vec<Dep>| {
+        out.extend(Dep::new(ecosystem, name, version));
+        name.clear();
+        version.clear();
+    };
+    for line in content.lines() {
+        let t = line.trim();
+        if t.starts_with('[') {
+            if in_pkg {
+                flush(&mut name, &mut version, &mut out);
+            }
+            in_pkg = t == "[[package]]";
+            continue;
+        }
+        if !in_pkg {
+            continue;
+        }
+        let val = |s: &str| s.split_once('=').map(|x| x.1).unwrap_or("").trim().trim_matches('"').to_string();
+        if t.starts_with("name ") || t.starts_with("name=") {
+            name = val(t);
+        } else if t.starts_with("version ") || t.starts_with("version=") {
+            version = val(t);
+        }
+    }
+    if in_pkg {
+        flush(&mut name, &mut version, &mut out);
+    }
+    out
+}
+
+fn requirements(content: &str) -> Vec<Dep> {
+    let mut out = Vec::new();
+    for line in content.lines() {
+        let line = line.split('#').next().unwrap_or("").split(';').next().unwrap_or("").trim();
+        if line.is_empty() || line.starts_with('-') {
+            continue;
+        }
+        if let Some((name, ver)) = line.split_once("==") {
+            let name = name.split('[').next().unwrap_or(name);
+            let ver = ver.split([',', ' ']).next().unwrap_or("");
+            out.extend(Dep::new("PyPI", name, ver));
+        }
+    }
+    out
+}
+
+fn pipfile_lock(content: &str) -> Result<Vec<Dep>> {
+    let v: Value = serde_json::from_str(content)?;
+    let mut out = Vec::new();
+    for section in ["default", "develop"] {
+        if let Some(m) = v[section].as_object() {
+            for (name, d) in m {
+                out.extend(Dep::new("PyPI", name, d["version"].as_str().unwrap_or("").trim_start_matches("==")));
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn go_mod(content: &str) -> Vec<Dep> {
+    let mut out = Vec::new();
+    let mut in_block = false;
+    for line in content.lines() {
+        let t = line.split("//").next().unwrap_or("").trim();
+        if t.starts_with("require (") {
+            in_block = true;
+            continue;
+        }
+        if in_block && t == ")" {
+            in_block = false;
+            continue;
+        }
+        let spec = if in_block { t } else if let Some(r) = t.strip_prefix("require ") { r } else { continue };
+        let mut it = spec.split_whitespace();
+        if let (Some(m), Some(v)) = (it.next(), it.next()) {
+            out.extend(Dep::new("Go", m, v));
+        }
+    }
+    out
+}
+
+fn go_sum(content: &str) -> Vec<Dep> {
+    content
+        .lines()
+        .filter_map(|l| {
+            let mut it = l.split_whitespace();
+            let (m, v) = (it.next()?, it.next()?);
+            Dep::new("Go", m, v.trim_end_matches("/go.mod"))
+        })
+        .collect()
+}
+
+fn gemfile_lock(content: &str) -> Vec<Dep> {
+    // GEM\n  remote: …\n  specs:\n    rack (2.2.8)\n      dep (>= 1)
+    let mut out = Vec::new();
+    let mut in_specs = false;
+    for line in content.lines() {
+        if !line.starts_with(' ') {
+            in_specs = false;
+            continue;
+        }
+        if line.trim() == "specs:" {
+            in_specs = true;
+            continue;
+        }
+        if in_specs && line.starts_with("    ") && !line.starts_with("     ") {
+            if let Some((name, rest)) = line.trim().split_once(" (") {
+                let ver = rest.trim_end_matches(')');
+                // platform gems: "nokogiri (1.15.4-x86_64-linux)"
+                let ver = ver.split('-').next().unwrap_or(ver);
+                out.extend(Dep::new("RubyGems", name, ver));
+            }
+        }
+    }
+    out
+}
+
+fn composer_lock(content: &str) -> Result<Vec<Dep>> {
+    let v: Value = serde_json::from_str(content)?;
+    let mut out = Vec::new();
+    for section in ["packages", "packages-dev"] {
+        for p in v[section].as_array().map(Vec::as_slice).unwrap_or(&[]) {
+            let ver = p["version"].as_str().unwrap_or("");
+            out.extend(Dep::new("Packagist", p["name"].as_str().unwrap_or(""), ver.trim_start_matches(['v', 'V'])));
+        }
+    }
+    Ok(out)
+}
+
+fn nuget_lock(content: &str) -> Result<Vec<Dep>> {
+    let v: Value = serde_json::from_str(content)?;
+    let mut out = Vec::new();
+    for (_, fw) in v["dependencies"].as_object().into_iter().flatten() {
+        for (name, d) in fw.as_object().into_iter().flatten() {
+            out.extend(Dep::new("NuGet", name, d["resolved"].as_str().unwrap_or("")));
+        }
+    }
+    Ok(out)
+}
+
+fn cyclonedx(v: &Value) -> Vec<Dep> {
+    let mut out = Vec::new();
+    fn walk(list: &Value, out: &mut Vec<Dep>) {
+        for c in list.as_array().map(Vec::as_slice).unwrap_or(&[]) {
+            if let Some(p) = c["purl"].as_str() {
+                out.extend(purl(p));
+            }
+            walk(&c["components"], out);
+        }
+    }
+    walk(&v["components"], &mut out);
+    out
+}
+
+fn spdx(v: &Value) -> Vec<Dep> {
+    v["packages"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+        .iter()
+        .flat_map(|p| p["externalRefs"].as_array().cloned().unwrap_or_default())
+        .filter(|r| r["referenceType"] == "purl")
+        .filter_map(|r| r["referenceLocator"].as_str().and_then(purl))
+        .collect()
+}
+
+fn pct_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let hex = |c: u8| (c as char).to_digit(16).map(|d| d as u8);
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                out.push(h << 4 | l);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// `pkg:type/namespace/name@version?qualifiers#subpath` -> Dep.
+pub fn purl(p: &str) -> Option<Dep> {
+    let rest = p.strip_prefix("pkg:")?;
+    let rest = rest.split(['?', '#']).next()?;
+    let (path, version) = rest.rsplit_once('@')?;
+    let (ty, path) = path.split_once('/')?;
+    let (ns, name) = match path.rsplit_once('/') {
+        Some((ns, n)) => (pct_decode(ns), pct_decode(n)),
+        None => (String::new(), pct_decode(path)),
+    };
+    let version = pct_decode(version);
+    let (eco, full) = match ty.to_lowercase().as_str() {
+        "npm" => ("npm", if ns.is_empty() { name } else { format!("{ns}/{name}") }),
+        "pypi" => ("PyPI", name),
+        "maven" => ("Maven", format!("{ns}:{name}")),
+        "golang" => ("Go", if ns.is_empty() { name } else { format!("{ns}/{name}") }),
+        "cargo" => ("crates.io", name),
+        "gem" => ("RubyGems", name),
+        "composer" => ("Packagist", format!("{ns}/{name}")),
+        "nuget" => ("NuGet", name),
+        "pub" => ("Pub", name),
+        "hex" => ("Hex", name),
+        "swift" => ("SwiftURL", format!("{ns}/{name}")),
+        _ => return None,
+    };
+    Dep::new(eco, &full, &version)
+}
+
+// ---------------------------------------------------------------------------
+// Matching
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hit {
+    Affected,
+    /// The advisory names the package but gives no version data.
+    Unknown,
+    NotAffected,
+}
+
+/// Is `version` inside one stored range? See the `packages` table for the
+/// encoding of introduced / fixed / versions.
+pub fn check(version: &str, introduced: &str, fixed: &str, versions: &str) -> Hit {
+    let v = Ver::parse(version);
+    if !versions.is_empty() {
+        let hit = versions.split_whitespace().any(|x| x == version || Ver::parse(x) == v);
+        return if hit { Hit::Affected } else { Hit::NotAffected };
+    }
+    if introduced.is_empty() && fixed.is_empty() {
+        return Hit::Unknown;
+    }
+    if !introduced.is_empty() && introduced != "0" && v < Ver::parse(introduced) {
+        return Hit::NotAffected;
+    }
+    let inside = match fixed.strip_prefix("> ") {
+        Some(last) => v <= Ver::parse(last),
+        None if fixed.is_empty() => true,
+        None => v < Ver::parse(fixed),
+    };
+    if inside { Hit::Affected } else { Hit::NotAffected }
+}
+
+#[derive(Serialize, Clone)]
+pub struct Finding {
+    pub dep: Dep,
+    pub vuln: Card,
+    /// The version that leaves every affected range this dependency is in:
+    /// the highest of their fixed versions. None when any of those ranges
+    /// has no fix (advisories can disagree; we do not promise a false fix).
+    pub fix: Option<String>,
+    /// True when the advisory lists the package without version data.
+    pub unconfirmed: bool,
+    pub advisories: Vec<String>,
+}
+
+#[derive(Serialize, Default)]
+pub struct Summary {
+    pub deps: usize,
+    pub affected_deps: usize,
+    pub vulns: usize,
+    pub critical: usize,
+    pub high: usize,
+    pub medium: usize,
+    pub low: usize,
+    pub kev: usize,
+    pub with_exploit: usize,
+    pub unconfirmed: usize,
+    pub fixable: usize,
+}
+
+#[derive(Serialize)]
+pub struct Report {
+    pub summary: Summary,
+    pub findings: Vec<Finding>,
+    /// Ecosystems used by the deps that have no advisories in the library
+    /// (not imported, see Settings → Package ecosystems).
+    pub missing_ecosystems: Vec<String>,
+}
+
+/// Per (dependency index, vulnerability id): any confirmed range hit, the
+/// fixed versions of the hit ranges (None once a hit range has no fix), the
+/// advisories involved.
+type HitAcc = (bool, Option<BTreeSet<String>>, BTreeSet<String>);
+
+/// Match deps against the library. Findings are sorted most urgent first:
+/// exploited (KEV), then by severity, EPSS and CVSS.
+pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
+    let mut q = conn.prepare_cached(
+        "SELECT vuln_id, introduced, fixed, versions, advisory FROM packages WHERE ecosystem = ?1 AND nname = ?2",
+    )?;
+    let mut hits: BTreeMap<(usize, String), HitAcc> = BTreeMap::new();
+    for (i, d) in deps.iter().enumerate() {
+        let rows = q.query_map(params![d.ecosystem, norm_name(&d.ecosystem, &d.name)], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?))
+        })?;
+        for row in rows {
+            let (vid, intro, fixed, versions, adv) = row?;
+            let hit = check(&d.version, &intro, &fixed, &versions);
+            if hit == Hit::NotAffected {
+                continue;
+            }
+            let e = hits.entry((i, vid)).or_insert((false, Some(BTreeSet::new()), BTreeSet::new()));
+            e.0 |= hit == Hit::Affected;
+            if hit == Hit::Affected {
+                if fixed.is_empty() || fixed.starts_with('>') || !versions.is_empty() {
+                    e.1 = None; // this range has no known fix
+                } else if let Some(fixes) = e.1.as_mut() {
+                    fixes.insert(fixed);
+                }
+            }
+            if !adv.is_empty() {
+                e.2.insert(adv);
+            }
+        }
+    }
+
+    let mut cards: HashMap<String, Option<Card>> = HashMap::new();
+    let mut findings = Vec::new();
+    for ((i, vid), (confirmed, fixes, advs)) in hits {
+        let card = match cards.get(&vid) {
+            Some(c) => c.clone(),
+            None => {
+                let c = db::card(conn, &vid)?;
+                cards.insert(vid.clone(), c.clone());
+                c
+            }
+        };
+        let Some(vuln) = card else { continue };
+        let fix = fixes.and_then(|f| f.into_iter().map(|f| (Ver::parse(&f), f)).max_by(|a, b| a.0.cmp(&b.0)).map(|x| x.1));
+        findings.push(Finding { dep: deps[i].clone(), vuln, fix, unconfirmed: !confirmed, advisories: advs.into_iter().collect() });
+    }
+    findings.sort_by(|a, b| urgency(b).partial_cmp(&urgency(a)).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.dep.cmp(&b.dep)));
+
+    let mut s = Summary { deps: deps.len(), ..Default::default() };
+    let mut seen = BTreeSet::new();
+    let mut affected = BTreeSet::new();
+    for f in &findings {
+        if f.unconfirmed {
+            s.unconfirmed += 1;
+            continue;
+        }
+        affected.insert(&f.dep);
+        s.fixable += f.fix.is_some() as usize;
+        if !seen.insert(f.vuln.id.clone()) {
+            continue;
+        }
+        match f.vuln.severity.as_str() {
+            "CRITICAL" => s.critical += 1,
+            "HIGH" => s.high += 1,
+            "MEDIUM" => s.medium += 1,
+            "LOW" => s.low += 1,
+            _ => {}
+        }
+        s.kev += f.vuln.kev as usize;
+        s.with_exploit += (f.vuln.n_edb + f.vuln.n_msf + f.vuln.n_nuclei + f.vuln.n_poc > 0) as usize;
+    }
+    s.vulns = seen.len();
+    s.affected_deps = affected.len();
+
+    let ecos: BTreeSet<&str> = deps.iter().map(|d| d.ecosystem.as_str()).collect();
+    let mut missing = Vec::new();
+    for e in ecos {
+        let n: i64 = conn.query_row("SELECT EXISTS(SELECT 1 FROM packages WHERE ecosystem = ?1)", [e], |r| r.get(0))?;
+        if n == 0 {
+            missing.push(e.to_string());
+        }
+    }
+    Ok(Report { summary: s, findings, missing_ecosystems: missing })
+}
+
+fn urgency(f: &Finding) -> f64 {
+    let sev = match f.vuln.severity.as_str() {
+        "CRITICAL" => 4.0,
+        "HIGH" => 3.0,
+        "MEDIUM" => 2.0,
+        "LOW" => 1.0,
+        _ => 1.5,
+    };
+    (!f.unconfirmed as u8 as f64) * 100.0 + (f.vuln.kev as u8 as f64) * 20.0 + sev * 4.0 + f.vuln.epss.unwrap_or(0.0) * 3.0 + f.vuln.cvss.unwrap_or(0.0) / 10.0
+}
+
+/// Exit-code policy for `gedik scan --fail-on`.
+pub fn fails(report: &Report, level: &str) -> bool {
+    let s = &report.summary;
+    match level {
+        "kev" => s.kev > 0,
+        "critical" => s.critical > 0 || s.kev > 0,
+        "high" => s.critical + s.high > 0 || s.kev > 0,
+        "any" => s.vulns > 0,
+        _ => false,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Stacks: named sets of deps kept in the library
+// ---------------------------------------------------------------------------
+
+#[derive(Serialize)]
+pub struct Stack {
+    pub id: i64,
+    pub name: String,
+    pub kind: String,
+    pub filename: String,
+    pub created: String,
+    pub updated: String,
+    pub deps: i64,
+}
+
+pub fn init_tables(conn: &Connection) -> Result<()> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS stacks (
+            id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT '',
+            filename TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, updated TEXT NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS stack_deps (
+            stack_id INTEGER NOT NULL, ecosystem TEXT NOT NULL, name TEXT NOT NULL, version TEXT NOT NULL,
+            PRIMARY KEY (stack_id, ecosystem, name, version)
+         ) WITHOUT ROWID;
+         -- Findings already shown to the user, so a sync can tell what is new.
+         CREATE TABLE IF NOT EXISTS stack_seen (
+            stack_id INTEGER NOT NULL, vuln_id TEXT NOT NULL, name TEXT NOT NULL,
+            PRIMARY KEY (stack_id, vuln_id, name)
+         ) WITHOUT ROWID;",
+    )?;
+    Ok(())
+}
+
+/// Store a parsed manifest as a stack (replacing the deps of `replace` if given).
+pub fn save_stack(conn: &Connection, name: &str, kind: &str, filename: &str, deps: &[Dep], replace: Option<i64>) -> Result<i64> {
+    let now = db::now();
+    let tx = conn.unchecked_transaction()?;
+    let id = match replace {
+        Some(id) => {
+            tx.execute("UPDATE stacks SET name = ?2, kind = ?3, filename = ?4, updated = ?5 WHERE id = ?1", params![id, name, kind, filename, now])?;
+            tx.execute("DELETE FROM stack_deps WHERE stack_id = ?1", [id])?;
+            id
+        }
+        None => {
+            tx.execute("INSERT INTO stacks (name, kind, filename, created, updated) VALUES (?1,?2,?3,?4,?4)", params![name, kind, filename, now])?;
+            tx.last_insert_rowid()
+        }
+    };
+    {
+        let mut ins = tx.prepare_cached("INSERT OR IGNORE INTO stack_deps (stack_id, ecosystem, name, version) VALUES (?1,?2,?3,?4)")?;
+        for d in deps {
+            ins.execute(params![id, d.ecosystem, d.name, d.version])?;
+        }
+    }
+    tx.commit()?;
+    Ok(id)
+}
+
+pub fn stacks(conn: &Connection) -> Result<Vec<Stack>> {
+    let mut st = conn.prepare(
+        "SELECT s.id, s.name, s.kind, s.filename, s.created, s.updated, (SELECT COUNT(*) FROM stack_deps d WHERE d.stack_id = s.id)
+         FROM stacks s ORDER BY s.updated DESC",
+    )?;
+    let rows = st.query_map([], |r| {
+        Ok(Stack { id: r.get(0)?, name: r.get(1)?, kind: r.get(2)?, filename: r.get(3)?, created: r.get(4)?, updated: r.get(5)?, deps: r.get(6)? })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+pub fn stack_deps(conn: &Connection, id: i64) -> Result<Vec<Dep>> {
+    let mut st = conn.prepare_cached("SELECT ecosystem, name, version FROM stack_deps WHERE stack_id = ?1 ORDER BY ecosystem, name")?;
+    let rows = st.query_map([id], |r| Ok(Dep { ecosystem: r.get(0)?, name: r.get(1)?, version: r.get(2)? }))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+pub fn delete_stack(conn: &Connection, id: i64) -> Result<()> {
+    conn.execute_batch("BEGIN")?;
+    for t in ["stack_deps", "stack_seen"] {
+        conn.execute(&format!("DELETE FROM {t} WHERE stack_id = ?1"), [id])?;
+    }
+    conn.execute("DELETE FROM stacks WHERE id = ?1", [id])?;
+    conn.execute_batch("COMMIT")?;
+    Ok(())
+}
+
+/// Confirmed findings of every stack that were not seen before; marks them
+/// seen. Used after a sync to tell the user what newly hits their stacks.
+pub fn new_findings(conn: &Connection) -> Result<Vec<(String, Finding)>> {
+    let mut out = Vec::new();
+    for s in stacks(conn)? {
+        let report = scan(conn, &stack_deps(conn, s.id)?)?;
+        for f in report.findings.into_iter().filter(|f| !f.unconfirmed) {
+            let fresh = conn.execute(
+                "INSERT OR IGNORE INTO stack_seen (stack_id, vuln_id, name) VALUES (?1,?2,?3)",
+                params![s.id, f.vuln.id, f.dep.name],
+            )? == 1;
+            if fresh {
+                out.push((s.name.clone(), f));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Mark everything a stack currently matches as seen (on import / open), so
+/// notifications only report what appears later.
+pub fn mark_seen(conn: &Connection, id: i64, report: &Report) -> Result<()> {
+    let mut ins = conn.prepare_cached("INSERT OR IGNORE INTO stack_seen (stack_id, vuln_id, name) VALUES (?1,?2,?3)")?;
+    for f in report.findings.iter().filter(|f| !f.unconfirmed) {
+        ins.execute(params![id, f.vuln.id, f.dep.name])?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names(deps: &[Dep]) -> Vec<String> {
+        deps.iter().map(|d| format!("{}:{}@{}", d.ecosystem, d.name, d.version)).collect()
+    }
+
+    #[test]
+    fn norm_names() {
+        assert_eq!(norm_name("PyPI", "Django_Rest.Framework"), "django-rest-framework");
+        assert_eq!(norm_name("PyPI", "zope.interface"), "zope-interface");
+        assert_eq!(norm_name("npm", "@Types/Node"), "@types/node");
+    }
+
+    #[test]
+    fn ranges() {
+        use Hit::*;
+        assert_eq!(check("2.14.1", "2.0.0", "2.15.0", ""), Affected);
+        assert_eq!(check("2.15.0", "2.0.0", "2.15.0", ""), NotAffected);
+        assert_eq!(check("1.9", "2.0.0", "2.15.0", ""), NotAffected);
+        assert_eq!(check("0.1", "0", "1.0", ""), Affected);
+        assert_eq!(check("1.0.0-rc1", "", "1.0.0", ""), Affected);
+        assert_eq!(check("3.1", "3.0", "> 3.1", ""), Affected);
+        assert_eq!(check("3.2", "3.0", "> 3.1", ""), NotAffected);
+        assert_eq!(check("9.9", "1.0", "", ""), Affected);
+        assert_eq!(check("v1.2.3", "1.2.0", "1.2.4", ""), Affected);
+        assert_eq!(check("1.2", "", "", "1.0 1.2 1.3"), Affected);
+        assert_eq!(check("1.1", "", "", "1.0 1.2 1.3"), NotAffected);
+        assert_eq!(check("1.1", "", "", ""), Unknown);
+    }
+
+    #[test]
+    fn npm_lock_v3_and_v1() {
+        let v3 = r#"{"lockfileVersion":3,"packages":{"":{"name":"app","version":"1.0.0"},
+            "node_modules/lodash":{"version":"4.17.20"},
+            "node_modules/a/node_modules/@scope/b":{"version":"2.0.0"},
+            "node_modules/linked":{"link":true}}}"#;
+        let (_, d) = parse("x/package-lock.json", v3).unwrap();
+        assert_eq!(names(&d), ["npm:@scope/b@2.0.0", "npm:lodash@4.17.20"]);
+        let v1 = r#"{"lockfileVersion":1,"dependencies":{"a":{"version":"1.0.0","dependencies":{"b":{"version":"2.0.0"}}}}}"#;
+        assert_eq!(names(&parse("package-lock.json", v1).unwrap().1), ["npm:a@1.0.0", "npm:b@2.0.0"]);
+    }
+
+    #[test]
+    fn yarn_classic_and_berry() {
+        let classic = "# yarn lockfile v1\n\n\"@babel/core@^7.0.0\", \"@babel/core@^7.1.0\":\n  version \"7.23.0\"\n  resolved \"x\"\n\nlodash@^4.17.0:\n  version \"4.17.21\"\n";
+        assert_eq!(names(&parse("yarn.lock", classic).unwrap().1), ["npm:@babel/core@7.23.0", "npm:lodash@4.17.21"]);
+        let berry = "__metadata:\n  version: 6\n\n\"lodash@npm:^4.17.0\":\n  version: 4.17.21\n  resolution: \"lodash@npm:4.17.21\"\n";
+        assert_eq!(names(&parse("yarn.lock", berry).unwrap().1), ["npm:lodash@4.17.21"]);
+    }
+
+    #[test]
+    fn pnpm_versions() {
+        let s = "lockfileVersion: '9.0'\n\npackages:\n\n  '@scope/a@1.2.3':\n    resolution: {integrity: x}\n\n  lodash@4.17.21:\n    resolution: {integrity: y}\n\nsnapshots:\n\n  react-dom@18.2.0(react@18.2.0):\n    dependencies:\n      react: 18.2.0\n";
+        assert_eq!(names(&parse("pnpm-lock.yaml", s).unwrap().1), ["npm:@scope/a@1.2.3", "npm:lodash@4.17.21", "npm:react-dom@18.2.0"]);
+        let v5 = "packages:\n  /lodash/4.17.20:\n    resolution: {}\n";
+        assert_eq!(names(&parse("pnpm-lock.yaml", v5).unwrap().1), ["npm:lodash@4.17.20"]);
+    }
+
+    #[test]
+    fn bun_text_lock() {
+        let s = "{\n  \"lockfileVersion\": 1,\n  \"workspaces\": { \"\": { \"name\": \"app\", },\n  },\n  \"packages\": {\n    \"@s/a\": [\"@s/a@1.2.3\", \"\", { \"bin\": { \"x\": \"y,]\" } }, \"sha\"],\n    \"lodash\": [\"lodash@4.17.21\", \"\", {}, \"sha\"],\n    \"@app/ui\": [\"@app/ui@workspace:packages/ui\"],\n  },\n}\n";
+        assert_eq!(names(&parse("bun.lock", s).unwrap().1), ["npm:@s/a@1.2.3", "npm:lodash@4.17.21"]);
+    }
+
+    #[test]
+    fn toml_locks() {
+        let cargo = "version = 3\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.190\"\nsource = \"x\"\n\n[[package]]\nname = \"time\"\nversion = \"0.3.20\"\ndependencies = [\n \"serde\",\n]\n";
+        assert_eq!(names(&parse("Cargo.lock", cargo).unwrap().1), ["crates.io:serde@1.0.190", "crates.io:time@0.3.20"]);
+        let poetry = "[[package]]\nname = \"Django\"\nversion = \"4.2.1\"\n\n[package.dependencies]\nsqlparse = \">=0.3.1\"\n\n[metadata]\nlock-version = \"2.0\"\n";
+        assert_eq!(names(&parse("poetry.lock", poetry).unwrap().1), ["PyPI:Django@4.2.1"]);
+    }
+
+    #[test]
+    fn python_files() {
+        let req = "# deps\nDjango==4.2.1  # web\nrequests[socks]==2.31.0 ; python_version > '3'\nflask>=2\n-r other.txt\n";
+        assert_eq!(names(&parse("requirements-dev.txt", req).unwrap().1), ["PyPI:Django@4.2.1", "PyPI:requests@2.31.0"]);
+        let pip = r#"{"default":{"jinja2":{"version":"==3.1.2"}},"develop":{"pytest":{"version":"==7.4.0"}}}"#;
+        assert_eq!(names(&parse("Pipfile.lock", pip).unwrap().1), ["PyPI:jinja2@3.1.2", "PyPI:pytest@7.4.0"]);
+    }
+
+    #[test]
+    fn go_files() {
+        let m = "module x\n\ngo 1.22\n\nrequire github.com/a/b v1.2.3\n\nrequire (\n\tgolang.org/x/net v0.17.0 // indirect\n\tgithub.com/c/d v0.0.0-20230101-abcdef\n)\n";
+        assert_eq!(names(&parse("go.mod", m).unwrap().1), ["Go:github.com/a/b@v1.2.3", "Go:github.com/c/d@v0.0.0-20230101-abcdef", "Go:golang.org/x/net@v0.17.0"]);
+        let sum = "golang.org/x/net v0.17.0 h1:x=\ngolang.org/x/net v0.17.0/go.mod h1:y=\n";
+        assert_eq!(names(&parse("go.sum", sum).unwrap().1), ["Go:golang.org/x/net@v0.17.0"]);
+    }
+
+    #[test]
+    fn ruby_php_nuget() {
+        let gem = "GEM\n  remote: https://rubygems.org/\n  specs:\n    rack (2.2.8)\n    nokogiri (1.15.4-x86_64-linux)\n      racc (~> 1.4)\n\nPLATFORMS\n  ruby\n";
+        assert_eq!(names(&parse("Gemfile.lock", gem).unwrap().1), ["RubyGems:nokogiri@1.15.4", "RubyGems:rack@2.2.8"]);
+        let comp = r#"{"packages":[{"name":"guzzlehttp/guzzle","version":"7.4.0"}],"packages-dev":[{"name":"phpunit/phpunit","version":"v9.5.0"}]}"#;
+        assert_eq!(names(&parse("composer.lock", comp).unwrap().1), ["Packagist:guzzlehttp/guzzle@7.4.0", "Packagist:phpunit/phpunit@9.5.0"]);
+        let nu = r#"{"version":1,"dependencies":{"net8.0":{"Newtonsoft.Json":{"type":"Direct","resolved":"12.0.1"}}}}"#;
+        assert_eq!(names(&parse("packages.lock.json", nu).unwrap().1), ["NuGet:Newtonsoft.Json@12.0.1"]);
+    }
+
+    #[test]
+    fn sboms_and_purls() {
+        let cdx = r#"{"bomFormat":"CycloneDX","components":[
+            {"purl":"pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"},
+            {"purl":"pkg:npm/%40babel/core@7.23.0","components":[{"purl":"pkg:pypi/django@4.2.1"}]},
+            {"purl":"pkg:deb/debian/openssl@1.1"}]}"#;
+        assert_eq!(names(&parse("bom.json", cdx).unwrap().1), ["Maven:org.apache.logging.log4j:log4j-core@2.14.1", "PyPI:django@4.2.1", "npm:@babel/core@7.23.0"]);
+        let sp = r#"{"spdxVersion":"SPDX-2.3","packages":[{"externalRefs":[{"referenceType":"purl","referenceLocator":"pkg:golang/golang.org/x/net@v0.17.0"}]}]}"#;
+        assert_eq!(names(&parse("sbom.spdx.json", sp).unwrap().1), ["Go:golang.org/x/net@v0.17.0"]);
+        assert!(parse("random.json", "{}").is_err());
+        // hostile input must not panic: '%' before multi-byte UTF-8, truncated escapes
+        assert_eq!(pct_decode("a%é%4"), "a%é%4");
+        assert_eq!(pct_decode("%40x%2"), "@x%2");
+        assert!(purl("pkg:npm/%E2%82@1").is_some());
+        assert!(parse("notes.md", "hello").is_err());
+    }
+
+    #[test]
+    fn scan_matches_library() {
+        let dir = std::env::temp_dir().join(format!("gedik-scan-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("t.db");
+        let _ = std::fs::remove_file(&p);
+        let c = db::open(&p).unwrap();
+        c.execute("INSERT INTO vulns (id, title, severity, cvss, kev, source) VALUES ('CVE-1','log4shell','CRITICAL',10.0,1,'nvd')", []).unwrap();
+        c.execute("INSERT INTO vulns (id, title, severity, cvss, source) VALUES ('CVE-2','other','MEDIUM',5.0,'nvd')", []).unwrap();
+        c.execute("INSERT INTO vulns (id, title, severity, source) VALUES ('CVE-3','vague','HIGH','osv')", []).unwrap();
+        let r = |id, eco, name, i, f, v| db::upsert_package(&c, id, "GHSA-x", &db::PackageRange { ecosystem: eco, name, introduced: i, fixed: f, versions: v }).unwrap();
+        // log4j-style: several ranges; 2.14.1 sits in two of them -> the fix must
+        // leave both, so the highest fixed version wins
+        r("CVE-1", "Maven", "org.apache.logging.log4j:log4j-core", "2.0", "2.12.2", "");
+        r("CVE-1", "Maven", "org.apache.logging.log4j:log4j-core", "2.13.0", "2.15.0", "");
+        r("CVE-1", "Maven", "org.apache.logging.log4j:log4j-core", "2.0", "2.16.0", "");
+        r("CVE-2", "PyPI", "Django", "4.0", "4.2.2", "");
+        // advisories disagree (python-jose style): one fixed, one "last affected" -> no promised fix
+        c.execute("INSERT INTO vulns (id, title, severity, source) VALUES ('CVE-4','jose','HIGH','nvd')", []).unwrap();
+        r("CVE-4", "PyPI", "python-jose", "0", "3.4.0", "");
+        db::upsert_package(&c, "CVE-4", "PYSEC-y", &db::PackageRange { ecosystem: "PyPI", name: "python_jose", introduced: "0", fixed: "> 3.5.0", versions: "" }).unwrap();
+        r("CVE-3", "PyPI", "django", "", "", "");
+        let deps = vec![
+            Dep::new("Maven", "org.apache.logging.log4j:log4j-core", "2.14.1").unwrap(),
+            Dep::new("PyPI", "django", "4.2.1").unwrap(),
+            Dep::new("npm", "left-pad", "1.0.0").unwrap(),
+            Dep::new("PyPI", "Python-Jose", "3.3.0").unwrap(),
+        ];
+        let rep = scan(&c, &deps).unwrap();
+        assert_eq!(rep.findings[0].vuln.id, "CVE-1"); // KEV first
+        assert_eq!(rep.findings[0].fix.as_deref(), Some("2.16.0"));
+        let s = &rep.summary;
+        assert_eq!((s.vulns, s.critical, s.high, s.medium, s.kev, s.unconfirmed, s.affected_deps), (3, 1, 1, 1, 1, 1, 3));
+        let jose = rep.findings.iter().find(|f| f.vuln.id == "CVE-4").unwrap();
+        assert_eq!(jose.fix, None);
+        assert_eq!(jose.advisories, ["GHSA-x", "PYSEC-y"]);
+        assert_eq!(rep.missing_ecosystems, ["npm"]);
+        assert!(fails(&rep, "kev") && fails(&rep, "high") && fails(&rep, "any"));
+
+        // stacks + "new since last time"
+        init_tables(&c).unwrap();
+        let id = save_stack(&c, "api", "test", "pom", &deps, None).unwrap();
+        mark_seen(&c, id, &rep).unwrap();
+        assert!(new_findings(&c).unwrap().is_empty());
+        r("CVE-2", "Maven", "org.apache.logging.log4j:log4j-core", "2.14.0", "2.14.2", "");
+        let fresh = new_findings(&c).unwrap();
+        assert_eq!(fresh.len(), 1);
+        assert_eq!((fresh[0].0.as_str(), fresh[0].1.vuln.id.as_str()), ("api", "CVE-2"));
+        assert!(new_findings(&c).unwrap().is_empty());
+        delete_stack(&c, id).unwrap();
+        assert!(stacks(&c).unwrap().is_empty());
+    }
+}
