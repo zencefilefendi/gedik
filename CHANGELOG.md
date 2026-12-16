@@ -1,0 +1,31 @@
+# Changelog
+
+## 0.4.0 — 2026-12-16
+
+**Does it hit me?** Gedik now checks your own projects.
+
+- **Projects**: drop a lockfile or SBOM and see which dependencies are
+  affected, how badly (KEV, severity, EPSS, public exploits) and the upgrade
+  that fixes them. Supported: npm (package-lock, yarn, pnpm, bun), Cargo,
+  Python (requirements, poetry, uv, Pipfile), Go (go.mod, go.sum), Ruby,
+  PHP, NuGet, and CycloneDX / SPDX SBOMs.
+- `gedik scan <file> [--json] [--fail-on kev|critical|high|any]` for terminals
+  and CI (exit 3 when the threshold is hit).
+- A desktop notification after a sync when a project gets a new finding.
+- Package advisory data is complete: every affected range is kept (before,
+  all but one range per advisory was dropped), so matches and fixed versions
+  are right for multi-branch packages. The first sync after updating
+  re-reads the OSV feeds once.
+- Security: zip 9 and rusqlite 0.44 (found by scanning Gedik itself).
+
+## 0.3.0 — 2026-12-16
+
+First Gedik release (based on CVEDeck 0.2.0 by HACKER2025998, MIT).
+
+- macOS support: universal `.dmg`, `Gedik.app` via `install.sh`, native menu
+  bar, ⌘ shortcuts, light theme that follows the system.
+- English and Turkish interface; AI write-ups and the assistant answer in
+  the interface language.
+- API keys in the system keychain instead of the database.
+- Strict content security policy; model output rendered without images.
+- CISA KEV falls back to CISA's GitHub copy when cisa.gov refuses.

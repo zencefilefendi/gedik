@@ -44,6 +44,23 @@ jobs:
       - name: Tauri CLI
         run: cargo install tauri-cli --version "^2" --locked
 
+      - name: Release notes from CHANGELOG.md
+        id: notes
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v h="## $v " 'index($0, "## ") == 1 { p = (index($0, h) == 1); next } p' CHANGELOG.md > notes.md
+          {
+            echo 'body<<NOTES_EOF'
+            cat notes.md
+            echo
+            echo '### Install'
+            echo '- macOS (Apple Silicon + Intel): `*_universal.dmg`, or `brew install --cask zencefilefendi/tap/gedik`. Not notarized yet: on first launch right-click → Open, or `xattr -dr com.apple.quarantine /Applications/Gedik.app`.'
+            echo '- Windows: `*_x64-setup.exe` or `*.msi`'
+            echo '- Debian / Ubuntu: `*.deb` · Fedora: `*.rpm` · any distro: `*.AppImage` · Arch: `./install.sh`'
+            echo 'NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -52,12 +69,7 @@ jobs:
           args: ${{ matrix.args }}
           tagName: ${{ github.ref_name }}
           releaseName: Gedik ${{ github.ref_name }}
-          releaseBody: |
-            Download the installer for your system below.
-            - macOS (Apple Silicon + Intel): `*_universal.dmg`. The app is not notarized yet; on first launch right-click → Open, or run `xattr -dr com.apple.quarantine /Applications/Gedik.app`.
-            - Windows: `*_x64-setup.exe` or `*.msi`
-            - Debian / Ubuntu: `*.deb` — Fedora: `*.rpm` — any distro: `*.AppImage`
-            - Arch: build with `./install.sh`
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
 
