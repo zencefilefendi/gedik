@@ -7,10 +7,20 @@ use rusqlite::params;
 use serde_json::Value;
 
 const URL: &str = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
+/// CISA's own GitHub copy of the same catalog, used when the website refuses
+/// the request (its CDN sometimes answers 403 to non-browser clients).
+const MIRROR: &str = "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json";
 
 pub fn sync(ctx: &Ctx) -> Result<usize> {
     ctx.report("CISA KEV", "Known Exploited Vulnerabilities catalog", -1.0);
-    let Some(path) = ctx.fetch(URL, "CISA KEV", "KEV catalog")? else {
+    let fetched = match ctx.fetch(URL, "CISA KEV", "KEV catalog") {
+        Ok(p) => p,
+        Err(e) => {
+            ctx.report("CISA KEV", &format!("cisa.gov failed ({e}); trying CISA's GitHub mirror"), -1.0);
+            ctx.fetch(MIRROR, "CISA KEV", "KEV catalog (GitHub mirror)")?
+        }
+    };
+    let Some(path) = fetched else {
         ctx.report("CISA KEV", "up to date", 1.0);
         return Ok(0);
     };

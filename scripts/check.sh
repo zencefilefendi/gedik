@@ -15,9 +15,17 @@ done
 
 step "frontend: no leftover upstream branding"
 if grep -rIn -i 'cvedeck\|hacker2025998' --exclude-dir=vendor --exclude-dir=gen --exclude-dir=target \
-     --exclude-dir=.git --exclude=LICENSE --exclude=README.md --exclude=Cargo.lock --exclude=check.sh \
+     --exclude-dir=.git --exclude=LICENSE --exclude=README.md --exclude=ROADMAP.md --exclude=Cargo.lock --exclude=check.sh \
      --exclude=tauri.conf.json .; then
   echo "upstream name found outside the attribution files" >&2; exit 1
+fi
+
+step "frontend: CSP-safe markup (no inline handlers or inline scripts)"
+if grep -rnE '\son[a-z]+=["'"'"'`]|javascript:' src/js src/index.html; then
+  echo "inline event handlers / javascript: URLs are blocked by the CSP; use addEventListener" >&2; exit 1
+fi
+if grep -nE '<script(\s[^>]*)?>' src/index.html | grep -v 'src='; then
+  echo "inline <script> is blocked by the CSP; put it in a file under src/js" >&2; exit 1
 fi
 
 step "rust: clippy (warnings are errors)"

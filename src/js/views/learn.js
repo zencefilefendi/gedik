@@ -1,6 +1,6 @@
 // Learn: training platforms, tools (how to install, use and interface them), practice per category.
 
-import { html, raw, icon, $, $$, openUrl, copy, store } from "../core.js";
+import { html, raw, icon, $, $$, openUrl, copy, store, md } from "../core.js";
 import { gradient } from "../ui.js";
 
 let DATA = null;
@@ -105,11 +105,11 @@ export async function learnTool({ view, params }) {
         <div class="tags" style="margin-top:14px"><button class="btn accent" data-u="${t.url}">${icon("lucide:external-link")}Official site</button></div></div></div>
     <div class="under-hero" style="--hero-fade:linear-gradient(180deg, hsl(${hue} 40% 14% / .6), transparent)"><div style="padding:22px 28px 30px">
       <div class="cols"><div>
-        <div class="group-h">${icon("lucide:download")}Install</div><div class="box md">${raw(window.DOMPurify.sanitize(window.marked.parse(t.install || "")))}</div>
+        <div class="group-h">${icon("lucide:download")}Install</div><div class="box md">${raw(md(t.install || ""))}</div>
         <div class="group-h">${icon("lucide:terminal")}Essential commands</div>
         ${(t.basics || []).map((b) => html`<div class="box" style="margin-bottom:10px"><h3>${b.title}</h3>${cmd(b.command)}${b.note ? html`<p class="desc s" style="margin-top:8px">${b.note}</p>` : ""}</div>`)}
       </div><div>
-        <div class="box"><h3>${icon("lucide:plug")}Interfacing and automation</h3><div class="md">${raw(window.DOMPurify.sanitize(window.marked.parse(t.interfacing || "")))}</div></div>
+        <div class="box"><h3>${icon("lucide:plug")}Interfacing and automation</h3><div class="md">${raw(md(t.interfacing || ""))}</div></div>
         ${t.docs?.length ? html`<div class="box"><h3>${icon("lucide:book-open")}Documentation</h3><div class="ref-list">${t.docs.map((x) => html`<a href="#" data-u="${x.url}">${icon("lucide:arrow-up-right", "s")}<span class="u" style="color:var(--text)">${x.name}</span></a>`)}</div></div>` : ""}
       </div></div></div></div>`);
   for (const pre of $$(".md pre code", view)) window.hljs?.highlightElement(pre);

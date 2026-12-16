@@ -10,6 +10,9 @@ import { learnHome, learnPlatform, learnTool } from "./views/learn.js";
 import { vuln } from "./views/vuln.js";
 import { settings } from "./views/settings.js";
 
+// Remote images that fail to load are removed (inline onerror is blocked by the CSP).
+document.addEventListener("error", (e) => { if (e.target instanceof HTMLImageElement && e.target.hasAttribute("data-drop-on-error")) e.target.remove(); }, true);
+
 // ---------------------------------------------------------------- theme (follows the desktop)
 let themeSig = "";
 async function applyTheme() {

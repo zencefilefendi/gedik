@@ -317,6 +317,9 @@ p { margin: 0 0 10px; }
 .shelf-head h2 .ci .i { width: 16px; height: 16px; }
 .shelf-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-2); }
 .shelf-head .ctl { display: flex; align-items: center; gap: 8px; flex: none; }
+/* link-styled buttons (no javascript: URLs under the CSP) */
+button.link-all, .box h3 button.right { background: none; border: 0; cursor: pointer; }
+button.link-all { font-family: inherit; }
 .link-all { font-size: 13px; font-weight: 700; color: var(--text-2); padding: 6px 4px; }
 .link-all:hover { color: var(--text); text-decoration: underline; }
 .row-wrap { position: relative; margin: 0 -24px; }

@@ -1,0 +1,64 @@
+# Gedik roadmap
+
+Gedik began as a fork of CVEDeck 0.2.0 (tag `upstream-baseline`). This file
+records where it is going and why, phase by phase. Every phase ships only when
+`./scripts/check.sh` passes.
+
+## Phase 0: become Gedik ✅ (0.3.0)
+
+- Rebrand (name, identifier, icons, README, credits; upstream MIT notice kept).
+- macOS: `.icns`, `install.sh` builds `Gedik.app`, ⌘ shortcuts, universal `.dmg` in releases.
+- Gate script + CI on Linux and macOS; clippy clean with `-D warnings`.
+- Hardening: strict CSP (no inline script, no remote script/frame/object);
+  markdown from models is rendered without images or media, so a prompt-injected
+  advisory cannot exfiltrate the conversation through an image URL.
+
+## Phase 1: secrets and trust
+
+- API keys (Anthropic/OpenAI/Gemini, GitHub, VirusTotal, CVE Details) move out of
+  the plaintext SQLite settings table into the OS keychain (macOS Keychain,
+  Windows Credential Manager, Secret Service on Linux), with a one-time migration.
+- `source_code` fetch: refuse cross-host redirects.
+- Test fixtures for every feed parser (NVD, OSV, KEV, EPSS, Exploit-DB,
+  Metasploit, nuclei, MITRE), so feed format changes fail in CI, not at users.
+
+## Phase 2: Turkish and English
+
+- UI strings move into a catalogue (`src/i18n/en.json`, `tr.json`); language
+  follows the system and can be switched in Settings.
+- Category names and primers (taxonomy, playbook) get Turkish titles.
+- AI write-ups and the assistant answer in the UI language.
+
+## Phase 3: macOS at home
+
+- Theme follows the system (light and dark) on macOS and Windows; the Linux
+  `~/.config/themes/current.json` bridge stays.
+- Native menu bar (⌘, settings, ⌘F search, ⌘[ / ⌘] back and forward).
+- Homebrew cask in `zencefilefendi/homebrew-tap`.
+
+## Phase 4: from library to watchtower
+
+The upstream app answers "what is this CVE?". Gedik should also answer "does it
+hit me?".
+
+- **Stack**: import what you run (package-lock.json, Cargo.lock, go.sum,
+  requirements.txt/poetry.lock, Gemfile.lock, composer.lock, CycloneDX/SPDX
+  SBOMs, or a product+version list) into named stacks.
+- Match each stack against OSV ranges and NVD CPE ranges already in the
+  database; show what is affected, what is exploited (KEV, EPSS), and the fixed
+  version.
+- After each sync, a native notification for new KEV entries or critical CVEs
+  that hit a stack.
+- `gedik scan <lockfile>` in the terminal, with JSON output and a non-zero exit
+  code for CI use.
+
+## Phase 5: a real CLI
+
+- `gedik search <query>`, `gedik show <CVE>`, `gedik kev --since 7d`,
+  `gedik product <vendor> <product> [version]`, all with `--json`.
+- Replaces the ad-hoc `--versions` / `--reindex` flags (kept as aliases).
+
+## Phase 6: release
+
+- Version 1.0, signed release artifacts with checksums; notarized macOS build
+  when an Apple Developer ID is available.

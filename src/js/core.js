@@ -11,6 +11,15 @@ export const MOD = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl+";
 class Raw { constructor(s) { this.s = s; } toString() { return this.s; } }
 export const raw = (s) => new Raw(s ?? "");
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+// Markdown → sanitized HTML. Images and media are dropped: rendered text can come
+// from an AI model that read untrusted advisories, and a remote image URL is a way
+// to smuggle data out.
+const MD_FORBID = { FORBID_TAGS: ["img", "picture", "video", "audio", "source", "iframe", "object", "embed", "form", "input", "style"], FORBID_ATTR: ["style", "srcset"] };
+export const md = (text) => window.DOMPurify.sanitize(window.marked.parse(text || ""), MD_FORBID);
+// Same, but keeps images: only for documents fetched from a known source (lab
+// write-ups), never for model output.
+export const mdWithImages = (text) =>
+  window.DOMPurify.sanitize(window.marked.parse(text || ""), { FORBID_TAGS: MD_FORBID.FORBID_TAGS.filter((t) => t !== "img"), FORBID_ATTR: MD_FORBID.FORBID_ATTR });
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
 function part(v) {
   if (v == null || v === false) return "";

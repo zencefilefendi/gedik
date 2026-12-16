@@ -80,7 +80,7 @@ export function shelf(s, { seeAll } = {}) {
         <h2 data-all>${k ? html`<span class="ci" style="background:${gradient(k.hue)}">${icon(k.icon)}</span>` : ""}${s.title}</h2>
         ${s.subtitle ? html`<p>${s.subtitle}</p>` : ""}
       </div>
-      <div class="ctl"><a class="link-all" data-all href="javascript:void 0">Show all</a></div>
+      <div class="ctl"><button type="button" class="link-all" data-all>Show all</button></div>
     </div>
     <div class="row-wrap">
       <button class="edge l"><span class="round">${icon("lucide:chevron-left")}</span></button>

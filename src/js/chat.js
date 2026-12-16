@@ -1,6 +1,6 @@
 // "Ask Gedik": Claude-powered assistant that answers from the local library.
 
-import { html, icon, invoke, listen, $, $$, go, openUrl, parseHash, MOD } from "./core.js";
+import { html, icon, invoke, listen, $, $$, go, openUrl, parseHash, MOD, md } from "./core.js";
 
 const KEY = "gedik-chat";
 let msgs = JSON.parse(sessionStorage.getItem(KEY) || "[]");
@@ -52,7 +52,7 @@ function render() {
     ${busy ? html`<div class="ask-a"><div class="ask-steps" id="ask-steps"><span class="loader" style="width:14px;height:14px"></span><span>Thinking…</span></div></div>` : ""}`);
   for (const el of $$(".ask-a .md", box)) {
     const m = msgs[+el.dataset.i];
-    el.innerHTML = window.DOMPurify.sanitize(window.marked.parse(m.content || ""));
+    el.innerHTML = md(m.content || "");
     for (const pre of $$("pre code", el)) window.hljs?.highlightElement(pre);
     linkify(el);
   }

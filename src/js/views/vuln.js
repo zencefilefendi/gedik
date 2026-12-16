@@ -8,7 +8,7 @@ const topPct = (p) => {
 import { practiceBox } from "./learn.js";
 // The vulnerability page: everything known about one CVE / advisory.
 
-import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtDate, ago, pct, host, copy, modal, toast, openUrl, cat, store } from "../core.js";
+import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtDate, ago, pct, host, copy, modal, toast, openUrl, cat, store, md, mdWithImages } from "../core.js";
 import { cover, gradient, hueOf, sevBadge, primaryCat, shelf, wireRows, wireCards, SEV_COLOR } from "../ui.js";
 
 const MSF_RANK = { 600: "Excellent", 500: "Great", 400: "Good", 300: "Normal", 200: "Average", 100: "Low", 0: "Manual" };
@@ -27,7 +27,7 @@ export async function viewMarkdown(url, title, original) {
   try {
     const text = await invoke("source_code", { url });
     const box = $(".md", m.el);
-    box.innerHTML = window.DOMPurify.sanitize(window.marked.parse(text));
+    box.innerHTML = mdWithImages(text);
     const base = url.replace(/[^/]*$/, "");
     for (const img of $$("img", box)) { const src = img.getAttribute("src"); if (src && !/^https?:/.test(src)) img.src = base + src; img.style.maxWidth = "100%"; img.style.borderRadius = "8px"; }
     for (const pre of $$("pre code", box)) window.hljs?.highlightElement(pre);
@@ -264,7 +264,7 @@ const TABS = {
           <div class="desc">${v.description || "No description published yet."}</div>
         </div>
         <div class="box">
-          <h3>${icon("lucide:swords")}Exploitation at a glance<a class="right" href="javascript:void 0" data-goto="exploits" style="color:var(--text-2)">see exploits →</a></h3>
+          <h3>${icon("lucide:swords")}Exploitation at a glance<button type="button" class="right" data-goto="exploits" style="color:var(--text-2)">see exploits →</button></h3>
           <div class="avail">
             ${avail("Exploited in the wild (CISA KEV)", "lucide:flame", c.kev ? "Yes" : 0)}
             ${avail("Metasploit modules", "lucide:crosshair", n("metasploit"))}
@@ -401,7 +401,7 @@ const TABS = {
             ${cmd(`searchsploit -m ${e.reference}`)}
           </div>
           <div class="ac" style="flex-direction:column;align-items:flex-end">
-            ${e.screenshot ? html`<img class="shot" src="${e.screenshot}" data-shot="${e.screenshot}" alt="screenshot" loading="lazy" onerror="this.remove()">` : ""}
+            ${e.screenshot ? html`<img class="shot" src="${e.screenshot}" data-shot="${e.screenshot}" alt="screenshot" loading="lazy" data-drop-on-error>` : ""}
             <div style="display:flex;gap:6px"><button class="btn sm" data-code="${e.raw_url}" data-title="EDB-${e.reference} — ${e.title}" data-orig="${e.url}">${icon("lucide:code")}Code</button>
             <button class="btn sm" data-u="${e.url}">${icon("lucide:external-link")}Open</button></div>
           </div></div>`)}</div>` : ""}
@@ -417,7 +417,7 @@ const TABS = {
 
       ${ghLive.length || ghExtra.length ? html`<div class="group-h">${icon("si:github")}Proof-of-concepts & tooling on GitHub<span class="n">${(en?.github?.total ?? 0) || ghIdx.length}</span></div>
         <div class="xl">${ghLive.map((r) => html`<div class="x">
-            <div class="src">${r.owner_avatar ? html`<img src="${r.owner_avatar}" alt="" style="width:42px;height:42px;border-radius:10px" onerror="this.remove()">` : icon("si:github")}</div>
+            <div class="src">${r.owner_avatar ? html`<img src="${r.owner_avatar}" alt="" style="width:42px;height:42px;border-radius:10px" data-drop-on-error>` : icon("si:github")}</div>
             <div class="bd"><b>${r.name}</b>
               <div class="m"><span>${icon("lucide:star")}${fmtNum(r.stars)}</span><span>${icon("lucide:git-fork")}${fmtNum(r.forks)}</span>
                 ${r.lang ? html`<span>${icon("lucide:file-code")}${r.lang}</span>` : ""}<span>${icon("lucide:clock")}updated ${ago(r.updated)}</span>
@@ -656,9 +656,9 @@ function after(pane, s) {
   }
   if (s.tab === "ai") {
     const out = $("#v-ai-out", pane);
-    const renderMd = (md) => {
+    const renderMd = (text) => {
       out.style.display = "block";
-      out.innerHTML = window.DOMPurify.sanitize(window.marked.parse(md));
+      out.innerHTML = md(text);
       for (const pre of $$("pre code", out)) window.hljs?.highlightElement(pre);
       for (const a of $$("a", out)) { const u = a.getAttribute("href"); a.onclick = (ev) => { ev.preventDefault(); if (u) openUrl(u); }; }
     };
@@ -675,8 +675,8 @@ function after(pane, s) {
       out.style.display = "block";
       out.innerHTML = '<span class="loader"></span>';
       try {
-        const md = await invoke("ai_explain", { id: s.d.vuln.card.id, question: $("#v-q", pane).value });
-        renderMd(md);
+        const text = await invoke("ai_explain", { id: s.d.vuln.card.id, question: $("#v-q", pane).value });
+        renderMd(text);
         $("#v-ai-meta", pane).textContent = "Generated just now";
       } catch (err) {
         out.innerHTML = String(html`<p style="color:var(--red)">${String(err)}</p>`);
