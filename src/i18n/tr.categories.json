@@ -1,0 +1,518 @@
+{
+ "pwn": {
+  "name": "İkili İstismar",
+  "tagline": "Yerel kontrol akışını ele geçir"
+ },
+ "web": {
+  "name": "Web Güvenliği",
+  "tagline": "HTTP uygulamalarına ve API'lere saldır"
+ },
+ "crypto": {
+  "name": "Kriptografi",
+  "tagline": "Kusurlu şifreleme düzenlerini kır"
+ },
+ "reverse": {
+  "name": "Tersine Mühendislik",
+  "tagline": "İkili dosyalardan mantığı geri çıkar"
+ },
+ "forensics": {
+  "name": "Adli Bilişim",
+  "tagline": "Kalıntılardan olayları yeniden kur"
+ },
+ "misc": {
+  "name": "Çeşitli",
+  "tagline": "Hiçbir kutuya sığmayanlar"
+ },
+ "osint": {
+  "name": "OSINT",
+  "tagline": "Açık kaynaklarda iz sür"
+ },
+ "stego": {
+  "name": "Steganografi",
+  "tagline": "Medyada gizlenmiş veriyi çöz"
+ },
+ "mobile-android": {
+  "name": "Android",
+  "tagline": "Android uygulamalarını ve sistemini kır"
+ },
+ "mobile-ios": {
+  "name": "iOS",
+  "tagline": "iOS uygulamalarını ve platformu kır"
+ },
+ "hardware-iot": {
+  "name": "Donanım ve IoT",
+  "tagline": "Firmware, yönlendiriciler ve gömülü sistemler"
+ },
+ "network": {
+  "name": "Ağ Servisleri",
+  "tagline": "Protokoller ve uzak servisler"
+ },
+ "cloud": {
+  "name": "Bulut",
+  "tagline": "AWS, Azure, GCP ve SaaS"
+ },
+ "active-directory": {
+  "name": "Active Directory",
+  "tagline": "Windows etki alanını ele geçir"
+ },
+ "windows-privesc": {
+  "name": "Windows Yetki Yükseltme",
+  "tagline": "Windows makinede SYSTEM ol"
+ },
+ "linux-privesc": {
+  "name": "Linux Yetki Yükseltme",
+  "tagline": "Linux makinede root ol"
+ },
+ "kernel": {
+  "name": "Çekirdek İstismarı",
+  "tagline": "İşletim sisteminin çekirdeğini boz"
+ },
+ "blockchain": {
+  "name": "Blokzincir",
+  "tagline": "Akıllı sözleşmeler ve cüzdanlar"
+ },
+ "ai-ml": {
+  "name": "Yapay Zekâ / ML",
+  "tagline": "LLM uygulamaları ve ML hatları"
+ },
+ "containers": {
+  "name": "Konteynerler",
+  "tagline": "Docker, Kubernetes ve kaçışlar"
+ },
+ "wireless": {
+  "name": "Kablosuz ve RF",
+  "tagline": "Wi-Fi, Bluetooth ve radyo"
+ },
+ "ics-scada": {
+  "name": "ICS / SCADA",
+  "tagline": "Endüstriyel kontrol sistemleri"
+ },
+ "browser": {
+  "name": "Tarayıcı İstismarı",
+  "tagline": "Motorlar, JIT'ler ve sandbox'lar"
+ },
+ "supply-chain": {
+  "name": "Tedarik Zinciri",
+  "tagline": "Paketler, CI/CD ve derlemeler"
+ },
+ "vpn-edge": {
+  "name": "VPN ve Uç Cihazlar",
+  "tagline": "KEV'in hedefindeki çevre cihazları"
+ },
+ "telecom": {
+  "name": "Telekom ve Mobil Ağlar",
+  "tagline": "5G, LTE, VoIP ve sinyalleşme çekirdekleri"
+ },
+ "devsecops": {
+  "name": "DevSecOps ve CI/CD",
+  "tagline": "Hatlar, IaC ve sırlar"
+ },
+ "malware": {
+  "name": "Zararlı Yazılım Analizi",
+  "tagline": "Düşmanca kodu parçalarına ayır"
+ },
+ "firmware": {
+  "name": "Firmware ve Gömülü",
+  "tagline": "Cihazları çıkar, emüle et, istismar et"
+ },
+ "automotive": {
+  "name": "Otomotiv",
+  "tagline": "Araçlar, CAN veri yolu ve ECU'lar"
+ },
+ "game-hacking": {
+  "name": "Oyun Hackleme",
+  "tagline": "Hileler, hile önleyiciler ve oyun motorları"
+ },
+ "macos": {
+  "name": "macOS Güvenliği",
+  "tagline": "TCC, sandbox ve XNU"
+ },
+ "api-security": {
+  "name": "API Güvenliği",
+  "tagline": "REST, GraphQL ve gRPC"
+ },
+ "radio-sdr": {
+  "name": "Radyo ve SDR",
+  "tagline": "Sub-GHz, RFID, Bluetooth, uydular"
+ },
+ "side-channel": {
+  "name": "Yan Kanallar",
+  "tagline": "Sırları zamanlama ve donanım üzerinden sızdır"
+ },
+ "space": {
+  "name": "Uzay ve Uydular",
+  "tagline": "Yer istasyonları, CubeSat'ler, telemetri"
+ },
+ "databases": {
+  "name": "Veritabanları",
+  "tagline": "Motorlar ve veri depoları"
+ },
+ "cms": {
+  "name": "CMS ve Eklentiler",
+  "tagline": "WordPress, Drupal, Joomla ve diğerleri"
+ },
+ "virtualization": {
+  "name": "Sanallaştırma",
+  "tagline": "Hipervizör ve VM kaçışları"
+ },
+ "email": {
+  "name": "E-posta",
+  "tagline": "Posta sunucuları ve istemcileri"
+ },
+ "nosql-injection": {
+  "name": "NoSQL Enjeksiyonu",
+  "tagline": "Belge veritabanlarında operatör enjeksiyonu"
+ },
+ "ldap-injection": {
+  "name": "LDAP ve XPath Enjeksiyonu",
+  "tagline": "Dizin ve XML sorgularına enjekte et"
+ },
+ "jwt-oauth": {
+  "name": "JWT, OAuth ve SSO Kusurları",
+  "tagline": "Token'ları sahtele, oturumları ele geçir"
+ },
+ "cache-poisoning": {
+  "name": "Web Önbellek Zehirleme ve Aldatma",
+  "tagline": "CDN'e senin payload'ını sundur"
+ },
+ "crlf-injection": {
+  "name": "CRLF ve Başlık Enjeksiyonu",
+  "tagline": "Yanıtları böl, başlık enjekte et"
+ },
+ "clickjacking-cors": {
+  "name": "CORS ve Clickjacking",
+  "tagline": "Tarayıcının güven sınırlarını kötüye kullan"
+ },
+ "redos": {
+  "name": "ReDoS",
+  "tagline": "Felaket düzeyinde regex geri izleme"
+ },
+ "mass-assignment": {
+  "name": "Toplu Atama ve Mantık Kusurları",
+  "tagline": "Ayarlamaman gereken alanları ayarla"
+ },
+ "dll-hijacking": {
+  "name": "DLL ve İkili Dosya Yerleştirme",
+  "tagline": "Saldırganın kütüphanesini yükle"
+ },
+ "symlink": {
+  "name": "Bağlantı Takibi ve TOCTOU",
+  "tagline": "Dosya sisteminde yarışı kazan"
+ },
+ "insecure-randomness": {
+  "name": "Güvensiz Rastgelelik",
+  "tagline": "Tahmin edilemeyeni tahmin et"
+ },
+ "sqli": {
+  "name": "SQL Enjeksiyonu",
+  "tagline": "SQL sorgularına enjekte et"
+ },
+ "xss": {
+  "name": "Siteler Arası Betik (XSS)",
+  "tagline": "Kurbanın oturumunda betik çalıştır"
+ },
+ "csrf": {
+  "name": "Siteler Arası İstek Sahteciliği (CSRF)",
+  "tagline": "Kimliği doğrulanmış işlemleri zorla"
+ },
+ "ssrf": {
+  "name": "Sunucu Taraflı İstek Sahteciliği (SSRF)",
+  "tagline": "Sunucuya senin yerine istek attır"
+ },
+ "xxe": {
+  "name": "XML Dış Varlık (XXE)",
+  "tagline": "XML varlık genişlemesini kötüye kullan"
+ },
+ "ssti": {
+  "name": "Sunucu Taraflı Şablon Enjeksiyonu (SSTI)",
+  "tagline": "Şablon sandbox'ından kaç"
+ },
+ "deserialization": {
+  "name": "Güvensiz Serileştirme Çözme",
+  "tagline": "Nesne grafiklerini silaha dönüştür"
+ },
+ "command-injection": {
+  "name": "İşletim Sistemi Komut Enjeksiyonu",
+  "tagline": "Kabuk komutu sızdır"
+ },
+ "code-injection": {
+  "name": "Kod Enjeksiyonu",
+  "tagline": "eval/OGNL/EL içine enjekte et"
+ },
+ "path-traversal": {
+  "name": "Dizin Geçişi (Path Traversal)",
+  "tagline": "Amaçlanan dizinin dışına çık"
+ },
+ "file-upload": {
+  "name": "Kısıtlanmamış Dosya Yükleme",
+  "tagline": "Çalıştırılabilir bir dosya yerleştir"
+ },
+ "auth-bypass": {
+  "name": "Kimlik Doğrulama Atlatma",
+  "tagline": "Geçerli kimlik bilgisi olmadan gir"
+ },
+ "idor": {
+  "name": "Bozuk Erişim Kontrolü",
+  "tagline": "Erişmemen gereken nesnelere ulaş"
+ },
+ "open-redirect": {
+  "name": "Açık Yönlendirme",
+  "tagline": "Saldırgan alan adına yönlendir"
+ },
+ "prototype-pollution": {
+  "name": "Prototip Kirletme",
+  "tagline": "Object.prototype'ı zehirle"
+ },
+ "request-smuggling": {
+  "name": "HTTP İstek Kaçakçılığı",
+  "tagline": "Ön ve arka uçları senkrondan çıkar"
+ },
+ "buffer-overflow": {
+  "name": "Arabellek Taşması",
+  "tagline": "Yığın ya da heap arabelleğini taşır"
+ },
+ "use-after-free": {
+  "name": "Use-After-Free",
+  "tagline": "Serbest bırakılmış işaretçiyi sallandır"
+ },
+ "double-free": {
+  "name": "Çift Serbest Bırakma",
+  "tagline": "Aynı bloğu iki kez serbest bırak"
+ },
+ "integer-overflow": {
+  "name": "Tamsayı Taşması",
+  "tagline": "Aritmetiği sarıp hataya çevir"
+ },
+ "format-string": {
+  "name": "Biçim Dizgesi",
+  "tagline": "Denetimsiz biçim argümanlarını kötüye kullan"
+ },
+ "type-confusion": {
+  "name": "Tür Karışıklığı",
+  "tagline": "Bir türü başka bir türle karıştır"
+ },
+ "out-of-bounds": {
+  "name": "Sınır Dışı Erişim",
+  "tagline": "Sınırın ötesini oku ya da yaz"
+ },
+ "race-condition": {
+  "name": "Yarış Durumu / TOCTOU",
+  "tagline": "Adımlar arasındaki pencereyi kazan"
+ },
+ "null-deref": {
+  "name": "NULL İşaretçi Başvurusu",
+  "tagline": "Boş erişimde çök"
+ },
+ "memory-leak": {
+  "name": "Bellek Sızıntısı",
+  "tagline": "Zamanla belleği tüket"
+ },
+ "info-disclosure": {
+  "name": "Bilgi İfşası",
+  "tagline": "Görmemen gereken veriyi sızdır"
+ },
+ "hardcoded-creds": {
+  "name": "Gömülü / Varsayılan Kimlik Bilgileri",
+  "tagline": "Ürünün içine gömülmüş anahtarlar"
+ },
+ "weak-crypto": {
+  "name": "Zayıf Kriptografi",
+  "tagline": "Bozuk ilkeller ve RNG"
+ },
+ "cert-validation": {
+  "name": "Hatalı Sertifika Doğrulama",
+  "tagline": "Kötü bir sertifikaya güven"
+ },
+ "dos": {
+  "name": "Hizmet Reddi",
+  "tagline": "Hedefi çökert"
+ },
+ "privesc": {
+  "name": "Yetki Yükseltme",
+  "tagline": "Daha yüksek yetkiler kazan"
+ },
+ "rce": {
+  "name": "Uzaktan Kod Çalıştırma",
+  "tagline": "Hedefte kod çalıştır"
+ },
+ "sandbox-escape": {
+  "name": "Sandbox Kaçışı",
+  "tagline": "Hapisten kurtul"
+ },
+ "injection-other": {
+  "name": "Diğer Enjeksiyonlar",
+  "tagline": "LDAP, XML ve başlık enjeksiyonu"
+ },
+ "lang-c": {
+  "name": "C",
+  "tagline": "Bellek güvensiz iş beygiri"
+ },
+ "lang-cpp": {
+  "name": "C++",
+  "tagline": "Yerel güç, yerel tuzaklar"
+ },
+ "lang-rust": {
+  "name": "Rust",
+  "tagline": "Varsayılan olarak güvenli, istenirse unsafe"
+ },
+ "lang-go": {
+  "name": "Go",
+  "tagline": "Ölçekte eşzamanlı servisler"
+ },
+ "lang-python": {
+  "name": "Python",
+  "tagline": "Yapıştırıcı, web ve ML"
+ },
+ "lang-java": {
+  "name": "Java",
+  "tagline": "Kurumsal dünya ve JVM"
+ },
+ "lang-kotlin": {
+  "name": "Kotlin",
+  "tagline": "Modern JVM ve Android"
+ },
+ "lang-javascript": {
+  "name": "JavaScript",
+  "tagline": "Tarayıcı ve ötesi"
+ },
+ "lang-typescript": {
+  "name": "TypeScript",
+  "tagline": "Ölçekte tipli JavaScript"
+ },
+ "lang-nodejs": {
+  "name": "Node.js",
+  "tagline": "Sunucu tarafı JavaScript çalışma ortamı"
+ },
+ "lang-php": {
+  "name": "PHP",
+  "tagline": "Web'in uzun kuyruğu"
+ },
+ "lang-ruby": {
+  "name": "Ruby",
+  "tagline": "Rails ve DSL'ler"
+ },
+ "lang-csharp": {
+  "name": "C# / .NET",
+  "tagline": "Microsoft yığını"
+ },
+ "lang-swift": {
+  "name": "Swift",
+  "tagline": "Apple'ın modern dili"
+ },
+ "lang-objective-c": {
+  "name": "Objective-C",
+  "tagline": "Apple'ın eski çalışma ortamı"
+ },
+ "lang-perl": {
+  "name": "Perl",
+  "tagline": "Betikler ve CGI kalıntıları"
+ },
+ "lang-lua": {
+  "name": "Lua",
+  "tagline": "Gömülü betik dili"
+ },
+ "lang-scala": {
+  "name": "Scala",
+  "tagline": "Fonksiyonel JVM"
+ },
+ "lang-elixir": {
+  "name": "Elixir",
+  "tagline": "BEAM eşzamanlılığı"
+ },
+ "lang-erlang": {
+  "name": "Erlang",
+  "tagline": "Telekom sınıfı BEAM"
+ },
+ "lang-haskell": {
+  "name": "Haskell",
+  "tagline": "Saf fonksiyonel"
+ },
+ "lang-dart": {
+  "name": "Dart",
+  "tagline": "Flutter uygulamaları"
+ },
+ "lang-r": {
+  "name": "R",
+  "tagline": "İstatistik ve veri"
+ },
+ "lang-julia": {
+  "name": "Julia",
+  "tagline": "Bilimsel hesaplama"
+ },
+ "lang-shell": {
+  "name": "Shell",
+  "tagline": "Bash, sh ve yapıştırıcı"
+ },
+ "lang-powershell": {
+  "name": "PowerShell",
+  "tagline": "Windows otomasyonu"
+ },
+ "lang-sql": {
+  "name": "SQL / PLSQL",
+  "tagline": "Saklı yordamlar ve motorlar"
+ },
+ "lang-solidity": {
+  "name": "Solidity",
+  "tagline": "EVM akıllı sözleşmeleri"
+ },
+ "lang-assembly": {
+  "name": "Assembly",
+  "tagline": "Ham makine kodu"
+ },
+ "lang-zig": {
+  "name": "Zig",
+  "tagline": "Modern sistem dili, C'nin yerine"
+ },
+ "lang-nim": {
+  "name": "Nim",
+  "tagline": "Derlenen ve anlatımcı"
+ },
+ "lang-groovy": {
+  "name": "Groovy",
+  "tagline": "Dinamik JVM betikleri"
+ },
+ "lang-clojure": {
+  "name": "Clojure",
+  "tagline": "JVM üzerinde Lisp"
+ },
+ "lang-ocaml": {
+  "name": "OCaml",
+  "tagline": "ML ailesinden sistem dili"
+ },
+ "lang-fsharp": {
+  "name": "F#",
+  "tagline": "Fonksiyonel .NET"
+ },
+ "lang-vb": {
+  "name": "Visual Basic",
+  "tagline": "VB.NET, VBA ve VBScript"
+ },
+ "lang-fortran": {
+  "name": "Fortran",
+  "tagline": "Bilimsel miras"
+ },
+ "lang-cobol": {
+  "name": "COBOL",
+  "tagline": "Ana bilgisayar iş mantığı"
+ },
+ "lang-delphi": {
+  "name": "Delphi / Pascal",
+  "tagline": "Object Pascal uygulamaları"
+ },
+ "lang-wasm": {
+  "name": "WebAssembly",
+  "tagline": "Taşınabilir bayt kodu"
+ },
+ "lang-crystal": {
+  "name": "Crystal",
+  "tagline": "Ruby benzeri, derlenen"
+ },
+ "lang-vyper": {
+  "name": "Vyper",
+  "tagline": "Python tarzı akıllı sözleşmeler"
+ },
+ "lang-apex": {
+  "name": "Apex",
+  "tagline": "Salesforce platform kodu"
+ }
+}

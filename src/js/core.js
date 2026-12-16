@@ -3,6 +3,31 @@
 const T = window.__TAURI__;
 export const invoke = (cmd, args) => T.core.invoke(cmd, args);
 export const listen = (ev, cb) => T.event.listen(ev, cb);
+// ---------------------------------------------------------------- i18n
+// t('English text', {n: 3}) returns the text in the UI language. English is the
+// source and the key; src/i18n/<lang>.json maps it. A missing entry shows the
+// English, and scripts/check.sh fails on any key missing from tr.json.
+const LANGS = ["en", "tr"];
+let LANG = "en";
+let CATALOG = {};
+let CAT_NAMES = {}; // slug -> { name, tagline } in the UI language
+export async function initI18n(pref) {
+  const sys = (navigator.language || "en").toLowerCase().startsWith("tr") ? "tr" : "en";
+  LANG = LANGS.includes(pref) ? pref : sys;
+  document.documentElement.lang = LANG;
+  const load = (f) => fetch(`i18n/${f}`).then((r) => r.json()).catch(() => ({}));
+  [CATALOG, CAT_NAMES] = LANG === "en" ? [{}, {}] : await Promise.all([load(`${LANG}.json`), load(`${LANG}.categories.json`)]);
+}
+export const lang = () => LANG;
+/** Marks a literal for translation where it is defined; t() translates it where shown. */
+export const N_ = (s) => s;
+export const locale = () => (LANG === "tr" ? "tr-TR" : "en-GB");
+export function t(s, vars) {
+  let out = CATALOG[s] || s;
+  if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  return out;
+}
+
 // Modifier key label for shortcut hints: Cmd on macOS, Ctrl elsewhere.
 export const MOD = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl+";
 
@@ -54,26 +79,27 @@ export async function loadSprite() {
 }
 
 // ---------------------------------------------------------------- formatting
-export const fmtNum = (n) => (n ?? 0).toLocaleString("en-US");
+export const fmtNum = (n) => (n ?? 0).toLocaleString(LANG === "tr" ? "tr-TR" : "en-US");
 export const fmtCompact = (n) =>
   n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n ?? 0);
 export const fmtDate = (s) => {
   if (!s) return "";
   const d = new Date(s.length <= 10 ? s + "T00:00:00Z" : s.endsWith("Z") ? s : s + "Z");
   if (isNaN(d)) return s.slice(0, 10);
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 };
 export const ago = (s) => {
   if (!s) return "";
   const d = new Date(s.length <= 10 ? s + "T00:00:00Z" : s.endsWith("Z") ? s : s + "Z");
   const sec = (Date.now() - d) / 1000;
   if (isNaN(sec)) return "";
-  if (sec < 60) return "just now";
-  if (sec < 3600) return `${Math.floor(sec / 60)} min ago`;
-  if (sec < 86400) return `${Math.floor(sec / 3600)} h ago`;
-  if (sec < 86400 * 30) return `${Math.floor(sec / 86400)} d ago`;
-  if (sec < 86400 * 365) return `${Math.floor(sec / 86400 / 30)} mo ago`;
-  return `${Math.floor(sec / 86400 / 365)} y ago`;
+  if (sec < 60) return t("just now");
+  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: "always", style: "short" });
+  if (sec < 3600) return rtf.format(-Math.floor(sec / 60), "minute");
+  if (sec < 86400) return rtf.format(-Math.floor(sec / 3600), "hour");
+  if (sec < 86400 * 30) return rtf.format(-Math.floor(sec / 86400), "day");
+  if (sec < 86400 * 365) return rtf.format(-Math.floor(sec / 86400 / 30), "month");
+  return rtf.format(-Math.floor(sec / 86400 / 365), "year");
 };
 export const pct = (x, d = 1) => (x == null ? "—" : (x * 100).toFixed(d) + "%");
 export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
@@ -91,10 +117,12 @@ export const store = {
   settings: null,
 };
 export async function loadCategories() {
-  store.cats = await invoke("categories");
+  store.cats = (await invoke("categories")).map(localCat);
   store.catMap = new Map(store.cats.map((c) => [c.slug, c]));
 }
 export const cat = (slug) => store.catMap.get(slug);
+/** A category object with its name and tagline in the UI language. */
+export const localCat = (c) => (c && CAT_NAMES[c.slug] ? { ...c, ...CAT_NAMES[c.slug] } : c);
 
 // ---------------------------------------------------------------- toast / modal / clipboard
 let toastT;
@@ -106,9 +134,9 @@ export function toast(msg) {
   clearTimeout(toastT);
   toastT = setTimeout(() => t.classList.remove("on"), 1900);
 }
-export async function copy(text, what = "Copied to clipboard") {
-  try { await navigator.clipboard.writeText(text); toast(what); }
-  catch { toast("Clipboard not available"); }
+export async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(what || t("Copied to clipboard")); }
+  catch { toast(t("Clipboard not available")); }
 }
 export function modal(title, body, { wide = true } = {}) {
   const bg = document.createElement("div");
@@ -152,7 +180,7 @@ export async function render() {
         await r.handler({ params: m.slice(1).map(decodeURIComponent), query, view, isCurrent: () => seq === renderSeq });
       } catch (e) {
         console.error(e);
-        if (seq === renderSeq) view.innerHTML = html`<div class="empty">${icon("lucide:triangle-alert")}<b>Something went wrong</b>${String(e)}</div>`;
+        if (seq === renderSeq) view.innerHTML = html`<div class="empty">${icon("lucide:triangle-alert")}<b>${t("Something went wrong")}</b>${String(e)}</div>`;
       }
       if (seq === renderSeq && !sessionStorage.getItem("keep-scroll")) scroller.scrollTop = 0;
       sessionStorage.removeItem("keep-scroll");

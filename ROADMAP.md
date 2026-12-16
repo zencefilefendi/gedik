@@ -25,12 +25,19 @@ records where it is going and why, phase by phase. Every phase ships only when
   success with nothing marked exploited.
 - Still open: the same "recognised nothing" guard for the other feeds.
 
-## Phase 2: Turkish and English
+## Phase 2: Turkish and English ✅
 
-- UI strings move into a catalogue (`src/i18n/en.json`, `tr.json`); language
-  follows the system and can be switched in Settings.
-- Category names and primers (taxonomy, playbook) get Turkish titles.
-- AI write-ups and the assistant answer in the UI language.
+- `t("English")` / `N_()` in the UI, catalogue in `src/i18n/tr.json` (504
+  strings), category names and taglines in `src/i18n/tr.categories.json` (all
+  129). Language follows the system or is picked in Settings; dates, numbers
+  and relative times use `Intl` in that language.
+- AI write-ups and the assistant answer in the UI language, including the
+  write-ups made in the background after a sync.
+- `tools/i18n-check.mjs` (in the gate) fails on missing, unused or
+  placeholder-mismatched translations and on uncovered categories;
+  `tools/icons-check.mjs` fails on icons missing from the sprite.
+- Still English: category descriptions and bug-class primers (taxonomy,
+  playbook), the Learn guides (`learn.json`), and backend error messages.
 
 ## Phase 3: macOS at home
 

@@ -614,6 +614,8 @@ struct SettingsView {
     osv_all: Vec<String>,
     auto_sync_hours: i64,
     data_dir: String,
+    /// "" (follow the system), "en" or "tr".
+    ui_lang: String,
 }
 
 #[tauri::command]
@@ -636,14 +638,18 @@ fn get_settings(state: State<'_, AppState>) -> Res<SettingsView> {
         osv_all: feeds::osv::ECOSYSTEMS.iter().map(|s| s.to_string()).collect(),
         auto_sync_hours: db::get_setting(&conn, "auto_sync_hours").parse().unwrap_or(12),
         data_dir: state.db_path.parent().map(|p| p.display().to_string()).unwrap_or_default(),
+        ui_lang: db::get_setting(&conn, "ui_lang"),
     })
 }
 
 #[tauri::command]
 fn set_setting(state: State<'_, AppState>, key: String, value: String) -> Res<()> {
-    const KEYS: &[&str] = &["ai_provider", "ai_model", "ai_key", "github_token", "osv_ecosystems", "auto_sync_hours", "ai_auto", "ai_auto_count", "vt_key", "cvedetails_key"];
+    const KEYS: &[&str] = &["ai_provider", "ai_model", "ai_key", "github_token", "osv_ecosystems", "auto_sync_hours", "ai_auto", "ai_auto_count", "vt_key", "cvedetails_key", "ui_lang", "ui_lang_resolved"];
     if !KEYS.contains(&key.as_str()) {
         return Err(format!("Unknown setting {key}"));
+    }
+    if (key == "ui_lang" || key == "ui_lang_resolved") && !["", "en", "tr"].contains(&value.trim()) {
+        return Err(format!("Unsupported language {value}"));
     }
     let conn = state.db.lock().map_err(err)?;
     if secrets::is_secret(&key) {
@@ -654,14 +660,14 @@ fn set_setting(state: State<'_, AppState>, key: String, value: String) -> Res<()
 
 #[tauri::command]
 async fn ai_explain(state: State<'_, AppState>, id: String, question: String) -> Res<String> {
-    let ((provider, key, model), context) = {
+    let ((provider, key, model), context, lang) = {
         let conn = state.db.lock().map_err(err)?;
         let Some(ctx) = ai::context(&conn, &id) else {
             return Err("Unknown vulnerability".into());
         };
-        (ai::settings(&conn), ctx)
+        (ai::settings(&conn), ctx, ai::answer_lang(&conn))
     };
-    let text = ai::explain(&provider, &key, &model, &context, &question).await.map_err(err)?;
+    let text = ai::explain(&provider, &key, &model, &context, &question, &lang).await.map_err(err)?;
     if question.trim().is_empty() {
         let conn = state.db.lock().map_err(err)?;
         let _ = db::enrich_put(&conn, &id, "ai", &json!({ "text": text, "model": model, "provider": provider, "at": db::now() }));

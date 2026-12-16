@@ -1,10 +1,10 @@
-import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtCompact, cat, store, ago } from "../core.js";
+import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtCompact, cat, store, ago, t, N_ } from "../core.js";
 import { shelf, wireRows, wireCards, cover, gradient, hueOf, sevBadge, primaryCat, SEV_COLOR } from "../ui.js";
 import { welcome } from "./welcome.js";
 
 const greeting = () => {
   const h = new Date().getHours();
-  return h < 5 ? "Late night hunting" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  return h < 5 ? t("Late night hunting") : h < 12 ? t("Good morning") : h < 18 ? t("Good afternoon") : t("Good evening");
 };
 
 export function listHref(filters, title) {
@@ -28,31 +28,31 @@ export async function home({ view, isCurrent }) {
   }
 
   const quick = [
-    ["lucide:flame", "Exploited in the wild", { kev: true, sort: "kev" }, st.kev, 2],
-    ["lucide:crosshair", "Metasploit-ready", { msf: true, sort: "new" }, st.msf, 210],
-    ["si:github", "GitHub proof-of-concepts", { poc: true, sort: "new" }, st.poc, 260],
-    ["lucide:terminal", "Remote code execution", { rce: true, sort: "heat" }, null, 0],
-    ["lucide:bug", "Exploit-DB exploits", { exploit: true, sort: "new" }, st.with_exploit, 30],
-    ["lucide:radar", "Nuclei-detectable", { nuclei: true, sort: "new" }, st.nuclei, 170],
-    ["lucide:siren", "Critical severity", { severity: ["CRITICAL"], sort: "heat" }, st.critical, 345],
-    ["lucide:trending-up", "Highest exploit probability", { sort: "epss", min_epss: 0.1 }, null, 45],
-    ["lucide:layout-grid", "Browse all categories", null, store.cats.length, 280],
-    ["lucide:boxes", "Products & versions", "/products", null, 200],
-    ["lucide:graduation-cap", "Learn & practise", "/learn", null, 120],
+    ["lucide:flame", N_("Exploited in the wild"), { kev: true, sort: "kev" }, st.kev, 2],
+    ["lucide:crosshair", N_("Metasploit-ready"), { msf: true, sort: "new" }, st.msf, 210],
+    ["si:github", N_("GitHub proof-of-concepts"), { poc: true, sort: "new" }, st.poc, 260],
+    ["lucide:terminal", N_("Remote code execution"), { rce: true, sort: "heat" }, null, 0],
+    ["lucide:bug", N_("Exploit-DB exploits"), { exploit: true, sort: "new" }, st.with_exploit, 30],
+    ["lucide:radar", N_("Nuclei-detectable"), { nuclei: true, sort: "new" }, st.nuclei, 170],
+    ["lucide:siren", N_("Critical severity"), { severity: ["CRITICAL"], sort: "heat" }, st.critical, 345],
+    ["lucide:trending-up", N_("Highest exploit probability"), { sort: "epss", min_epss: 0.1 }, null, 45],
+    ["lucide:layout-grid", N_("Browse all categories"), null, store.cats.length, 280],
+    ["lucide:boxes", N_("Products & versions"), "/products", null, 200],
+    ["lucide:graduation-cap", N_("Learn & practise"), "/learn", null, 120],
   ];
 
   view.innerHTML = String(html`
     <div class="greet fade-in">
       <div><div class="eyebrow">Gedik</div><h1 class="h-l">${greeting()}</h1></div>
       <div class="meta">
-        <div class="stat"><b>${fmtNum(st.total)}</b><span>vulnerabilities</span></div>
-        <div class="stat"><b style="color:var(--red)">${fmtNum(st.kev)}</b><span>exploited in the wild</span></div>
-        <div class="stat"><b>${fmtNum(st.with_exploit)}</b><span>with public exploit</span></div>
-        <div class="stat"><b>${store.cats.length}</b><span>categories</span></div>
+        <div class="stat"><b>${fmtNum(st.total)}</b><span>${t("vulnerabilities")}</span></div>
+        <div class="stat"><b style="color:var(--red)">${fmtNum(st.kev)}</b><span>${t("exploited in the wild")}</span></div>
+        <div class="stat"><b>${fmtNum(st.with_exploit)}</b><span>${t("with public exploit")}</span></div>
+        <div class="stat"><b>${store.cats.length}</b><span>${t("categories")}</span></div>
       </div>
     </div>
 
-    <div class="ticker" title="Newest vulnerabilities — hover to pause">
+    <div class="ticker" title="${t("Newest vulnerabilities — hover to pause")}">
       <div class="track">${[...data.ticker, ...data.ticker].map((c) => html`
         <div class="tick" data-id="${c.id}"><span class="dot" style="background:${SEV_COLOR[c.severity] || "var(--text-3)"}"></span><b>${c.id}</b><span>${c.title}</span><span class="faint mono" style="font-size:11px">${ago(c.published)}</span></div>`)}
       </div>
@@ -63,7 +63,7 @@ export async function home({ view, isCurrent }) {
         <div class="slide ${i === 0 ? "on" : ""}" data-id="${c.id}">
           <div class="bg" style="background:${gradient(hueOf(c), 42, 10)}"></div>
           <div class="txt">
-            <span class="${c.kev ? "live" : "eyebrow"}">${c.kev ? `Exploited in the wild · added ${ago(c.kev_added)}` : "Trending · high exploitation probability"}</span>
+            <span class="${c.kev ? "live" : "eyebrow"}">${c.kev ? t("Exploited in the wild · added {ago}", { ago: ago(c.kev_added) }) : t("Trending · high exploitation probability")}</span>
             <div class="title">${c.title}</div>
             <div class="desc">${c.summary}</div>
             <div class="tags" style="margin-top:4px">
@@ -81,10 +81,10 @@ export async function home({ view, isCurrent }) {
     </div>` : ""}
 
     <div class="quick">${quick.map(([ic, label, f, n, hue]) => html`
-      <a href="#${typeof f === "string" ? f : f ? listHref(f, label) : "/browse"}"><span class="sq" style="background:${gradient(hue)}">${icon(ic, "l")}</span>${label}${n != null ? html`<span class="n">${fmtCompact(n)}</span>` : ""}</a>`)}
+      <a href="#${typeof f === "string" ? f : f ? listHref(f, t(label)) : "/browse"}"><span class="sq" style="background:${gradient(hue)}">${icon(ic, "l")}</span>${t(label)}${n != null ? html`<span class="n">${fmtCompact(n)}</span>` : ""}</a>`)}
     </div>
 
-    ${data.history.length ? shelf({ key: "history", title: "Jump back in", subtitle: "Recently opened", items: data.history }) : ""}
+    ${data.history.length ? shelf({ key: "history", title: N_("Jump back in"), subtitle: N_("Recently opened"), items: data.history }) : ""}
     ${data.shelves.map((s) => shelf(s))}
   `);
 

@@ -20,6 +20,12 @@ if grep -rIn -i 'cvedeck\|hacker2025998' --exclude-dir=vendor --exclude-dir=gen 
   echo "upstream name found outside the attribution files" >&2; exit 1
 fi
 
+step "frontend: translations (src/i18n)"
+node tools/i18n-check.mjs
+
+step "frontend: icons present in the sprite"
+node tools/icons-check.mjs
+
 step "frontend: CSP-safe markup (no inline handlers or inline scripts)"
 if grep -rnE '\son[a-z]+=["'"'"'`]|javascript:' src/js src/index.html; then
   echo "inline event handlers / javascript: URLs are blocked by the CSP; use addEventListener" >&2; exit 1

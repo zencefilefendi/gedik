@@ -721,9 +721,8 @@ textarea.input { height: auto; min-height: 220px; padding: 12px; font: 13px/1.6 
 .timeline .ev b { display: block; font-size: 13.5px; }
 .timeline .ev span { font: 500 12px var(--mono); color: var(--text-3); }
 .welcome { max-width: 780px; margin: 40px auto; text-align: center; }
-.welcome .logo-big { width: 92px; height: 92px; border-radius: 26px; margin: 0 auto 22px; display: grid; place-items: center;
-  background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 85%, white), color-mix(in srgb, var(--accent) 40%, black)); color: var(--on-accent); }
-.welcome .logo-big .i { width: 46px; height: 46px; }
+.welcome .logo-big { display: block; width: 92px; height: 92px; border-radius: 22px; margin: 0 auto 22px;
+  box-shadow: 0 14px 40px -14px rgba(242, 164, 119, .55); }
 .src-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; text-align: left; margin-top: 26px; }
 .src-grid div { padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
 .src-grid div b { display: block; font-size: 13px; }

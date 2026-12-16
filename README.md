@@ -72,6 +72,10 @@ gedik --reindex       # rebuild categories, titles and search index
 gedik --versions php php 8.1.2   # vulnerabilities affecting one version, in the terminal
 ```
 
+## Languages
+
+The interface is in English and Turkish. It follows the system language; pick one in Settings → Language. AI write-ups and the assistant answer in the same language. Vulnerability data itself (descriptions, advisories) comes from the sources in English.
+
 ## Ask Gedik (Claude)
 
 Press `⌘J` (`Ctrl+J` on Linux and Windows), or click **Ask** / **Ask about it** on a vulnerability. Paste an Anthropic API key in Settings → AI (the default model is `claude-opus-5-5`). The assistant answers by searching the library and reading full entries and per-version product data. It cites the CVE ids it used, and those ids are clickable. With a key set, Gedik also writes a reference write-up automatically after each sync for new KEV entries and fresh critical or exploited CVEs.

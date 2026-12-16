@@ -60,6 +60,26 @@ pub fn context(conn: &rusqlite::Connection, id: &str) -> Option<String> {
     ))
 }
 
+/// The language the model answers in: the user's choice, else what the UI
+/// resolved "same as the system" to at its last start, else English.
+pub fn answer_lang(conn: &rusqlite::Connection) -> String {
+    let chosen = crate::db::get_setting(conn, "ui_lang");
+    if !chosen.is_empty() {
+        return chosen;
+    }
+    crate::db::get_setting(conn, "ui_lang_resolved")
+}
+
+/// Instruction appended to prompts so the model writes in the UI language.
+pub fn language_rule(lang: &str) -> &'static str {
+    match lang {
+        "tr" => "\n\nLANGUAGE: write the whole answer in Turkish (Türkçe), section headings included. Keep CVE, CWE, CAPEC and \
+ATT&CK ids, product, package and module names, commands, code and URLs exactly as they are, and keep the English security \
+terms Turkish practitioners use as-is (exploit, payload, PoC, use-after-free, RCE).",
+        _ => "",
+    }
+}
+
 /// Settings needed to call the model: (provider, key, model).
 pub fn settings(conn: &rusqlite::Connection) -> (String, String, String) {
     let p = crate::db::get_setting(conn, "ai_provider");
@@ -77,6 +97,7 @@ pub async fn explain(
     model: &str,
     context: &str,
     question: &str,
+    lang: &str,
 ) -> Result<String> {
     if api_key.trim().is_empty() {
         return Err(anyhow!("No API key set. Add one in Settings → AI."));
@@ -85,7 +106,7 @@ pub async fn explain(
         format!("Write the Gedik reference write-up for this vulnerability:\n\n{context}")
     } else {
         format!("Vulnerability entry:\n\n{context}\n\nQuestion: {question}")
-    };
+    } + language_rule(lang);
 
     match provider {
         "anthropic" => anthropic(api_key, model, &user).await,
@@ -218,4 +239,26 @@ fn err_msg(v: &Value) -> String {
         .and_then(|e| e.get("message").and_then(|m| m.as_str()).or_else(|| e.as_str()))
         .unwrap_or("unknown error")
         .to_string()
+}
+
+#[cfg(test)]
+mod lang_tests {
+    use super::*;
+
+    #[test]
+    fn answer_lang_prefers_choice_then_resolved() {
+        let dir = std::env::temp_dir().join(format!("gedik-lang-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("t.db");
+        let _ = std::fs::remove_file(&p);
+        let c = crate::db::open(&p).unwrap();
+        assert_eq!(answer_lang(&c), "");
+        crate::db::set_setting(&c, "ui_lang_resolved", "tr").unwrap();
+        assert_eq!(answer_lang(&c), "tr");
+        crate::db::set_setting(&c, "ui_lang", "en").unwrap();
+        assert_eq!(answer_lang(&c), "en");
+        assert!(language_rule("tr").contains("Turkish"));
+        assert_eq!(language_rule("en"), "");
+        assert_eq!(language_rule(""), "");
+    }
 }

@@ -1,6 +1,6 @@
 // App shell: theme bridge, sidebar, top bar, sync "now playing" bar, routes, shortcuts.
 
-import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash, MOD } from "./core.js";
+import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash, MOD, t, initI18n, lang } from "./core.js";
 import { cover, gradient } from "./ui.js";
 import { home } from "./views/home.js";
 import { list, browse, category, search, library } from "./views/lists.js";
@@ -48,42 +48,42 @@ function shell() {
   <div class="app">
     <aside class="side">
       <div class="panel">
-        <div class="brand"><img class="logo" src="img/logo.svg" alt=""><div><b>Gedik</b><small>vulnerability library</small></div></div>
+        <div class="brand"><img class="logo" src="img/logo.svg" alt=""><div><b>Gedik</b><small>${t("vulnerability library")}</small></div></div>
         <nav class="nav" id="nav">
-          <a href="#/home" data-r="/home">${icon("lucide:house")}<span>Home</span></a>
-          <a href="#/search" data-r="/search">${icon("lucide:search")}<span>Search</span></a>
-          <a href="#/browse" data-r="/browse">${icon("lucide:layout-grid")}<span>Browse</span><span class="count" id="n-cats"></span></a>
-          <a href="#/products" data-r="/products">${icon("lucide:boxes")}<span>Products & versions</span></a>
-          <a href="#/learn" data-r="/learn">${icon("lucide:graduation-cap")}<span>Learn</span></a>
-          <a href="#/library" data-r="/library">${icon("lucide:library-big")}<span>Library</span></a>
-          <a href="#/settings" data-r="/settings">${icon("lucide:settings-2")}<span>Settings</span></a>
+          <a href="#/home" data-r="/home">${icon("lucide:house")}<span>${t("Home")}</span></a>
+          <a href="#/search" data-r="/search">${icon("lucide:search")}<span>${t("Search")}</span></a>
+          <a href="#/browse" data-r="/browse">${icon("lucide:layout-grid")}<span>${t("Browse")}</span><span class="count" id="n-cats"></span></a>
+          <a href="#/products" data-r="/products">${icon("lucide:boxes")}<span>${t("Products & versions")}</span></a>
+          <a href="#/learn" data-r="/learn">${icon("lucide:graduation-cap")}<span>${t("Learn")}</span></a>
+          <a href="#/library" data-r="/library">${icon("lucide:library-big")}<span>${t("Library")}</span></a>
+          <a href="#/settings" data-r="/settings">${icon("lucide:settings-2")}<span>${t("Settings")}</span></a>
         </nav>
       </div>
       <div class="panel lib">
-        <div class="lib-head"><span>Quick access</span>${icon("lucide:pin")}</div>
+        <div class="lib-head"><span>${t("Quick access")}</span>${icon("lucide:pin")}</div>
         <div class="lib-tabs" id="lib-tabs">
-          <button class="pill on" data-g="pinned">Domains</button><button class="pill" data-g="class">Bug classes</button><button class="pill" data-g="lang">Languages</button><button class="pill" data-g="saved">Saved</button>
+          <button class="pill on" data-g="pinned">${t("Domains")}</button><button class="pill" data-g="class">${t("Bug classes")}</button><button class="pill" data-g="lang">${t("Languages")}</button><button class="pill" data-g="saved">${t("Saved")}</button>
         </div>
         <div class="lib-list" id="lib-list"></div>
       </div>
     </aside>
     <main class="main"><div class="scroller" id="scroller">
       <div class="topbar" id="topbar">
-        <button class="round" id="back" title="Back (Alt+←)">${icon("lucide:chevron-left")}</button>
-        <button class="round" id="fwd" title="Forward (Alt+→)">${icon("lucide:chevron-right")}</button>
-        <label class="search-box">${icon("lucide:search")}<input id="search" placeholder="CVE id, product, vendor, bug class, language…" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+        <button class="round" id="back" title="${t("Back")} (Alt+←)">${icon("lucide:chevron-left")}</button>
+        <button class="round" id="fwd" title="${t("Forward")} (Alt+→)">${icon("lucide:chevron-right")}</button>
+        <label class="search-box">${icon("lucide:search")}<input id="search" placeholder="${t("CVE id, product, vendor, bug class, language…")}" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
         <span class="grow"></span>
-        <button class="top-chip" id="top-sync" title="Sync now">${icon("lucide:refresh-cw", "s")}<span>Sync</span></button>
-        <button class="top-chip ask-btn" id="top-ask" title="Ask Gedik (${MOD}J)">${icon("lucide:sparkles", "s")}<span>Ask</span></button>
+        <button class="top-chip" id="top-sync" title="${t("Sync now")}">${icon("lucide:refresh-cw", "s")}<span>${t("Sync")}</span></button>
+        <button class="top-chip ask-btn" id="top-ask" title="${t("Ask Gedik")} (${MOD}J)">${icon("lucide:sparkles", "s")}<span>${t("Ask")}</span></button>
       </div>
       <div id="view" class="view"></div>
     </div></main>
     <footer class="bar" id="bar">
-      <div class="now"><div class="art" id="b-art">${icon("lucide:database")}</div><div style="min-width:0"><b id="b-t">Gedik</b><span id="b-s">Local library</span></div></div>
+      <div class="now"><div class="art" id="b-art">${icon("lucide:database")}</div><div style="min-width:0"><b id="b-t">Gedik</b><span id="b-s">${t("Local library")}</span></div></div>
       <div class="mid">
-        <div class="ctrl"><button class="sm" id="b-full" title="Full rebuild">${icon("lucide:database-zap")}</button>
-          <button class="main-b" id="b-go" title="Sync now">${icon("lucide:refresh-cw")}</button>
-          <button class="sm" id="b-stop" title="Cancel sync">${icon("lucide:square")}</button></div>
+        <div class="ctrl"><button class="sm" id="b-full" title="${t("Full rebuild")}">${icon("lucide:database-zap")}</button>
+          <button class="main-b" id="b-go" title="${t("Sync now")}">${icon("lucide:refresh-cw")}</button>
+          <button class="sm" id="b-stop" title="${t("Cancel sync")}">${icon("lucide:square")}</button></div>
         <div class="prog"><span id="b-l"></span><div class="tr" id="b-tr"><i style="width:0%"></i></div><span id="b-r"></span></div>
       </div>
       <div class="right" id="b-stats"></div>
@@ -99,7 +99,7 @@ async function renderLib() {
   if (libGroup === "saved") {
     const lib = await invoke("library");
     el.innerHTML = lib.saved.length ? lib.saved.map((c) => String(html`<div class="lib-item" data-id="${c.id}"><div class="thumb">${cover(c)}</div><div class="t"><b>${c.title}</b><span class="mono">${c.id}</span></div></div>`)).join("")
-      : String(html`<div class="faint" style="padding:12px;font-size:13px">Saved vulnerabilities appear here.</div>`);
+      : String(html`<div class="faint" style="padding:12px;font-size:13px">${t("Saved vulnerabilities appear here.")}</div>`);
     return;
   }
   let cats = libGroup === "pinned" ? PINNED.map((s) => store.catMap.get(s)).filter(Boolean) : store.cats.filter((c) => c.group === libGroup).sort((a, b) => b.count - a.count);
@@ -110,7 +110,7 @@ async function renderLib() {
   const cur = parseHash().path;
   el.innerHTML = cats.map((k) => String(html`<div class="lib-item ${cur === "/c/" + k.slug ? "on" : ""}" data-cat="${k.slug}">
     <div class="thumb" style="background:${gradient(k.hue)};display:grid;place-items:center;color:#fff">${icon(k.icon)}</div>
-    <div class="t"><b>${k.name}</b><span>${fmtNum(k.count)} vulnerabilities${k.kev ? ` · ${fmtNum(k.kev)} exploited` : ""}</span></div></div>`)).join("");
+    <div class="t"><b>${k.name}</b><span>${t("{n} vulnerabilities", { n: fmtNum(k.count) })}${k.kev ? " · " + t("{n} exploited", { n: fmtNum(k.kev) }) : ""}</span></div></div>`)).join("");
 }
 
 // ---------------------------------------------------------------- sync bar
@@ -120,12 +120,12 @@ async function refreshStats() {
   if (!lastStats) return;
   store.stats = lastStats;
   $("#b-stats").innerHTML = String(html`
-    <div class="stat"><b>${fmtCompact(lastStats.total)}</b><span>vulns</span></div>
-    <div class="stat"><b style="color:var(--red)">${fmtCompact(lastStats.kev)}</b><span>exploited</span></div>
-    <div class="stat"><b>${fmtCompact(lastStats.with_exploit)}</b><span>w/ exploit</span></div>`);
+    <div class="stat"><b>${fmtCompact(lastStats.total)}</b><span>${t("vulns")}</span></div>
+    <div class="stat"><b style="color:var(--red)">${fmtCompact(lastStats.kev)}</b><span>${t("exploited")}</span></div>
+    <div class="stat"><b>${fmtCompact(lastStats.with_exploit)}</b><span>${t("w/ exploit")}</span></div>`);
   if (!syncRunning) {
-    $("#b-t").textContent = lastStats.total ? "Library up to date" : "Library empty";
-    $("#b-s").textContent = lastStats.last_sync ? `Last sync ${ago(lastStats.last_sync)} · newest ${lastStats.newest?.slice(0, 10) || "—"}` : "Run the first sync to build your library";
+    $("#b-t").textContent = lastStats.total ? t("Library up to date") : t("Library empty");
+    $("#b-s").textContent = lastStats.last_sync ? t("Last sync {ago} · newest {date}", { ago: ago(lastStats.last_sync), date: lastStats.newest?.slice(0, 10) || "—" }) : t("Run the first sync to build your library");
   }
 }
 let syncRunning = false;
@@ -137,7 +137,7 @@ function onSync(s) {
   art.innerHTML = String(icon(s.running ? "lucide:loader-circle" : s.errors?.length ? "lucide:triangle-alert" : "lucide:database"));
   const tr = $("#b-tr");
   if (s.running) {
-    $("#b-t").textContent = `Syncing · ${s.stage}`;
+    $("#b-t").textContent = `${t("Syncing")} · ${s.stage}`;
     $("#b-s").textContent = s.detail || "…";
     $("#b-l").textContent = `${s.step}/${s.steps}`;
     $("#b-r").textContent = s.frac >= 0 ? Math.round(s.frac * 100) + "%" : "";
@@ -149,23 +149,26 @@ function onSync(s) {
     $("#b-l").textContent = "";
     $("#b-r").textContent = "";
     if (s.finished) {
-      $("#b-t").textContent = s.errors?.length ? "Sync finished with warnings" : "Sync complete";
+      $("#b-t").textContent = s.errors?.length ? t("Sync finished with warnings") : t("Sync complete");
       $("#b-s").textContent = s.errors?.length ? s.errors.join(" · ") : (s.log || []).slice(-1)[0] || "";
       $("#b-s").title = [...(s.log || []), ...(s.errors || [])].join("\n");
     }
   }
   $("#b-go").disabled = s.running;
-  $("#top-sync").innerHTML = String(s.running ? html`<span class="loader" style="width:13px;height:13px"></span><span>${s.stage}</span>` : html`${icon("lucide:refresh-cw", "s")}<span>Sync</span>`);
+  $("#top-sync").innerHTML = String(s.running ? html`<span class="loader" style="width:13px;height:13px"></span><span>${s.stage}</span>` : html`${icon("lucide:refresh-cw", "s")}<span>${t("Sync")}</span>`);
 }
 
 // ---------------------------------------------------------------- boot
 async function boot() {
   await loadSprite();
+  store.settings = await invoke("get_settings").catch(() => null);
+  await initI18n(store.settings?.ui_lang);
+  // Background AI write-ups run without the UI: tell the backend what "same as the system" means here.
+  invoke("set_setting", { key: "ui_lang_resolved", value: lang() }).catch(() => {});
   await applyTheme();
   setInterval(applyTheme, 4000);
   shell();
   await loadCategories().catch(() => {});
-  store.settings = await invoke("get_settings").catch(() => null);
   $("#n-cats").textContent = store.cats.length || "";
 
   route(/^\/home$/, home);
@@ -241,7 +244,7 @@ async function boot() {
   // sync
   $("#b-go").onclick = () => invoke("sync_start", { full: false });
   $("#top-sync").onclick = () => invoke("sync_start", { full: false });
-  $("#b-full").onclick = () => confirm("Re-download everything (full NVD history and all sources)? This takes a while.") && invoke("sync_start", { full: true });
+  $("#b-full").onclick = () => confirm(t("Re-download everything (full NVD history and all sources)? This takes a while.")) && invoke("sync_start", { full: true });
   $("#b-stop").onclick = () => invoke("sync_cancel");
   await listen("sync", (e) => onSync(e.payload));
   await listen("sync-done", async () => {

@@ -205,6 +205,7 @@ pub fn run(
 /// fresh KEV additions, then new CVEs with a public exploit / high EPSS.
 fn ai_digest(ctx: &Ctx) -> Result<usize> {
     let (provider, key, model) = crate::ai::settings(ctx.conn);
+    let lang = crate::ai::answer_lang(ctx.conn);
     if key.is_empty() || db::get_setting(ctx.conn, "ai_auto") == "0" {
         return Ok(0);
     }
@@ -227,7 +228,7 @@ fn ai_digest(ctx: &Ctx) -> Result<usize> {
         }
         ctx.report("AI write-ups", &format!("{id} ({}/{})", i + 1, ids.len()), i as f64 / ids.len().max(1) as f64);
         let Some(context) = crate::ai::context(ctx.conn, id) else { continue };
-        match ctx.rt.block_on(crate::ai::explain(&provider, &key, &model, &context, "")) {
+        match ctx.rt.block_on(crate::ai::explain(&provider, &key, &model, &context, "", &lang)) {
             Ok(text) => {
                 db::enrich_put(ctx.conn, id, "ai", &serde_json::json!({ "text": text, "model": model, "provider": provider, "at": db::now(), "auto": true }))?;
                 n += 1;

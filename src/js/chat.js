@@ -1,6 +1,6 @@
 // "Ask Gedik": Claude-powered assistant that answers from the local library.
 
-import { html, icon, invoke, listen, $, $$, go, openUrl, parseHash, MOD, md } from "./core.js";
+import { html, icon, invoke, listen, $, $$, go, openUrl, parseHash, MOD, md, t } from "./core.js";
 
 const KEY = "gedik-chat";
 let msgs = JSON.parse(sessionStorage.getItem(KEY) || "[]");
@@ -8,20 +8,20 @@ let busy = false;
 
 const save = () => sessionStorage.setItem(KEY, JSON.stringify(msgs.slice(-40)));
 const STEP = {
-  search_vulnerabilities: (i) => `Searching the library${i.query ? ` for “${i.query}”` : ""}`,
-  get_vulnerability: (i) => `Reading ${i.id}`,
-  product_versions: (i) => `Checking ${i.product}${i.version ? " " + i.version : ""} versions`,
-  find_product: (i) => `Looking up product “${i.name}”`,
-  library_stats: () => "Reading library statistics",
+  search_vulnerabilities: (i) => (i.query ? t("Searching the library for “{q}”", { q: i.query }) : t("Searching the library")),
+  get_vulnerability: (i) => t("Reading {id}", { id: i.id }),
+  product_versions: (i) => t("Checking {product} versions", { product: i.product + (i.version ? " " + i.version : "") }),
+  find_product: (i) => t("Looking up product “{name}”", { name: i.name }),
+  library_stats: () => t("Reading library statistics"),
 };
 
 function suggestions() {
   const p = parseHash().path;
   const id = p.startsWith("/v/") ? decodeURIComponent(p.slice(3)) : null;
-  if (id) return [`Explain ${id} like a CTF write-up`, `How do I exploit ${id} in a lab, step by step?`, `How do I detect and patch ${id}?`];
-  if (p.startsWith("/p/")) { const [, , v, pr] = p.split("/"); return [`Which ${decodeURIComponent(pr)} versions are safest right now?`, `What are the most dangerous ${decodeURIComponent(pr)} bugs with public exploits?`]; }
-  if (p.startsWith("/c/")) { const s = p.slice(3); return [`What are the must-know ${s} vulnerabilities for CTFs?`, `Give me a learning path for ${s}`]; }
-  return ["Which PHP 8.1 versions are vulnerable to RCE?", "Latest actively exploited RCEs with a Metasploit module", "What should I learn first for pwn CTFs?", "Vulnerabilities in PostgreSQL 13 with public exploits"];
+  if (id) return [t("Explain {id} like a CTF write-up", { id }), t("How do I exploit {id} in a lab, step by step?", { id }), t("How do I detect and patch {id}?", { id })];
+  if (p.startsWith("/p/")) { const [, , v, pr] = p.split("/"); const name = decodeURIComponent(pr); return [t("Which {name} versions are safest right now?", { name }), t("What are the most dangerous {name} bugs with public exploits?", { name })]; }
+  if (p.startsWith("/c/")) { const s = p.slice(3); return [t("What are the must-know {name} vulnerabilities for CTFs?", { name: s }), t("Give me a learning path for {name}", { name: s })]; }
+  return [t("Which PHP 8.1 versions are vulnerable to RCE?"), t("Latest actively exploited RCEs with a Metasploit module"), t("What should I learn first for pwn CTFs?"), t("Vulnerabilities in PostgreSQL 13 with public exploits")];
 }
 
 function linkify(root) {
@@ -41,15 +41,15 @@ function render() {
   if (!msgs.length) {
     box.innerHTML = String(html`<div class="ask-empty">
       <div class="ask-logo">${icon("lucide:sparkles", "l")}</div>
-      <b>Ask anything about vulnerabilities</b>
-      <p>Answers come from your local library — NVD, KEV, exploits, ATT&CK, labs — looked up live by Claude.</p>
+      <b>${t("Ask anything about vulnerabilities")}</b>
+      <p>${t("Answers come from your local library — NVD, KEV, exploits, ATT&CK, labs — looked up live by Claude.")}</p>
       <div class="ask-sugg">${suggestions().map((s) => html`<button data-s="${s}">${s}</button>`)}</div></div>`);
     return;
   }
   box.innerHTML = String(html`${msgs.map((m, i) => m.role === "user"
     ? html`<div class="ask-u">${m.content}</div>`
     : html`<div class="ask-a ${m.error ? "err" : ""}"><div class="md" data-i="${i}"></div></div>`)}
-    ${busy ? html`<div class="ask-a"><div class="ask-steps" id="ask-steps"><span class="loader" style="width:14px;height:14px"></span><span>Thinking…</span></div></div>` : ""}`);
+    ${busy ? html`<div class="ask-a"><div class="ask-steps" id="ask-steps"><span class="loader" style="width:14px;height:14px"></span><span>${t("Thinking…")}</span></div></div>` : ""}`);
   for (const el of $$(".ask-a .md", box)) {
     const m = msgs[+el.dataset.i];
     el.innerHTML = md(m.content || "");
@@ -84,12 +84,12 @@ export function initAsk() {
   const panel = document.createElement("aside");
   panel.className = "ask";
   panel.innerHTML = String(html`
-    <div class="ask-h">${icon("lucide:sparkles")}<b>Ask Gedik</b><span class="faint">Claude</span><span class="grow"></span>
-      <button class="ibtn" id="ask-new" title="New conversation">${icon("lucide:square-pen")}</button>
-      <button class="ibtn" id="ask-x" title="Close (${MOD}J)">${icon("lucide:x")}</button></div>
+    <div class="ask-h">${icon("lucide:sparkles")}<b>${t("Ask Gedik")}</b><span class="faint">Claude</span><span class="grow"></span>
+      <button class="ibtn" id="ask-new" title="${t("New conversation")}">${icon("lucide:square-pen")}</button>
+      <button class="ibtn" id="ask-x" title="${t("Close")} (${MOD}J)">${icon("lucide:x")}</button></div>
     <div class="ask-log" id="ask-log"></div>
-    <form class="ask-f" id="ask-f"><textarea id="ask-in" rows="1" placeholder="Ask about a CVE, a product version, an exploit…"></textarea>
-      <button class="play sm" title="Send (Enter)">${icon("lucide:arrow-up")}</button></form>`);
+    <form class="ask-f" id="ask-f"><textarea id="ask-in" rows="1" placeholder="${t("Ask about a CVE, a product version, an exploit…")}"></textarea>
+      <button class="play sm" title="${t("Send")} (Enter)">${icon("lucide:arrow-up")}</button></form>`);
   $(".app").appendChild(panel);
   const input = $("#ask-in");
   $("#ask-f").onsubmit = (e) => { e.preventDefault(); const t = input.value; input.value = ""; input.style.height = ""; send(t); };

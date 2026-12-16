@@ -150,13 +150,13 @@ fn run_tool(conn: &Connection, name: &str, input: &Value) -> Result<Value> {
 
 /// Run one assistant turn. `history` is [{role, content: string}, ...] ending with the user message.
 pub async fn turn(db: &Mutex<Connection>, history: Vec<Value>, step: impl Fn(&str, &Value)) -> Result<String> {
-    let (key, model) = {
+    let (key, model, system) = {
         let conn = db.lock().map_err(|_| anyhow!("database busy"))?;
         let (provider, key, model) = ai::settings(&conn);
         if provider != "anthropic" || key.is_empty() {
             return Err(anyhow!("The assistant uses Claude: choose Anthropic and paste an API key in Settings → AI."));
         }
-        (key, model)
+        (key, model, format!("{SYSTEM}{}", ai::language_rule(&ai::answer_lang(&conn))))
     };
     let tools = tools();
     let mut messages: Vec<Value> = history
@@ -168,7 +168,7 @@ pub async fn turn(db: &Mutex<Connection>, history: Vec<Value>, step: impl Fn(&st
         return Err(anyhow!("empty question"));
     }
     for _ in 0..10 {
-        let resp = ai::anthropic_call(&key, &model, SYSTEM, &messages, &tools).await?;
+        let resp = ai::anthropic_call(&key, &model, &system, &messages, &tools).await?;
         let content = resp["content"].clone();
         // Append the full content (thinking + tool_use blocks) unchanged.
         messages.push(json!({ "role": "assistant", "content": content }));
