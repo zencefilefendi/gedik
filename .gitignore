@@ -24,3 +24,4 @@ dist/
 HANDOFF.md
 DEVELOPER.md
 src-tauri/gen/schemas/
+gedik.rb.preview
