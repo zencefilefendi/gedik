@@ -73,8 +73,8 @@ records where it is going and why, phase by phase. Every phase ships only when
   `NO_COLOR`), documented exit codes (4 = unknown id). The old `--sync`,
   `--reindex` and `--versions` flags still work; unknown first words (such
   as the flags macOS passes to apps) start the GUI.
-- Open: nickname search (log4shell, heartbleed, eternalblue) since NVD
-  descriptions do not use those names.
+- Nickname search (log4shell, heartbleed, eternalblue, regreSSHion… 29 names)
+  in the app and the CLI: NVD descriptions do not use those names.
 
 ## Phase 6: release
 

@@ -658,11 +658,65 @@ pub fn list_where(conn: &Connection, f: &Filters, extra: &str, offset: i64, limi
 }
 
 /// Full-text search. Accepts CVE ids, products, bug classes, free text.
+/// Names the security world uses for famous vulnerabilities; NVD's own
+/// descriptions rarely contain them. Keys are lower case without spaces,
+/// hyphens or dots.
+const NICKNAMES: &[(&str, &[&str])] = &[
+    ("log4shell", &["CVE-2021-44228", "CVE-2021-45046"]),
+    ("heartbleed", &["CVE-2014-0160"]),
+    ("shellshock", &["CVE-2014-6271", "CVE-2014-7169"]),
+    ("eternalblue", &["CVE-2017-0144"]),
+    ("bluekeep", &["CVE-2019-0708"]),
+    ("spring4shell", &["CVE-2022-22965"]),
+    ("text4shell", &["CVE-2022-42889"]),
+    ("proxylogon", &["CVE-2021-26855"]),
+    ("proxyshell", &["CVE-2021-34473", "CVE-2021-34523", "CVE-2021-31207"]),
+    ("printnightmare", &["CVE-2021-34527"]),
+    ("zerologon", &["CVE-2020-1472"]),
+    ("dirtycow", &["CVE-2016-5195"]),
+    ("dirtypipe", &["CVE-2022-0847"]),
+    ("pwnkit", &["CVE-2021-4034"]),
+    ("smbghost", &["CVE-2020-0796"]),
+    ("follina", &["CVE-2022-30190"]),
+    ("poodle", &["CVE-2014-3566"]),
+    ("ghost", &["CVE-2015-0235"]),
+    ("meltdown", &["CVE-2017-5754"]),
+    ("spectre", &["CVE-2017-5753", "CVE-2017-5715"]),
+    ("baronsamedit", &["CVE-2021-3156"]),
+    ("regresshion", &["CVE-2024-6387"]),
+    ("citrixbleed", &["CVE-2023-4966"]),
+    ("looneytunables", &["CVE-2023-4911"]),
+    ("xzbackdoor", &["CVE-2024-3094"]),
+    ("drupalgeddon2", &["CVE-2018-7600"]),
+    ("sambacry", &["CVE-2017-7494"]),
+    ("imagetragick", &["CVE-2016-3714"]),
+    ("stagefright", &["CVE-2015-1538"]),
+];
+
+fn nickname_ids(q: &str) -> &'static [&'static str] {
+    let key: String = q.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase();
+    NICKNAMES.iter().find(|(k, _)| *k == key).map(|(_, ids)| *ids).unwrap_or(&[])
+}
+
 pub fn search(conn: &Connection, q: &str, f: &Filters, limit: i64) -> Result<Vec<Card>> {
     let q = q.trim();
     if q.is_empty() {
         return Ok(vec![]);
     }
+    // A famous nickname (log4shell, heartbleed…): its vulnerabilities first.
+    let nick = nickname_ids(q);
+    if !nick.is_empty() {
+        let mut out: Vec<Card> = nick.iter().filter_map(|id| cards(conn, "WHERE v.id = ?1", &[id]).ok()?.into_iter().next()).collect();
+        let seen: std::collections::HashSet<String> = out.iter().map(|c| c.id.clone()).collect();
+        let rest = search_text(conn, q, f, limit)?;
+        out.extend(rest.into_iter().filter(|c| !seen.contains(&c.id)));
+        out.truncate(limit.max(1) as usize);
+        return Ok(out);
+    }
+    search_text(conn, q, f, limit)
+}
+
+fn search_text(conn: &Connection, q: &str, f: &Filters, limit: i64) -> Result<Vec<Card>> {
     // Exact id first (CVE-2021-44228, GHSA-xxxx...).
     let up = q.to_uppercase();
     if up.starts_with("CVE-") || up.starts_with("GHSA-") || (up.contains('-') && up.len() > 8) {
@@ -1123,4 +1177,21 @@ pub fn attack_for(conn: &Connection, id: &str, cwes: &[String]) -> Result<Vec<Va
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod search_tests {
+    #[test]
+    fn nicknames_ignore_case_spaces_and_hyphens() {
+        assert_eq!(super::nickname_ids("Log4Shell"), ["CVE-2021-44228", "CVE-2021-45046"]);
+        assert_eq!(super::nickname_ids("Dirty Pipe"), ["CVE-2022-0847"]);
+        assert_eq!(super::nickname_ids("dirty-cow"), ["CVE-2016-5195"]);
+        assert_eq!(super::nickname_ids("XZ backdoor"), ["CVE-2024-3094"]);
+        assert!(super::nickname_ids("log4j").is_empty());
+        let mut keys: Vec<_> = super::NICKNAMES.iter().map(|(k, _)| *k).collect();
+        keys.sort();
+        keys.dedup();
+        assert_eq!(keys.len(), super::NICKNAMES.len());
+        assert!(super::NICKNAMES.iter().all(|(k, ids)| k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()) && ids.iter().all(|i| i.starts_with("CVE-"))));
+    }
 }
