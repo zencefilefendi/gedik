@@ -39,12 +39,14 @@ records where it is going and why, phase by phase. Every phase ships only when
 - Still English: category descriptions and bug-class primers (taxonomy,
   playbook), the Learn guides (`learn.json`), and backend error messages.
 
-## Phase 3: macOS at home
+## Phase 3: macOS at home (mostly done)
 
-- Theme follows the system (light and dark) on macOS and Windows; the Linux
-  `~/.config/themes/current.json` bridge stays.
-- Native menu bar (⌘, settings, ⌘F search, ⌘[ / ⌘] back and forward).
-- Homebrew cask in `zencefilefendi/homebrew-tap`.
+- ✅ Light theme; Same as the system / Dark / Light in Settings, following
+  macOS appearance changes live; the native title bar follows the choice.
+- ✅ Native menu bar in the UI language: About, Settings ⌘, , Sync ⌘R, Edit
+  (with Find ⌘F), Go (⌘1–5, Back ⌘[, Forward ⌘], Ask ⌘J), Window.
+- Homebrew cask in `zencefilefendi/homebrew-tap`: waits for the first signed
+  release (phase 6), since a cask points at a published `.dmg`.
 
 ## Phase 4: from library to watchtower
 

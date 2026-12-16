@@ -232,6 +232,18 @@ async function boot() {
   initAsk();
   $("#top-ask").onclick = () => toggleAsk();
 
+  // macOS menu bar (src-tauri/src/menu.rs) sends the id of the chosen item.
+  const MENU_ROUTES = { home: "/home", browse: "/browse", products: "/products", learn: "/learn", library: "/library", settings: "/settings" };
+  await listen("menu", (e) => {
+    const id = e.payload;
+    if (MENU_ROUTES[id]) return go(MENU_ROUTES[id]);
+    if (id === "search") { input.focus(); input.select(); }
+    else if (id === "back") history.back();
+    else if (id === "forward") history.forward();
+    else if (id === "ask") toggleAsk();
+    else if (id === "sync") invoke("sync_start", { full: false });
+  });
+
   // sidebar
   $("#lib-tabs").onclick = (e) => {
     const b = e.target.closest("[data-g]");

@@ -14,9 +14,12 @@ for f in src/data/*.json src-tauri/tauri.conf.json src-tauri/capabilities/*.json
 done
 
 step "frontend: no leftover upstream branding"
-if grep -rIn -i 'cvedeck\|hacker2025998' --exclude-dir=vendor --exclude-dir=gen --exclude-dir=target \
+# Attribution lines ("based on CVEDeck") are required by the MIT licence.
+leftover="$(grep -rIn -i 'cvedeck\|hacker2025998' --exclude-dir=vendor --exclude-dir=gen --exclude-dir=target \
      --exclude-dir=.git --exclude=LICENSE --exclude=README.md --exclude=ROADMAP.md --exclude=Cargo.lock --exclude=check.sh \
-     --exclude=tauri.conf.json .; then
+     --exclude=tauri.conf.json . | grep -vi 'based on cvedeck' || true)"
+if [ -n "$leftover" ]; then
+  echo "$leftover"
   echo "upstream name found outside the attribution files" >&2; exit 1
 fi
 

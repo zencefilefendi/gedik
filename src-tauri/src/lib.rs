@@ -5,6 +5,8 @@ mod db;
 mod enrich;
 mod feeds;
 mod playbook;
+#[cfg(target_os = "macos")]
+mod menu;
 mod secrets;
 mod sync;
 mod taxonomy;
@@ -825,6 +827,8 @@ pub fn run() {
             let db_path = dir.join("gedik.db");
             let conn = db::open(&db_path)?;
             secrets::migrate(&conn);
+            #[cfg(target_os = "macos")]
+            menu::install(app, &ai::answer_lang(&conn))?;
             let last_sync = db::get_setting(&conn, "last_sync");
             let hours: i64 = db::get_setting(&conn, "auto_sync_hours").parse().unwrap_or(12);
             app.manage(AppState {
