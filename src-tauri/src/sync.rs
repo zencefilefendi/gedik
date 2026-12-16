@@ -106,6 +106,7 @@ pub fn run(
         force: opts.force,
         progress: &progress,
         cancel,
+        fixtures: None,
     };
     let log = |line: String| {
         let snap = {

@@ -13,14 +13,17 @@ records where it is going and why, phase by phase. Every phase ships only when
   markdown from models is rendered without images or media, so a prompt-injected
   advisory cannot exfiltrate the conversation through an image URL.
 
-## Phase 1: secrets and trust
+## Phase 1: secrets and trust ✅
 
-- API keys (Anthropic/OpenAI/Gemini, GitHub, VirusTotal, CVE Details) move out of
-  the plaintext SQLite settings table into the OS keychain (macOS Keychain,
-  Windows Credential Manager, Secret Service on Linux), with a one-time migration.
-- `source_code` fetch: refuse cross-host redirects.
-- Test fixtures for every feed parser (NVD, OSV, KEV, EPSS, Exploit-DB,
-  Metasploit, nuclei, MITRE), so feed format changes fail in CI, not at users.
+- API keys and tokens live in the OS credential store (macOS Keychain, Windows
+  Credential Manager, Secret Service), migrated once from the settings table;
+  the table stays the fallback where no store is reachable.
+- `source_code` fetch follows redirects only over https to the same host.
+- End-to-end feed test: every parser runs on trimmed real feed files
+  (`tools/make-fixtures.py`), then the indexer, and cross-links are checked.
+- KEV import fails loudly when CISA changes the format instead of reporting
+  success with nothing marked exploited.
+- Still open: the same "recognised nothing" guard for the other feeds.
 
 ## Phase 2: Turkish and English
 

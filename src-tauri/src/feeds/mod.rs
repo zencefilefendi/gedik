@@ -44,6 +44,10 @@ pub struct Ctx<'a> {
     pub force: bool,
     pub progress: Progress<'a>,
     pub cancel: &'a std::sync::atomic::AtomicBool,
+    /// Tests only: serve files from this directory instead of the network. A
+    /// fixture has the cache's file name for its URL; a missing one reads as
+    /// "unchanged", so a test can feed just the feeds it cares about.
+    pub fixtures: Option<PathBuf>,
 }
 
 impl<'a> Ctx<'a> {
@@ -64,6 +68,10 @@ impl<'a> Ctx<'a> {
             .chars()
             .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' })
             .collect();
+        if let Some(dir) = &self.fixtures {
+            let p = dir.join(&name);
+            return Ok(p.exists().then_some(p));
+        }
         let path = self.cache.join(name);
         let (etag, lm) = crate::db::feed_meta(self.conn, url);
         let have = path.exists();
@@ -299,5 +307,77 @@ mod tests {
         assert_eq!(pretty("exchange_server"), "Exchange Server");
         assert_eq!(pretty("ios"), "IOS");
         assert_eq!(pretty("node.js"), "Node.js");
+    }
+}
+
+/// End-to-end: every feed parser runs on real (trimmed) feed files, then the
+/// indexer, and the cross-links between sources are checked. Fixtures are cut
+/// from a real sync by tools/make-fixtures.py.
+#[cfg(test)]
+mod pipeline_tests {
+    use super::*;
+    use rusqlite::params;
+
+    fn q(c: &Connection, sql: &str, id: &str) -> i64 {
+        c.query_row(sql, params![id], |r| r.get(0)).unwrap()
+    }
+
+    #[test]
+    fn feeds_import_and_cross_link() {
+        let dir = std::env::temp_dir().join(format!("gedik-pipeline-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let conn = crate::db::open(&dir.join("t.db")).unwrap();
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let progress = |_: &str, _: &str, _: f64| {};
+        let ctx = Ctx {
+            rt: &rt,
+            http: http_client().unwrap(),
+            conn: &conn,
+            cache: dir.join("cache"),
+            force: false,
+            progress: &progress,
+            cancel: &cancel,
+            fixtures: Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/feeds")),
+        };
+
+        let (cwe, capec) = mitre::sync(&ctx).unwrap();
+        assert!(cwe >= 1 && capec >= 1, "cwe {cwe} capec {capec}");
+        assert_eq!(nvd::sync(&ctx, false).unwrap(), 3);
+        assert_eq!(kev::sync(&ctx).unwrap(), 3);
+        assert_eq!(epss::sync(&ctx).unwrap(), 3);
+        assert!(exploitdb::sync(&ctx).unwrap() >= 2);
+        assert!(metasploit::sync(&ctx).unwrap() >= 2);
+        assert!(nuclei::sync(&ctx).unwrap() >= 1);
+        assert!(pocgithub::sync(&ctx).unwrap() >= 3);
+        assert!(vulhub::sync(&ctx).unwrap() >= 1);
+        assert!(attack::sync(&ctx).unwrap() >= 1);
+        assert!(osv::sync(&ctx, &["Maven".to_string()]).unwrap() >= 1);
+        crate::sync::finalize(&conn, &progress).unwrap();
+
+        let log4shell = "CVE-2021-44228";
+        // NVD core fields
+        assert_eq!(q(&conn, "SELECT count(*) FROM vulns WHERE id = ?1 AND severity = 'CRITICAL' AND title != ''", log4shell), 1);
+        assert!(q(&conn, "SELECT count(*) FROM cpe_match WHERE vuln_id = ?1", log4shell) > 0);
+        // exploitation intelligence lands on the same row
+        assert_eq!(q(&conn, "SELECT kev FROM vulns WHERE id = ?1", log4shell), 1);
+        assert_eq!(q(&conn, "SELECT count(*) FROM vulns WHERE id = ?1 AND epss > 0.5", log4shell), 1);
+        for src in ["metasploit", "nuclei", "github", "vulhub"] {
+            let n: i64 = conn
+                .query_row("SELECT count(*) FROM exploits WHERE vuln_id = ?1 AND source = ?2", params![log4shell, src], |r| r.get(0))
+                .unwrap();
+            assert!(n > 0, "no {src} exploit for {log4shell}");
+        }
+        assert!(q(&conn, "SELECT count(*) FROM exploits WHERE source = 'exploitdb' AND vuln_id = ?1", "CVE-2014-0160") > 0);
+        // packages with a fixed version (OSV / GitHub advisory)
+        assert!(q(&conn, "SELECT count(*) FROM packages WHERE vuln_id = ?1 AND ecosystem = 'Maven' AND fixed != ''", log4shell) > 0);
+        // catalogs it points to
+        assert!(q(&conn, "SELECT count(*) FROM cwe, vulns v WHERE v.id = ?1 AND instr(' ' || v.cwes || ' ', ' CWE-' || cwe.id || ' ') > 0", log4shell) > 0);
+        assert!(q(&conn, "SELECT count(*) FROM vuln_attack WHERE vuln_id = ?1", log4shell) > 0);
+        // the indexer put it somewhere in the taxonomy
+        assert!(q(&conn, "SELECT count(*) FROM vuln_cats WHERE vuln_id = ?1", log4shell) > 0);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

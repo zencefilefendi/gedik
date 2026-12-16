@@ -1,0 +1,199 @@
+{
+ "metadata": {
+  "mapping_version": "",
+  "technology_domain": "enterprise",
+  "attack_version": "16.1",
+  "mapping_framework": "kev",
+  "mapping_framework_version": "07/28/2025",
+  "author": null,
+  "contact": null,
+  "organization": null,
+  "creation_date": "07/28/2025",
+  "last_update": "08/28/2025",
+  "mapping_types": {
+   "primary_impact": {
+    "name": "primary_impact",
+    "description": ""
+   },
+   "secondary_impact": {
+    "name": "secondary_impact",
+    "description": ""
+   },
+   "exploitation_technique": {
+    "name": "exploitation_technique",
+    "description": ""
+   },
+   "uncategorized": {
+    "name": "uncategorized",
+    "description": ""
+   }
+  },
+  "capability_groups": {
+   "access_ctrl": "Improper Access Control",
+   "auth_bypass": "Authentication Bypass",
+   "auth_missing": "Missing Authentication",
+   "buffer_overflow": "Buffer Overflow",
+   "code_execution": "Code Execution",
+   "code_injection": "Code Injection",
+   "command_execution": "Command Execution",
+   "command_injection": "Command Injection",
+   "default_cfg": "Default Configuration",
+   "dir_traversal": "Directory Traversal (Relative and Absolute)",
+   "dos": "Denial of Service",
+   "feature_bypass": "Security Feature Bypass",
+   "hardcoded_creds": "Hard-coded Credentials",
+   "inject": "Other Injection",
+   "input_validation": "Input Validation",
+   "int_overflow": "Integer Overflow",
+   "memory_corruption": "Memory Corruption",
+   "memory_mgmt": "Memory Management",
+   "oob": "Out-of-Bounds (Read and Write)",
+   "other": "Other",
+   "pointer_deref": "Pointer Dereference",
+   "pointer_vuln": "Other Pointer Vulnerability",
+   "priv_escalation": "Privilege Escalation",
+   "priv_mgmt": "Improper Privilege Management",
+   "race_condition": "Race Condition",
+   "resource_mgmt": "Resource Management",
+   "sandbox_bypass": "Sandbox Bypass or Escape",
+   "spoofing_vuln": "Spoofing Vulnerability",
+   "sql_injection": "SQL Injection",
+   "ssrf": "Server-Side Request Forgery (SSRF)",
+   "type_confusion": "Type Confusion",
+   "unrestricted_upload": "Unrestricted File Upload",
+   "untrusted_data": "Deserialization of Untrusted Data",
+   "use_after_free": "Use After Free",
+   "xss": "Cross-site Scripting (XSS)",
+   "xxe": "XML External Entity (XXE)"
+  }
+ },
+ "mapping_objects": [
+  {
+   "capability_id": "CVE-2021-44228",
+   "capability_description": "Apache Log4j2 Remote Code Execution Vulnerability",
+   "mapping_type": "exploitation_technique",
+   "attack_object_id": "T1190",
+   "attack_object_name": "Exploit Public-Facing Application",
+   "capability_group": "code_execution",
+   "comments": "This remote code execution vulnerability is exploited through maliciously-crafted requests to a web application. ",
+   "references": [
+    "https://unit42.paloaltonetworks.com/apache-log4j-vulnerability-cve-2021-44228/"
+   ],
+   "status": "complete",
+   "mapping_framework_version": "7/28/2025"
+  },
+  {
+   "capability_id": "CVE-2021-44228",
+   "capability_description": "Apache Log4j2 Remote Code Execution Vulnerability",
+   "mapping_type": "secondary_impact",
+   "attack_object_id": "T1496",
+   "attack_object_name": "Resource Hijacking",
+   "capability_group": "code_execution",
+   "comments": "CVE-2021-44228, known as Log4Shell, affects Apache\u2019s Log4j library, an open-source logging framework. An actor can exploit this vulnerability by submitting a specially crafted request to a vulnerable system that causes that system to execute arbitrary code. The request allows a cyber actor to take full control over the system. The actor can then steal information, launch ransomware, or conduct other malicious activity.",
+   "references": [
+    "https://www.microsoft.com/en-us/security/blog/2021/12/11/guidance-for-preventing-detecting-and-hunting-for-cve-2021-44228-log4j-2-exploitation/#attacks",
+    "https://www.cisa.gov/sites/default/files/publications/CSRB-Report-on-Log4-July-11-2022_508.pdf",
+    "https://www.zdnet.com/article/log4j-flaw-attackers-are-making-thousands-of-attempts-to-exploit-this-severe-vulnerability/",
+    "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-117a"
+   ],
+   "status": "complete",
+   "mapping_framework_version": "7/28/2025"
+  },
+  {
+   "capability_id": "CVE-2021-44228",
+   "capability_description": "Apache Log4j2 Remote Code Execution Vulnerability",
+   "mapping_type": "secondary_impact",
+   "attack_object_id": "T1486",
+   "attack_object_name": "Data Encrypted for Impact",
+   "capability_group": "code_execution",
+   "comments": "CVE-2021-44228, known as Log4Shell, affects Apache\u2019s Log4j library, an open-source logging framework. An actor can exploit this vulnerability by submitting a specially crafted request to a vulnerable system that causes that system to execute arbitrary code. The request allows a cyber actor to take full control over the system. The actor can then steal information, launch ransomware, or conduct other malicious activity.",
+   "references": [
+    "https://www.microsoft.com/en-us/security/blog/2021/12/11/guidance-for-preventing-detecting-and-hunting-for-cve-2021-44228-log4j-2-exploitation/#attacks",
+    "https://www.cisa.gov/sites/default/files/publications/CSRB-Report-on-Log4-July-11-2022_508.pdf",
+    "https://www.zdnet.com/article/log4j-flaw-attackers-are-making-thousands-of-attempts-to-exploit-this-severe-vulnerability/",
+    "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-117a"
+   ],
+   "status": "complete",
+   "mapping_framework_version": "7/28/2025"
+  },
+  {
+   "capability_id": "CVE-2021-44228",
+   "capability_description": "Apache Log4j2 Remote Code Execution Vulnerability",
+   "mapping_type": "secondary_impact",
+   "attack_object_id": "T1608.001",
+   "attack_object_name": "Upload Malware",
+   "capability_group": "code_execution",
+   "comments": "CVE-2021-44228, known as Log4Shell, affects Apache\u2019s Log4j library, an open-source logging framework. An actor can exploit this vulnerability by submitting a specially crafted request to a vulnerable system that causes that system to execute arbitrary code. The request allows a cyber actor to take full control over the system. The actor can then steal information, launch ransomware, or conduct other malicious activity.",
+   "references": [
+    "https://www.microsoft.com/en-us/security/blog/2021/12/11/guidance-for-preventing-detecting-and-hunting-for-cve-2021-44228-log4j-2-exploitation/#attacks",
+    "https://www.cisa.gov/sites/default/files/publications/CSRB-Report-on-Log4-July-11-2022_508.pdf",
+    "https://www.zdnet.com/article/log4j-flaw-attackers-are-making-thousands-of-attempts-to-exploit-this-severe-vulnerability/",
+    "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-117a"
+   ],
+   "status": "complete",
+   "mapping_framework_version": "7/28/2025"
+  },
+  {
+   "capability_id": "CVE-2021-44228",
+   "capability_description": "Apache Log4j2 Remote Code Execution Vulnerability",
+   "mapping_type": "secondary_impact",
+   "attack_object_id": "T1505.003",
+   "attack_object_name": "Web Shell",
+   "capability_group": "code_execution",
+   "comments": "CVE-2021-44228, known as Log4Shell, affects Apache\u2019s Log4j library, an open-source logging framework. An actor can exploit this vulnerability by submitting a specially crafted request to a vulnerable system that causes that system to execute arbitrary code. The request allows a cyber actor to take full control over the system. The actor can then steal information, launch ransomware, or conduct other malicious activity.",
+   "references": [
+    "https://www.microsoft.com/en-us/security/blog/2021/12/11/guidance-for-preventing-detecting-and-hunting-for-cve-2021-44228-log4j-2-exploitation/#attacks",
+    "https://www.cisa.gov/sites/default/files/publications/CSRB-Report-on-Log4-July-11-2022_508.pdf",
+    "https://www.zdnet.com/article/log4j-flaw-attackers-are-making-thousands-of-attempts-to-exploit-this-severe-vulnerability/",
+    "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-117a"
+   ],
+   "status": "complete",
+   "mapping_framework_version": "7/28/2025"
+  },
+  {
+   "capability_id": "CVE-2017-5638",
+   "capability_description": "Apache Struts Remote Code Execution Vulnerability",
+   "mapping_type": "exploitation_technique",
+   "attack_object_id": "T1190",
+   "attack_object_name": "Exploit Public-Facing Application",
+   "capability_group": "code_execution",
+   "comments": "CVE-2017-5638  is a remote code execution vulnerability in Apache Struts Jakarta Multipart versions that allows for malicious file upload using Content-Type, Content-Disposition, or Content-Length HTTP headers during file-upload attempts leading to an attacker to execute arbitrary commands. This CVE was known to be exploited during the Equifax breach. ",
+   "references": [
+    "https://securityaffairs.com/63043/hacking/equifax-data-breach.html",
+    "https://www.synopsys.com/blogs/software-security/equifax-apache-struts-vulnerability-cve-2017-5638.html"
+   ],
+   "status": "complete",
+   "mapping_framework_version": "7/28/2025"
+  },
+  {
+   "capability_id": "CVE-2017-5638",
+   "capability_description": "Apache Struts Remote Code Execution Vulnerability",
+   "mapping_type": "primary_impact",
+   "attack_object_id": "T1059",
+   "attack_object_name": "Command and Scripting Interpreter",
+   "capability_group": "code_execution",
+   "comments": "CVE-2017-5638  is a remote code execution vulnerability in Apache Struts Jakarta Multipart versions that allows for malicious file upload using Content-Type, Content-Disposition, or Content-Length HTTP headers during file-upload attempts leading to an attacker to execute arbitrary commands. This CVE was known to be exploited during the Equifax breach. ",
+   "references": [
+    "https://securityaffairs.com/63043/hacking/equifax-data-breach.html",
+    "https://www.synopsys.com/blogs/software-security/equifax-apache-struts-vulnerability-cve-2017-5638.html"
+   ],
+   "status": "complete",
+   "mapping_framework_version": "7/28/2025"
+  },
+  {
+   "capability_id": "CVE-2017-5638",
+   "capability_description": "Apache Struts Remote Code Execution Vulnerability",
+   "mapping_type": "secondary_impact",
+   "attack_object_id": "T1005",
+   "attack_object_name": "Data from Local System",
+   "capability_group": "code_execution",
+   "comments": "CVE-2017-5638  is a remote code execution vulnerability in Apache Struts Jakarta Multipart versions that allows for malicious file upload using Content-Type, Content-Disposition, or Content-Length HTTP headers during file-upload attempts leading to an attacker to execute arbitrary commands. This CVE was known to be exploited during the Equifax breach. ",
+   "references": [
+    "https://securityaffairs.com/63043/hacking/equifax-data-breach.html",
+    "https://www.synopsys.com/blogs/software-security/equifax-apache-struts-vulnerability-cve-2017-5638.html"
+   ],
+   "status": "complete",
+   "mapping_framework_version": "7/28/2025"
+  }
+ ]
+}

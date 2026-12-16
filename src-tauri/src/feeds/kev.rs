@@ -25,8 +25,17 @@ pub fn sync(ctx: &Ctx) -> Result<usize> {
         return Ok(0);
     };
     let v: Value = serde_json::from_reader(std::io::BufReader::new(std::fs::File::open(&path)?))?;
-    let items = v["vulnerabilities"].as_array().cloned().unwrap_or_default();
+    let Some(items) = v["vulnerabilities"].as_array().cloned() else {
+        anyhow::bail!("KEV catalog format changed: no \"vulnerabilities\" list");
+    };
     let s = |x: &Value, k: &str| x[k].as_str().unwrap_or("").trim().to_string();
+    // A catalog full of entries none of which we recognise means CISA changed
+    // the format: fail loudly (and keep the ETag unrecorded) instead of
+    // reporting success with nothing marked as exploited.
+    let known = items.iter().filter(|x| !s(x, "cveID").is_empty()).count();
+    if known == 0 && !items.is_empty() {
+        anyhow::bail!("KEV catalog format changed: {} entries, none with a cveID", items.len());
+    }
     let mut b = Batch::begin(ctx.conn, 1000)?;
     for x in &items {
         let id = s(x, "cveID");
@@ -69,6 +78,6 @@ pub fn sync(ctx: &Ctx) -> Result<usize> {
     }
     b.commit()?;
     ctx.commit_meta();
-    ctx.report("CISA KEV", &format!("{} actively exploited vulnerabilities", items.len()), 1.0);
-    Ok(items.len())
+    ctx.report("CISA KEV", &format!("{known} actively exploited vulnerabilities"), 1.0);
+    Ok(known)
 }
