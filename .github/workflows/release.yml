@@ -1,7 +1,8 @@
 name: release
 
-# Push a tag like v0.2.0 to build Windows (.msi, setup .exe) and Linux
-# (.deb, .rpm, .AppImage) installers and attach them to a GitHub release.
+# Push a tag like v0.3.0 to build macOS (universal .dmg), Windows (.msi, setup
+# .exe) and Linux (.deb, .rpm, .AppImage) installers and attach them to a
+# GitHub release. Tests run first; nothing is published if they fail.
 on:
   push:
     tags: ["v*"]
@@ -12,10 +13,17 @@ permissions:
 
 jobs:
   build:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
-        platform: [ubuntu-22.04, windows-latest]
+        include:
+          - platform: ubuntu-22.04
+            args: ""
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +35,8 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -39,10 +49,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tauriScript: cargo tauri
+          args: ${{ matrix.args }}
           tagName: ${{ github.ref_name }}
-          releaseName: CVEDeck ${{ github.ref_name }}
+          releaseName: Gedik ${{ github.ref_name }}
           releaseBody: |
             Download the installer for your system below.
+            - macOS (Apple Silicon + Intel): `*_universal.dmg`. The app is not notarized yet; on first launch right-click → Open, or run `xattr -dr com.apple.quarantine /Applications/Gedik.app`.
             - Windows: `*_x64-setup.exe` or `*.msi`
             - Debian / Ubuntu: `*.deb` — Fedora: `*.rpm` — any distro: `*.AppImage`
             - Arch: build with `./install.sh`

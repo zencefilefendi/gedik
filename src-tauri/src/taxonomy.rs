@@ -1,4 +1,4 @@
-//! CVEDeck vulnerability taxonomy.
+//! Gedik vulnerability taxonomy.
 //!
 //! Provides a curated catalogue of CTF / pentest categories (domains, bug
 //! classes and languages) plus a signal-driven `classify` function that maps a
@@ -588,7 +588,7 @@ impl Scorer {
         let mut v: Vec<(&'static str, i32)> =
             self.items.iter().copied().filter(|it| it.1 >= 2).collect();
         // Stable sort by score descending; ties keep first-seen (priority) order.
-        v.sort_by(|a, b| b.1.cmp(&a.1));
+        v.sort_by_key(|it| std::cmp::Reverse(it.1));
         v.into_iter().map(|it| it.0).collect()
     }
 }
@@ -736,7 +736,7 @@ fn cwe_signals(n: u32) -> Sig {
         624 => &[("code-injection", 2)],
         // --- Path traversal / inclusion
         22 | 23 => &[("path-traversal", 3), ("web", 1)],
-        24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 => {
+        24..=40 => {
             &[("path-traversal", 2)]
         }
         73 => &[("path-traversal", 2)],
@@ -749,7 +749,7 @@ fn cwe_signals(n: u32) -> Sig {
         290 => &[("auth-bypass", 3)],
         291 => &[("auth-bypass", 2)],
         294 => &[("auth-bypass", 2)],
-        303 | 304 | 305 => &[("auth-bypass", 2)],
+        303..=305 => &[("auth-bypass", 2)],
         306 => &[("auth-bypass", 3)],
         307 => &[("auth-bypass", 1)],
         384 => &[("auth-bypass", 2)],
@@ -801,7 +801,7 @@ fn cwe_signals(n: u32) -> Sig {
         476 => &[("null-deref", 3), ("dos", 1)],
         // --- Race conditions
         362 => &[("race-condition", 3)],
-        363 | 364 | 365 | 366 => &[("race-condition", 2)],
+        363..=366 => &[("race-condition", 2)],
         367 => &[("race-condition", 3), ("symlink", 2)],
         // --- DoS / resource
         400 => &[("dos", 3)],
@@ -827,7 +827,7 @@ fn cwe_signals(n: u32) -> Sig {
         212 | 213 => &[("info-disclosure", 2)],
         312 => &[("info-disclosure", 2), ("forensics", 2)],
         313 => &[("info-disclosure", 2), ("forensics", 2)],
-        314 | 315 | 316 | 317 | 318 => &[("info-disclosure", 1), ("forensics", 1)],
+        314..=318 => &[("info-disclosure", 1), ("forensics", 1)],
         522 => &[("info-disclosure", 2), ("hardcoded-creds", 1)],
         526 => &[("info-disclosure", 1)],
         598 => &[("info-disclosure", 2), ("web", 1)],
@@ -846,20 +846,20 @@ fn cwe_signals(n: u32) -> Sig {
         759 | 760 => &[("weak-crypto", 2), ("crypto", 1)],
         330 => &[("insecure-randomness", 3), ("weak-crypto", 2), ("crypto", 1)],
         331 => &[("insecure-randomness", 3), ("weak-crypto", 2), ("crypto", 1)],
-        335 | 336 | 337 | 338 | 339 | 340 => &[("insecure-randomness", 3), ("weak-crypto", 1), ("crypto", 1)],
+        335..=340 => &[("insecure-randomness", 3), ("weak-crypto", 1), ("crypto", 1)],
         323 => &[("weak-crypto", 2), ("crypto", 1)],
         347 => &[("weak-crypto", 3), ("crypto", 2), ("cert-validation", 1)],
         1240 => &[("weak-crypto", 2), ("crypto", 1)],
         780 => &[("weak-crypto", 1), ("crypto", 1)],
         // --- Certificate validation
         295 => &[("cert-validation", 3), ("crypto", 2)],
-        296 | 297 | 298 => &[("cert-validation", 2), ("crypto", 1)],
+        296..=298 => &[("cert-validation", 2), ("crypto", 1)],
         299 => &[("cert-validation", 2), ("crypto", 1)],
         599 => &[("cert-validation", 3), ("crypto", 2)],
         // --- Privilege escalation
-        266 | 267 | 268 | 269 => &[("privesc", 3)],
+        266..=269 => &[("privesc", 3)],
         250 => &[("privesc", 3)],
-        271 | 272 | 273 | 274 => &[("privesc", 2)],
+        271..=274 => &[("privesc", 2)],
         276 => &[("privesc", 2)],
         732 => &[("privesc", 2), ("info-disclosure", 1)],
         427 => &[("dll-hijacking", 3), ("privesc", 2), ("windows-privesc", 1)],
@@ -894,7 +894,7 @@ fn cwe_signals(n: u32) -> Sig {
 // Keywords -> signals
 // --------------------------------------------------------------------------
 
-static KEYWORDS: &[(&str, &'static str, i32)] = &[
+static KEYWORDS: &[(&str, &str, i32)] = &[
     // --- languages with few ecosystem signals
     ("typescript", "lang-typescript", 3), (".ts file", "lang-typescript", 2), ("deno", "lang-typescript", 2), ("angular", "lang-typescript", 2), ("nestjs", "lang-typescript", 3),
     ("kotlin", "lang-kotlin", 3), ("ktor", "lang-kotlin", 3), ("jetbrains", "lang-kotlin", 1),

@@ -1,5 +1,5 @@
 <#
-  CVEDeck installer for Windows 10 / 11.
+  Gedik installer for Windows 10 / 11.
 
     powershell -ExecutionPolicy Bypass -File install.ps1              # build from source and install
     powershell -ExecutionPolicy Bypass -File install.ps1 -Release     # install the latest prebuilt release instead
@@ -7,32 +7,32 @@
 
   From source it needs Rust (MSVC toolchain) and the Visual Studio C++ Build Tools;
   both are installed with winget when missing. WebView2 ships with Windows 10/11.
-  Installs to %LOCALAPPDATA%\Programs\CVEDeck with a Start menu shortcut (no admin rights needed).
+  Installs to %LOCALAPPDATA%\Programs\Gedik with a Start menu shortcut (no admin rights needed).
 #>
 param(
     [switch]$Release,
     [switch]$Uninstall
 )
 $ErrorActionPreference = "Stop"
-$Repo     = "HACKER2025998/cvedeck"
-$AppDir   = Join-Path $env:LOCALAPPDATA "Programs\CVEDeck"
-$Shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "CVEDeck.lnk"
+$Repo     = "zencefilefendi/gedik"
+$AppDir   = Join-Path $env:LOCALAPPDATA "Programs\Gedik"
+$Shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "Gedik.lnk"
 $Root     = $PSScriptRoot
 
 function Info($m) { Write-Host "==> $m" -ForegroundColor Green }
 function Warn($m) { Write-Host "warn: $m" -ForegroundColor Yellow }
 
 if ($Uninstall) {
-    Info "Removing CVEDeck"
+    Info "Removing Gedik"
     Remove-Item -Recurse -Force $AppDir -ErrorAction SilentlyContinue
     Remove-Item -Force $Shortcut -ErrorAction SilentlyContinue
-    Info "Done. Your database in $env:APPDATA\io.github.hacker2025998.cvedeck was left untouched."
+    Info "Done. Your database in $env:APPDATA\io.github.zencefilefendi.gedik was left untouched."
     exit 0
 }
 
 if ($Release) {
     Info "Downloading the latest release from github.com/$Repo"
-    $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "cvedeck-installer" }
+    $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "gedik-installer" }
     $asset = $rel.assets | Where-Object { $_.name -like "*x64-setup.exe" } | Select-Object -First 1
     if (-not $asset) { $asset = $rel.assets | Where-Object { $_.name -like "*.msi" } | Select-Object -First 1 }
     if (-not $asset) { throw "No Windows installer in the latest release. Run this script without -Release to build from source." }
@@ -69,23 +69,23 @@ if (-not (Have cargo)) {
 if (-not (Have cargo)) { throw "cargo not found after installing Rust. Open a new terminal and run this script again." }
 
 # --- build -----------------------------------------------------------------
-Info "Building CVEDeck (release). The first build takes a few minutes."
+Info "Building Gedik (release). The first build takes a few minutes."
 Push-Location (Join-Path $Root "src-tauri")
 try { cargo build --release } finally { Pop-Location }
-$exe = Join-Path $Root "src-tauri\target\release\cvedeck.exe"
+$exe = Join-Path $Root "src-tauri\target\release\gedik.exe"
 if (-not (Test-Path $exe)) { throw "Build failed: $exe not found" }
 
 # --- install ---------------------------------------------------------------
 Info "Installing to $AppDir"
 New-Item -ItemType Directory -Force $AppDir | Out-Null
-Copy-Item $exe (Join-Path $AppDir "CVEDeck.exe") -Force
-Copy-Item (Join-Path $Root "src-tauri\icons\icon.ico") (Join-Path $AppDir "cvedeck.ico") -Force
+Copy-Item $exe (Join-Path $AppDir "Gedik.exe") -Force
+Copy-Item (Join-Path $Root "src-tauri\icons\icon.ico") (Join-Path $AppDir "gedik.ico") -Force
 
 $ws = New-Object -ComObject WScript.Shell
 $lnk = $ws.CreateShortcut($Shortcut)
-$lnk.TargetPath = Join-Path $AppDir "CVEDeck.exe"
-$lnk.IconLocation = Join-Path $AppDir "cvedeck.ico"
-$lnk.Description = "CVEDeck - vulnerability library"
+$lnk.TargetPath = Join-Path $AppDir "Gedik.exe"
+$lnk.IconLocation = Join-Path $AppDir "gedik.ico"
+$lnk.Description = "Gedik - vulnerability library"
 $lnk.Save()
 
-Info "CVEDeck installed. Open it from the Start menu (search 'CVEDeck')."
+Info "Gedik installed. Open it from the Start menu (search 'Gedik')."

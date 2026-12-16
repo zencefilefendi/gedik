@@ -712,7 +712,7 @@
       "tips": [
         "These containers are deliberately vulnerable - run them on an isolated host, never on a public interface.",
         "Mapped ports differ per environment; read the compose file to confirm the port before scanning.",
-        "Pair Vulhub with CVEDeck entries: reproduce the CVE here to verify your understanding of the advisory."
+        "Pair Vulhub with Gedik entries: reproduce the CVE here to verify your understanding of the advisory."
       ],
       "paths": [
         {
@@ -1432,7 +1432,7 @@
         "Treat it as a corpus: pick a product/bug class and read its advisories to learn real exploitation patterns.",
         "Reproduce a chosen advisory in your own isolated lab (e.g. via Vulhub or a local install) rather than against live targets.",
         "For original research, follow the submission/coordination process and the bounty list for authorised scope.",
-        "Cross-reference advisories with CVE IDs to connect them to CVEDeck entries."
+        "Cross-reference advisories with CVE IDs to connect them to Gedik entries."
       ],
       "tips": [
         "This is a disclosure/advisory site, not a sandbox - never test techniques against third-party live systems listed here without authorisation.",

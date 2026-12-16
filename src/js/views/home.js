@@ -43,7 +43,7 @@ export async function home({ view, isCurrent }) {
 
   view.innerHTML = String(html`
     <div class="greet fade-in">
-      <div><div class="eyebrow">CVEDeck</div><h1 class="h-l">${greeting()}</h1></div>
+      <div><div class="eyebrow">Gedik</div><h1 class="h-l">${greeting()}</h1></div>
       <div class="meta">
         <div class="stat"><b>${fmtNum(st.total)}</b><span>vulnerabilities</span></div>
         <div class="stat"><b style="color:var(--red)">${fmtNum(st.kev)}</b><span>exploited in the wild</span></div>

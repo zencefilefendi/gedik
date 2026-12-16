@@ -1,5 +1,7 @@
 import { html, icon, invoke, $, $$, toast, fmtNum, fmtDate, ago, store, openUrl } from "../core.js";
 
+const T_version = () => window.__TAURI__.app.getVersion().catch(() => "");
+
 const PROVIDERS = [["anthropic", "Anthropic (Claude)"], ["openai", "OpenAI"], ["gemini", "Google Gemini"]];
 
 export async function settings({ view }) {
@@ -22,7 +24,7 @@ export async function settings({ view }) {
             <button class="btn" id="s-full" ${sync.running ? "disabled" : ""}>${icon("lucide:database")}Full rebuild</button>
           </div>
           <p class="faint" style="font-size:12px;margin-top:10px">A normal sync only downloads feeds that changed. A full rebuild re-downloads the complete NVD history and every source.
-            Headless: <span class="mono">cvedeck --sync</span> (add <span class="mono">--full</span> to rebuild).</p>
+            Headless: <span class="mono">gedik --sync</span> (add <span class="mono">--full</span> to rebuild).</p>
         </div>
         <div class="box"><h3>${icon("lucide:boxes")}Package ecosystems (OSV / GitHub Advisories)</h3>
           <p class="desc s">Affected packages and fixed versions are imported for these ecosystems. npm is large (≈220 MB, mostly malware reports that are skipped).</p>
@@ -53,7 +55,7 @@ export async function settings({ view }) {
           <div style="display:flex;gap:8px"><input class="input" id="s-cd" type="password" style="flex:1" placeholder="${s.cvedetails_key_set ? "a token is saved" : "CVE Details API token"}"><button class="btn" data-key="cvedetails_key" data-in="s-cd">Save</button></div>
         </div>
         <div class="box"><h3>${icon("lucide:info")}About</h3>
-          <dl class="kv"><dt>Version</dt><dd>CVEDeck 0.2</dd><dt>Library</dt><dd>${fmtNum(st.total)} vulnerabilities · ${fmtNum(st.cwe)} CWE · ${fmtNum(st.capec)} CAPEC</dd>
+          <dl class="kv"><dt>Version</dt><dd>Gedik <span id="s-ver"></span></dd><dt>Library</dt><dd>${fmtNum(st.total)} vulnerabilities · ${fmtNum(st.cwe)} CWE · ${fmtNum(st.capec)} CAPEC</dd>
           <dt>Exploits</dt><dd>${fmtNum(st.edb)} with Exploit-DB · ${fmtNum(st.msf)} Metasploit · ${fmtNum(st.nuclei)} nuclei · ${fmtNum(st.poc)} GitHub PoC</dd>
           <dt>Packages</dt><dd>${fmtNum(st.packages)} affected-package records</dd>
           <dt>Theme</dt><dd>Follows your desktop theme (~/.config/themes/current.json) live.</dd></dl>
@@ -61,6 +63,7 @@ export async function settings({ view }) {
         </div>
       </div>
     </div>`);
+  T_version().then((v) => { const el = $("#s-ver", view); if (el) el.textContent = v; });
   $("#s-auto", view).onchange = (e) => invoke("set_setting", { key: "auto_sync_hours", value: e.target.value }).then(() => toast("Saved"));
   $("#s-sync", view).onclick = () => { invoke("sync_start", { full: false }); toast("Sync started"); };
   $("#s-full", view).onclick = () => { invoke("sync_start", { full: true }); toast("Full rebuild started"); };

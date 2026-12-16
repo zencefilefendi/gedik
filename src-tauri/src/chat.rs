@@ -1,4 +1,4 @@
-//! "Ask CVEDeck": a chat assistant (Claude) that answers from the local
+//! "Ask Gedik": a chat assistant (Claude) that answers from the local
 //! library through tools, instead of from memory.
 //!
 //! The frontend sends the visible conversation (user/assistant text turns).
@@ -12,7 +12,7 @@ use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 use std::sync::Mutex;
 
-const SYSTEM: &str = "You are the assistant built into CVEDeck, an offline vulnerability library for CTF players and penetration testers. \
+const SYSTEM: &str = "You are the assistant built into Gedik, an offline vulnerability library for CTF players and penetration testers. \
 The library holds the full NVD history plus CISA KEV, EPSS, Exploit-DB, Metasploit, nuclei, GitHub PoCs, OSV advisories, \
 MITRE CWE/CAPEC/ATT&CK and Vulhub labs. Answer from that data: use the tools to look things up before answering \
 any question about specific vulnerabilities, products, versions, exploits or categories, and cite the CVE ids you used. \

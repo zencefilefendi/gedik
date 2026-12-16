@@ -19,7 +19,7 @@ REF = re.compile(r"\b(lucide|si):([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)")
 
 
 def fetch(url, dest):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "cvedeck-build"})) as r:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "gedik-build"})) as r:
         tarfile.open(fileobj=io.BytesIO(r.read()), mode="r:gz").extractall(dest, filter="data")
     return Path(dest) / "package" / "icons"
 

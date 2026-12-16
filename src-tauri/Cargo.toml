@@ -1,13 +1,13 @@
 [package]
-name = "cvedeck"
-version = "0.2.0"
-description = "A Spotify-style, AI-boosted, offline-first library of real security vulnerabilities for CTF players and junior pentesters."
-authors = ["HACKER2025998"]
+name = "gedik"
+version = "0.3.0"
+description = "Gedik: an offline-first desktop library of every public vulnerability, exploit and patch, for CTF players and pentesters."
+authors = ["zencefilefendi"]
 edition = "2021"
 rust-version = "1.77"
 
 [lib]
-name = "cvedeck_lib"
+name = "gedik_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

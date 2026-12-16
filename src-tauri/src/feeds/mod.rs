@@ -31,7 +31,7 @@ use rusqlite::Connection;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-pub const UA: &str = "CVEDeck/0.2 (open-source vulnerability library)";
+pub const UA: &str = concat!("Gedik/", env!("CARGO_PKG_VERSION"), " (open-source vulnerability library)");
 
 /// Progress sink: (stage, detail, fraction 0..1 or negative for indeterminate).
 pub type Progress<'a> = &'a (dyn Fn(&str, &str, f64) + Send + Sync);

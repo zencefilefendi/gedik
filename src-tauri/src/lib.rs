@@ -1,4 +1,4 @@
-//! CVEDeck — Tauri wiring: state, commands, background sync, theme bridge.
+//! Gedik — Tauri wiring: state, commands, background sync, theme bridge.
 
 mod ai;
 mod db;
@@ -88,6 +88,7 @@ struct Shelf {
     items: Vec<Card>,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn shelf(
     conn: &Connection,
     key: &str,
@@ -140,11 +141,10 @@ fn home(state: State<'_, AppState>) -> Res<Value> {
 }
 
 fn home_compute(conn: &Connection) -> anyhow::Result<Value> {
-    let conn = conn;
     let mut shelves: Vec<Shelf> = Vec::new();
     let lim = 24i64;
     let ticker = db::cards(
-        &conn,
+        conn,
         "WHERE v.description <> '' ORDER BY v.published DESC LIMIT 48",
         &[],
     )?;
@@ -153,29 +153,29 @@ fn home_compute(conn: &Connection) -> anyhow::Result<Value> {
             shelves.push(s)
         }
     };
-    push(shelf(&conn, "kev", "Exploited in the wild", "Latest additions to CISA's Known Exploited Vulnerabilities catalog", "cards",
+    push(shelf(conn, "kev", "Exploited in the wild", "Latest additions to CISA's Known Exploited Vulnerabilities catalog", "cards",
         json!({"kev": true, "sort": "kev"}), "WHERE v.kev = 1 ORDER BY v.kev_added DESC LIMIT ?1", &[&lim]));
-    push(shelf(&conn, "trending", "Trending now", "Highest exploitation probability (EPSS) among vulnerabilities published in the last 120 days", "cards",
+    push(shelf(conn, "trending", "Trending now", "Highest exploitation probability (EPSS) among vulnerabilities published in the last 120 days", "cards",
         json!({"sort": "epss", "min_epss": 0.01}),
         "WHERE v.published >= date('now','-120 day') AND v.epss IS NOT NULL ORDER BY v.epss DESC LIMIT ?1", &[&lim]));
-    push(shelf(&conn, "critical", "Critical this month", "CVSS 9.0+ published in the last 30 days, hottest first", "cards",
+    push(shelf(conn, "critical", "Critical this month", "CVSS 9.0+ published in the last 30 days, hottest first", "cards",
         json!({"severity": ["CRITICAL"], "sort": "heat"}),
         "WHERE v.severity = 'CRITICAL' AND v.published >= date('now','-30 day') ORDER BY v.heat DESC LIMIT ?1", &[&lim]));
-    push(shelf(&conn, "poc", "Fresh proof-of-concepts", "Recent vulnerabilities with public PoC code on GitHub", "cards",
+    push(shelf(conn, "poc", "Fresh proof-of-concepts", "Recent vulnerabilities with public PoC code on GitHub", "cards",
         json!({"poc": true, "sort": "new"}), "WHERE v.n_poc > 0 ORDER BY v.published DESC LIMIT ?1", &[&lim]));
-    push(shelf(&conn, "msf", "Metasploit-ready", "One `use` away — vulnerabilities with a Metasploit module", "cards",
+    push(shelf(conn, "msf", "Metasploit-ready", "One `use` away — vulnerabilities with a Metasploit module", "cards",
         json!({"msf": true, "sort": "new"}), "WHERE v.n_msf > 0 ORDER BY v.published DESC LIMIT ?1", &[&lim]));
-    push(shelf(&conn, "ransomware", "Ransomware favourites", "Known to be used in ransomware campaigns (CISA)", "cards",
+    push(shelf(conn, "ransomware", "Ransomware favourites", "Known to be used in ransomware campaigns (CISA)", "cards",
         json!({"kev": true, "sort": "kev"}), "WHERE v.kev_ransomware = 'Known' ORDER BY v.kev_added DESC LIMIT ?1", &[&lim]));
-    push(shelf(&conn, "nuclei", "Scan it with nuclei", "Vulnerabilities with a ProjectDiscovery detection template", "cards",
+    push(shelf(conn, "nuclei", "Scan it with nuclei", "Vulnerabilities with a ProjectDiscovery detection template", "cards",
         json!({"nuclei": true, "sort": "new"}), "WHERE v.n_nuclei > 0 ORDER BY v.published DESC LIMIT ?1", &[&lim]));
-    push(shelf(&conn, "classics", "Hall of fame", "The all-time heavy hitters every CTF player and pentester should know", "cards",
+    push(shelf(conn, "classics", "Hall of fame", "The all-time heavy hitters every CTF player and pentester should know", "cards",
         json!({"sort": "heat"}), "WHERE v.published < date('now','-2 year') ORDER BY v.heat DESC LIMIT ?1", &[&lim]));
     let cats = taxonomy::categories();
     for slug in HOME_CATEGORIES {
         let Some(c) = cats.iter().find(|c| c.slug == *slug) else { continue };
         push(shelf(
-            &conn,
+            conn,
             &format!("cat:{slug}"),
             c.name,
             c.tagline,
@@ -186,7 +186,7 @@ fn home_compute(conn: &Connection) -> anyhow::Result<Value> {
             &[slug, &lim],
         ));
     }
-    let stats = db::stats(&conn)?;
+    let stats = db::stats(conn)?;
     Ok(json!({ "ticker": ticker, "shelves": shelves, "stats": stats }))
 }
 
@@ -536,7 +536,7 @@ fn start_sync(app: &tauri::AppHandle, full: bool) -> Res<()> {
     let cancel = state.cancel.clone();
     let app2 = app.clone();
     std::thread::Builder::new()
-        .name("cvedeck-sync".into())
+        .name("gedik-sync".into())
         .spawn(move || {
             let last_emit = Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(1));
             let emit = |s: &sync::Status| {
@@ -651,7 +651,7 @@ async fn ai_explain(state: State<'_, AppState>, id: String, question: String) ->
     Ok(text)
 }
 
-/// "Ask CVEDeck" assistant: one turn, tool calls reported as "chat-step" events.
+/// "Ask Gedik" assistant: one turn, tool calls reported as "chat-step" events.
 #[tauri::command]
 async fn chat_turn(app: tauri::AppHandle, state: State<'_, AppState>, history: Vec<Value>) -> Res<String> {
     chat::turn(&state.db, history, |name, input| {
@@ -661,10 +661,10 @@ async fn chat_turn(app: tauri::AppHandle, state: State<'_, AppState>, history: V
     .map_err(err)
 }
 
-/// Optional start page (CVEDECK_ROUTE=/v/CVE-2021-44228), used for docs screenshots.
+/// Optional start page (GEDIK_ROUTE=/v/CVE-2021-44228), used for docs screenshots.
 #[tauri::command]
 fn startup_route() -> Option<String> {
-    std::env::var("CVEDECK_ROUTE").ok().filter(|r| r.starts_with('/'))
+    std::env::var("GEDIK_ROUTE").ok().filter(|r| r.starts_with('/'))
 }
 
 /// Cached AI write-up (auto-generated after syncs or on demand).
@@ -710,21 +710,21 @@ fn data_dir() -> PathBuf {
     directories::BaseDirs::new()
         .map(|b| b.data_dir().to_path_buf())
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("io.github.hacker2025998.cvedeck")
+        .join("io.github.zencefilefendi.gedik")
 }
 
-/// `cvedeck --sync [--full]`: headless sync with progress on stderr.
+/// `gedik --sync [--full]`: headless sync with progress on stderr.
 fn run_sync_cli(full: bool) -> i32 {
     let dir = data_dir();
     if let Err(e) = std::fs::create_dir_all(&dir) {
-        eprintln!("cvedeck: cannot create {}: {e}", dir.display());
+        eprintln!("gedik: cannot create {}: {e}", dir.display());
         return 1;
     }
-    let db_path = dir.join("cvedeck.db");
+    let db_path = dir.join("gedik.db");
     let opts = match db::open(&db_path) {
         Ok(c) => sync::options_from_settings(&c, full),
         Err(e) => {
-            eprintln!("cvedeck: cannot open database: {e}");
+            eprintln!("gedik: cannot open database: {e}");
             return 1;
         }
     };
@@ -740,7 +740,7 @@ fn run_sync_cli(full: bool) -> i32 {
         }
     };
     if let Err(e) = sync::run(&db_path, &dir.join("cache"), opts, &shared, &cancel, &emit) {
-        eprintln!("cvedeck: sync failed: {e}");
+        eprintln!("gedik: sync failed: {e}");
         return 1;
     }
     let s = shared.lock().unwrap();
@@ -753,7 +753,7 @@ fn run_sync_cli(full: bool) -> i32 {
     if let Ok(c) = db::open(&db_path) {
         if let Ok(st) = db::stats(&c) {
             println!(
-                "CVEDeck: {} vulnerabilities · {} actively exploited · {} with public exploits · {} Metasploit · {} nuclei · {} GitHub PoC",
+                "Gedik: {} vulnerabilities · {} actively exploited · {} with public exploits · {} Metasploit · {} nuclei · {} GitHub PoC",
                 st.total, st.kev, st.with_exploit, st.msf, st.nuclei, st.poc
             );
         }
@@ -768,8 +768,8 @@ pub fn run() {
         std::process::exit(run_sync_cli(args.iter().any(|a| a == "--full")));
     }
     if let Some(i) = args.iter().position(|a| a == "--versions") {
-        // cvedeck --versions <vendor> <product> [version]: print the version table
-        let c = db::open(&data_dir().join("cvedeck.db")).expect("open db");
+        // gedik --versions <vendor> <product> [version]: print the version table
+        let c = db::open(&data_dir().join("gedik.db")).expect("open db");
         let (v, p) = (args.get(i + 1).cloned().unwrap_or_default(), args.get(i + 2).cloned().unwrap_or_default());
         let t = std::time::Instant::now();
         let idx = versions::load(&c, &v, &p).expect("load");
@@ -785,7 +785,7 @@ pub fn run() {
         return;
     }
     if args.iter().any(|a| a == "--reindex") {
-        let c = db::open(&data_dir().join("cvedeck.db")).expect("open db");
+        let c = db::open(&data_dir().join("gedik.db")).expect("open db");
         let p = |s: &str, d: &str, f: f64| eprintln!("{s} {d} {:.0}%", f * 100.0);
         sync::finalize(&c, &p).expect("reindex");
         return;
@@ -795,7 +795,7 @@ pub fn run() {
         .setup(|app| {
             let dir = data_dir();
             std::fs::create_dir_all(&dir)?;
-            let db_path = dir.join("cvedeck.db");
+            let db_path = dir.join("gedik.db");
             let conn = db::open(&db_path)?;
             let last_sync = db::get_setting(&conn, "last_sync");
             let hours: i64 = db::get_setting(&conn, "auto_sync_hours").parse().unwrap_or(12);
@@ -826,5 +826,5 @@ pub fn run() {
             set_setting, ai_explain, ai_cached, chat_turn, startup_route, desktop_theme, open_url
         ])
         .run(tauri::generate_context!())
-        .expect("error while running CVEDeck");
+        .expect("error while running Gedik");
 }

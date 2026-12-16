@@ -3,6 +3,8 @@
 const T = window.__TAURI__;
 export const invoke = (cmd, args) => T.core.invoke(cmd, args);
 export const listen = (ev, cb) => T.event.listen(ev, cb);
+// Modifier key label for shortcut hints: Cmd on macOS, Ctrl elsewhere.
+export const MOD = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl+";
 
 // ---------------------------------------------------------------- templating
 // html`...${x}...` escapes every interpolation unless wrapped in raw().

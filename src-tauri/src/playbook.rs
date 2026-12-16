@@ -1,4 +1,4 @@
-//! CVEDeck playbook: tools, remediation steps and class primers per
+//! Gedik playbook: tools, remediation steps and class primers per
 //! vulnerability.
 //!
 //! Given the taxonomy slugs produced by `taxonomy::classify` (plus concrete
@@ -65,7 +65,7 @@ fn phase_rank(p: &str) -> u8 {
 /// deduplicated by tool name.
 pub fn tools_for(i: &PlaybookInput) -> Vec<ToolHint> {
     let mut out: Vec<ToolHint> = Vec::new();
-    let has = |s: &str| i.slugs.iter().any(|x| *x == s);
+    let has = |s: &str| i.slugs.contains(&s);
     let any = |xs: &[&str]| xs.iter().any(|s| has(s));
 
     // ---- context-driven tools (concrete exploit metadata) ----------------
@@ -422,7 +422,7 @@ pub fn tools_for(i: &PlaybookInput) -> Vec<ToolHint> {
     }
 
     // ---- order by phase, stable; cap at 12 -------------------------------
-    out.sort_by(|a, b| phase_rank(a.phase).cmp(&phase_rank(b.phase)));
+    out.sort_by_key(|a| phase_rank(a.phase));
     out.truncate(12);
     out
 }
@@ -450,7 +450,7 @@ fn step(title: &str, detail: &str, command: Option<String>) -> FixStep {
 /// class-specific hardening and a vendor-patch fallback.
 pub fn fix_steps(i: &PlaybookInput) -> Vec<FixStep> {
     let mut out: Vec<FixStep> = Vec::new();
-    let has = |s: &str| i.slugs.iter().any(|x| *x == s);
+    let has = |s: &str| i.slugs.contains(&s);
 
     // ---- dependency upgrades ---------------------------------------------
     for (eco, pkg, fixed) in i.packages {

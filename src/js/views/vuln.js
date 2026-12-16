@@ -618,7 +618,7 @@ const TABS = {
     const set = store.settings;
     return html`<div style="max-width:980px">
       <div class="box tint" style="--h:hsl(275 60% 50%)"><h3>${icon("lucide:sparkles")}AI deep dive</h3>
-        <p class="desc s">A full walk-through of this vulnerability — root cause, exploitation path, detection, patch and its CTF angle — written from everything CVEDeck knows about it.
+        <p class="desc s">A full walk-through of this vulnerability — root cause, exploitation path, detection, patch and its CTF angle — written from everything Gedik knows about it.
         Uses your own API key (${set?.ai_provider || "anthropic"}${set?.ai_model ? " · " + set.ai_model : ""}). AI output can be wrong; the sources in the other tabs are authoritative.</p>
         ${set?.ai_key_set ? "" : html`<p class="desc s" style="color:var(--yellow)">No API key configured yet — add one in Settings.</p>`}
         <div style="display:flex;gap:8px;margin-top:10px"><input class="input" id="v-q" placeholder="Optional: ask something specific (e.g. how would I exploit this in a CTF?)" style="flex:1">

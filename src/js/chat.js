@@ -1,8 +1,8 @@
-// "Ask CVEDeck": Claude-powered assistant that answers from the local library.
+// "Ask Gedik": Claude-powered assistant that answers from the local library.
 
-import { html, icon, invoke, listen, $, $$, go, openUrl, parseHash } from "./core.js";
+import { html, icon, invoke, listen, $, $$, go, openUrl, parseHash, MOD } from "./core.js";
 
-const KEY = "cvedeck-chat";
+const KEY = "gedik-chat";
 let msgs = JSON.parse(sessionStorage.getItem(KEY) || "[]");
 let busy = false;
 
@@ -84,9 +84,9 @@ export function initAsk() {
   const panel = document.createElement("aside");
   panel.className = "ask";
   panel.innerHTML = String(html`
-    <div class="ask-h">${icon("lucide:sparkles")}<b>Ask CVEDeck</b><span class="faint">Claude</span><span class="grow"></span>
+    <div class="ask-h">${icon("lucide:sparkles")}<b>Ask Gedik</b><span class="faint">Claude</span><span class="grow"></span>
       <button class="ibtn" id="ask-new" title="New conversation">${icon("lucide:square-pen")}</button>
-      <button class="ibtn" id="ask-x" title="Close (Ctrl+J)">${icon("lucide:x")}</button></div>
+      <button class="ibtn" id="ask-x" title="Close (${MOD}J)">${icon("lucide:x")}</button></div>
     <div class="ask-log" id="ask-log"></div>
     <form class="ask-f" id="ask-f"><textarea id="ask-in" rows="1" placeholder="Ask about a CVE, a product version, an exploit…"></textarea>
       <button class="play sm" title="Send (Enter)">${icon("lucide:arrow-up")}</button></form>`);
@@ -109,7 +109,7 @@ export function initAsk() {
     el.appendChild(line);
   });
   window.addEventListener("hashchange", () => { if (!msgs.length) render(); });
-  document.addEventListener("keydown", (e) => { if (e.ctrlKey && e.key.toLowerCase() === "j") { e.preventDefault(); toggleAsk(); } });
+  document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") { e.preventDefault(); toggleAsk(); } });
 }
 
 /** Open the panel and ask a question right away. */

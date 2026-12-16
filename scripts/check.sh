@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Gedik's gate: run before every commit and in CI. Exits non-zero on any failure.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+step() { printf '\n\033[1;34m== %s\033[0m\n' "$*"; }
+
+step "frontend: JavaScript syntax"
+find src/js -name '*.js' -print0 | xargs -0 -n1 node --check
+
+step "frontend: JSON data"
+for f in src/data/*.json src-tauri/tauri.conf.json src-tauri/capabilities/*.json; do
+  node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f"
+done
+
+step "frontend: no leftover upstream branding"
+if grep -rIn -i 'cvedeck\|hacker2025998' --exclude-dir=vendor --exclude-dir=gen --exclude-dir=target \
+     --exclude-dir=.git --exclude=LICENSE --exclude=README.md --exclude=Cargo.lock --exclude=check.sh \
+     --exclude=tauri.conf.json .; then
+  echo "upstream name found outside the attribution files" >&2; exit 1
+fi
+
+step "rust: clippy (warnings are errors)"
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+step "rust: tests (debug)"
+cargo test --manifest-path src-tauri/Cargo.toml
+
+printf '\n\033[1;32mall checks passed\033[0m\n'

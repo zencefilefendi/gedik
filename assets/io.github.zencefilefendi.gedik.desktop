@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=CVEDeck
+Name=Gedik
 GenericName=Vulnerability Library
-Comment=Spotify-style, offline-first library of security vulnerabilities for CTF & pentest learning
-Exec=cvedeck
-Icon=cvedeck
+Comment=Offline library of every public vulnerability, exploit and patch, for CTF and pentest learning
+Exec=gedik
+Icon=gedik
 Terminal=false
 Categories=Education;Security;Development;
 Keywords=CVE;security;vulnerability;CTF;pentest;KEV;exploit;hacking;
-StartupWMClass=cvedeck
+StartupWMClass=gedik
 StartupNotify=true

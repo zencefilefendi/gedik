@@ -1,33 +1,24 @@
 <div align="center">
 
-<img src="assets/icon-256.png" width="120" alt="CVEDeck" />
+<img src="assets/icon-256.png" width="120" alt="Gedik" />
 
-# CVEDeck
+# Gedik
 
 **Every public vulnerability, every exploit, every patch, in one offline desktop library built for CTF players and pentesters.**
 
-![platform](https://img.shields.io/badge/platform-Linux-0b0d10?style=flat-square)
-![tauri](https://img.shields.io/badge/built%20with-Tauri%202%20%2B%20Rust-1db954?style=flat-square)
-![license](https://img.shields.io/badge/license-MIT-1ed6c0?style=flat-square)
+![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-0b0d10?style=flat-square)
+![tauri](https://img.shields.io/badge/built%20with-Tauri%202%20%2B%20Rust-f2a477?style=flat-square)
+![license](https://img.shields.io/badge/license-MIT-e0606a?style=flat-square)
 
 </div>
 
 ---
 
-<p align="center"><img src="assets/screenshots/home.png" alt="CVEDeck home" width="100%"></p>
+*Gedik* is Turkish for a breach in a wall: the gap an attacker walks through.
 
-CVEDeck downloads the world's public vulnerability intelligence into a local SQLite database (~1.5 GB, 420 000+ vulnerabilities since 1999), cross-links it, and presents it like a music app. Shelves of new and trending bugs scroll on the home page. Each category has its own page. Each vulnerability has a full page covering what it is, how it is exploited, how it is patched, the tools to test it and a lab to practise on. A built-in Claude assistant answers questions by querying that library.
+Gedik downloads the world's public vulnerability intelligence into a local SQLite database (~1.5 GB, 420 000+ vulnerabilities since 1999), cross-links it, and lets you browse it like a music app. Shelves of new and trending bugs scroll on the home page. Each category has its own page. Each vulnerability has a full page covering what it is, how it is exploited, how it is patched, the tools to test it and a lab to practise on. A built-in Claude assistant answers questions by querying that library.
 
 > **For education, CTFs and authorized testing only.**
-
-<table>
-<tr><td><img src="assets/screenshots/vuln.png" alt="Vulnerability page"></td><td><img src="assets/screenshots/product.png" alt="Product versions"></td></tr>
-<tr><td align="center"><sub>Every vulnerability: exploits, patch, tools, ATT&CK, timeline</sub></td><td align="center"><sub>Pick a product and a version: everything that hits it</sub></td></tr>
-<tr><td><img src="assets/screenshots/browse.png" alt="Categories"></td><td><img src="assets/screenshots/ask.png" alt="Ask CVEDeck"></td></tr>
-<tr><td align="center"><sub>129 categories: CTF domains, bug classes, languages</sub></td><td align="center"><sub>Ask CVEDeck: Claude answers from your local library</sub></td></tr>
-<tr><td><img src="assets/screenshots/learn.png" alt="Learn"></td><td><img src="assets/screenshots/tool.png" alt="Tool guide"></td></tr>
-<tr><td align="center"><sub>Learn: 29 platforms, how to use them</sub></td><td align="center"><sub>58 tool guides: install, commands, automation</sub></td></tr>
-</table>
 
 ## What is inside
 
@@ -40,7 +31,7 @@ CVEDeck downloads the world's public vulnerability intelligence into a local SQL
 | **Explanation** | MITRE CWE (root cause, consequences, detection, mitigations, code examples), CAPEC attack patterns, MITRE ATT&CK techniques (Enterprise/Mobile/ICS, CTID KEV mappings, detection and mitigations), 50+ bug-class primers |
 | **Patch** | Fixed versions per package, vendor advisories and patch commits, CNA solutions and workarounds (cve.org), upgrade commands |
 | **Products & versions** | Pick a product (PHP, Python, MySQL, PostgreSQL, OpenSSL, Apache, nginx, Linux kernel, Windows…) and a version: every vulnerability affecting it, computed from NVD CPE ranges |
-| **AI write-ups** | Optional (Anthropic, OpenAI or Gemini key): a full write-up per vulnerability, generated automatically after each sync for new KEV and fresh critical/exploited CVEs. It only uses the data CVEDeck has collected and is labelled as AI-generated |
+| **AI write-ups** | Optional (Anthropic, OpenAI or Gemini key): a full write-up per vulnerability, generated automatically after each sync for new KEV and fresh critical/exploited CVEs. It only uses the data Gedik has collected and is labelled as AI-generated |
 | **Optional keys** | VirusTotal Intelligence (files tagged with a CVE), CVE Details API, GitHub token (higher live-search limits) |
 
 **129 categories.** They cover CTF domains (pwn, web, crypto, reverse, forensics, stego, OSINT, misc, blockchain, malware, firmware, hardware/IoT, radio/SDR, side channels, automotive, game hacking, space, mobile, telecom, cloud, containers, Active Directory, Linux/Windows/macOS privesc, ICS/SCADA, AI/ML, DevSecOps…). They also cover 45 bug classes (RCE, SQLi, NoSQLi, XSS, SSRF, SSTI, deserialization, JWT/OAuth, request smuggling, cache poisoning, UAF, type confusion, format string…) and 43 languages.
@@ -49,49 +40,56 @@ CVEDeck downloads the world's public vulnerability intelligence into a local SQL
 
 ## Install
 
-**Prebuilt installers** for each version (Windows `.exe`/`.msi`, Debian/Ubuntu/Kali `.deb`, Fedora `.rpm`, any distro `.AppImage`) are on the [Releases](https://github.com/HACKER2025998/cvedeck/releases) page.
+**Prebuilt installers** for each version (macOS universal `.dmg`, Windows `.exe`/`.msi`, Debian/Ubuntu/Kali `.deb`, Fedora `.rpm`, any distro `.AppImage`) are on the [Releases](https://github.com/zencefilefendi/gedik/releases) page. The macOS build is not notarized yet: on first launch right-click the app and choose **Open**.
 
 **From source**
 
 | System | Command |
 |---|---|
+| macOS 11+ (Apple Silicon or Intel) | `./install.sh` |
 | Arch, Manjaro, EndeavourOS | `./install.sh` |
 | Ubuntu, Debian, Kali, Mint, Pop!_OS | `./install.sh` |
 | Fedora | `./install.sh` |
 | Windows 10 / 11 | `powershell -ExecutionPolicy Bypass -File install.ps1` |
 
 ```bash
-git clone https://github.com/HACKER2025998/cvedeck && cd cvedeck
-./install.sh            # installs missing packages + Rust if needed, builds, adds the menu entry
+git clone https://github.com/zencefilefendi/gedik && cd gedik
+./install.sh            # installs missing packages + Rust if needed, builds, adds the app/menu entry
 ./install.sh --yes      # same, without questions
 ./install.sh --uninstall
 ```
 
+On macOS, `install.sh` needs the Xcode Command Line Tools. It installs Rust and the Tauri CLI if they are missing, builds `Gedik.app` into `~/Applications` (`/Applications` with `--system`) and links the `gedik` command into `~/.local/bin`.
+
 On Windows, `install.ps1` installs Rust and the Visual Studio C++ Build Tools with winget if they are missing. It then builds the app and adds a Start menu entry. Use `install.ps1 -Release` to install the latest prebuilt release instead.
 
-On first launch CVEDeck downloads everything: roughly 1 GB of feeds and 20–40 minutes, depending on your connection. Later syncs are incremental (HTTP caching, seconds to minutes) and run automatically every 12 hours by default.
+On first launch Gedik downloads everything: roughly 1 GB of feeds and 20–40 minutes, depending on your connection. Later syncs are incremental (HTTP caching, seconds to minutes) and run automatically every 12 hours by default.
 
 ```bash
-cvedeck --sync          # headless sync (cron/systemd friendly)
-cvedeck --sync --full   # re-import the full NVD history
-cvedeck --reindex       # rebuild categories, titles and search index
-cvedeck --versions php php 8.1.2   # vulnerabilities affecting one version, in the terminal
+gedik --sync          # headless sync (cron/systemd friendly)
+gedik --sync --full   # re-import the full NVD history
+gedik --reindex       # rebuild categories, titles and search index
+gedik --versions php php 8.1.2   # vulnerabilities affecting one version, in the terminal
 ```
 
-## Ask CVEDeck (Claude)
+## Ask Gedik (Claude)
 
-Press `Ctrl+J`, or click **Ask** / **Ask about it** on a vulnerability. Paste an Anthropic API key in Settings → AI (the default model is `claude-opus-5-5`). The assistant answers by searching the library and reading full entries and per-version product data. It cites the CVE ids it used, and those ids are clickable. With a key set, CVEDeck also writes a reference write-up automatically after each sync for new KEV entries and fresh critical or exploited CVEs.
+Press `⌘J` (`Ctrl+J` on Linux and Windows), or click **Ask** / **Ask about it** on a vulnerability. Paste an Anthropic API key in Settings → AI (the default model is `claude-opus-5-5`). The assistant answers by searching the library and reading full entries and per-version product data. It cites the CVE ids it used, and those ids are clickable. With a key set, Gedik also writes a reference write-up automatically after each sync for new KEV entries and fresh critical or exploited CVEs.
 
 ## Keyboard
 
-`/` or `Ctrl+K` search · `Ctrl+J` assistant · `Alt+←/→` back/forward · `Enter` on a CVE id opens it.
+`/` or `⌘K`/`Ctrl+K` search · `⌘J`/`Ctrl+J` assistant · `Alt+←/→` back/forward · `Enter` on a CVE id opens it.
 
 ## Privacy
 
-Everything is stored locally in `~/.local/share/io.github.hacker2025998.cvedeck/`. Only public feeds are downloaded. API keys stay in the local database and are sent only to their own service. The app follows the desktop theme in `~/.config/themes/current.json`.
+Everything is stored locally: `~/Library/Application Support/io.github.zencefilefendi.gedik/` on macOS, `~/.local/share/io.github.zencefilefendi.gedik/` on Linux, `%APPDATA%\\io.github.zencefilefendi.gedik\\` on Windows. Only public feeds are downloaded. API keys stay in the local database and are sent only to their own service. On Linux the app follows the desktop theme in `~/.config/themes/current.json`.
 
 ## Data sources and licences
 
 NIST NVD (public domain) · CISA KEV (public domain) · FIRST EPSS · Exploit-DB (GPLv2) · Rapid7 Metasploit (BSD) · ProjectDiscovery nuclei-templates (MIT) · nomi-sec PoC-in-GitHub · OSV.dev / GitHub Advisory Database (CC-BY 4.0) · MITRE CWE, CAPEC, ATT&CK (© MITRE, used under their terms of use) · CTID Mappings Explorer (Apache-2.0) · Vulhub (MIT) · cve.org CVE Services. Icons: Lucide (ISC), Simple Icons (CC0). Fonts: Inter, JetBrains Mono (OFL).
+
+## Credits
+
+Gedik started as a fork of [CVEDeck](https://github.com/HACKER2025998/cvedeck) by HACKER2025998, released under the MIT licence. The original copyright notice is kept in [LICENSE](LICENSE). Development: verify everything with `./scripts/check.sh` before committing.
 
 MIT licensed.

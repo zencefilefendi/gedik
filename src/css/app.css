@@ -1,4 +1,4 @@
-/* CVEDeck — interface
+/* Gedik — interface
    Colours are CSS variables. theme.js overwrites them at runtime from the
    desktop's ~/.config/themes/current.json, so the app follows the setup. */
 
@@ -131,11 +131,8 @@ input, textarea, select { font: inherit; color: inherit; }
   padding: 16px 18px 10px;
 }
 .brand .logo {
-  width: 34px; height: 34px; border-radius: 10px;
-  display: grid; place-items: center;
-  background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 85%, white), color-mix(in srgb, var(--accent) 45%, black));
-  color: var(--on-accent);
-  box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 1px 0 rgba(255,255,255,.35);
+  width: 34px; height: 34px; border-radius: 9px; flex: none;
+  box-shadow: 0 6px 20px -8px rgba(242, 164, 119, .55);
 }
 .brand b { font-size: 16px; font-weight: 750; letter-spacing: -0.02em; display: block; line-height: 1.1; }
 .brand small { font-size: 11px; color: var(--text-3); font-family: var(--mono); }

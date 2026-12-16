@@ -1,6 +1,6 @@
 // App shell: theme bridge, sidebar, top bar, sync "now playing" bar, routes, shortcuts.
 
-import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash } from "./core.js";
+import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash, MOD } from "./core.js";
 import { cover, gradient } from "./ui.js";
 import { home } from "./views/home.js";
 import { list, browse, category, search, library } from "./views/lists.js";
@@ -45,7 +45,7 @@ function shell() {
   <div class="app">
     <aside class="side">
       <div class="panel">
-        <div class="brand"><div class="logo">${icon("lucide:shield-half", "l")}</div><div><b>CVEDeck</b><small>vulnerability library</small></div></div>
+        <div class="brand"><img class="logo" src="img/logo.svg" alt=""><div><b>Gedik</b><small>vulnerability library</small></div></div>
         <nav class="nav" id="nav">
           <a href="#/home" data-r="/home">${icon("lucide:house")}<span>Home</span></a>
           <a href="#/search" data-r="/search">${icon("lucide:search")}<span>Search</span></a>
@@ -71,12 +71,12 @@ function shell() {
         <label class="search-box">${icon("lucide:search")}<input id="search" placeholder="CVE id, product, vendor, bug class, language…" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
         <span class="grow"></span>
         <button class="top-chip" id="top-sync" title="Sync now">${icon("lucide:refresh-cw", "s")}<span>Sync</span></button>
-        <button class="top-chip ask-btn" id="top-ask" title="Ask CVEDeck (Ctrl+J)">${icon("lucide:sparkles", "s")}<span>Ask</span></button>
+        <button class="top-chip ask-btn" id="top-ask" title="Ask Gedik (${MOD}J)">${icon("lucide:sparkles", "s")}<span>Ask</span></button>
       </div>
       <div id="view" class="view"></div>
     </div></main>
     <footer class="bar" id="bar">
-      <div class="now"><div class="art" id="b-art">${icon("lucide:database")}</div><div style="min-width:0"><b id="b-t">CVEDeck</b><span id="b-s">Local library</span></div></div>
+      <div class="now"><div class="art" id="b-art">${icon("lucide:database")}</div><div style="min-width:0"><b id="b-t">Gedik</b><span id="b-s">Local library</span></div></div>
       <div class="mid">
         <div class="ctrl"><button class="sm" id="b-full" title="Full rebuild">${icon("lucide:database-zap")}</button>
           <button class="main-b" id="b-go" title="Sync now">${icon("lucide:refresh-cw")}</button>
@@ -212,7 +212,7 @@ async function boot() {
   document.addEventListener("keydown", (e) => {
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
     if (e.key === "/" && !typing) { e.preventDefault(); input.focus(); input.select(); }
-    if (e.ctrlKey && e.key.toLowerCase() === "k") { e.preventDefault(); input.focus(); input.select(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); input.focus(); input.select(); }
     if (e.altKey && e.key === "ArrowLeft") history.back();
     if (e.altKey && e.key === "ArrowRight") history.forward();
   });

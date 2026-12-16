@@ -574,25 +574,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cvedeck"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "chrono",
- "csv",
- "directories",
- "flate2",
- "reqwest 0.12.28",
- "rusqlite",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tokio",
- "zip",
-]
-
-[[package]]
 name = "darling"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1155,6 +1136,25 @@ dependencies = [
  "libc",
  "system-deps 9.0.1",
  "x11",
+]
+
+[[package]]
+name = "gedik"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "csv",
+ "directories",
+ "flate2",
+ "reqwest 0.12.28",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tokio",
+ "zip",
 ]
 
 [[package]]

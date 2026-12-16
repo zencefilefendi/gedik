@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "CVEDeck",
-  "version": "0.2.0",
-  "identifier": "io.github.hacker2025998.cvedeck",
+  "productName": "Gedik",
+  "version": "0.3.0",
+  "identifier": "io.github.zencefilefendi.gedik",
   "build": {
     "frontendDist": "../src"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "CVEDeck",
+        "title": "Gedik",
         "width": 1480,
         "height": 940,
         "minWidth": 1000,
@@ -30,16 +30,20 @@
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
-      "icons/icon.png",
+      "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "category": "Education",
+    "category": "DeveloperTool",
     "shortDescription": "Every public vulnerability, exploit and patch in one offline library, for CTF players and pentesters.",
-    "longDescription": "CVEDeck syncs the public vulnerability record (NVD, CISA KEV, EPSS, Exploit-DB, Metasploit, nuclei, GitHub PoCs, OSV/GitHub advisories, MITRE CWE, CAPEC and ATT&CK, Vulhub labs) into a local database: live feed, 120+ categories, products and versions, a full page per vulnerability with exploits, patches, tools and explanations, a learning hub and a Claude-powered assistant.",
+    "longDescription": "Gedik syncs the public vulnerability record (NVD, CISA KEV, EPSS, Exploit-DB, Metasploit, nuclei, GitHub PoCs, OSV/GitHub advisories, MITRE CWE, CAPEC and ATT&CK, Vulhub labs) into a local database: live feed, 120+ categories, products and versions, a full page per vulnerability with exploits, patches, tools and explanations, a learning hub and a Claude-powered assistant.",
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
       }
+    },
+    "copyright": "Copyright (c) 2026 zencefilefendi. Based on CVEDeck by HACKER2025998 (MIT).",
+    "macOS": {
+      "minimumSystemVersion": "11.0"
     }
   }
 }

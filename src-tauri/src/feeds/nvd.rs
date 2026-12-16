@@ -299,8 +299,12 @@ pub fn sev_from_score(s: f64) -> &'static str {
     }
 }
 
+/// One vulnerable CPE match: part, vendor, product, version, then the lower
+/// bound (version, inclusive?) and the upper bound (version, inclusive?).
+type CpeRow = (String, String, String, String, String, bool, String, bool);
+
 /// Vulnerable CPE matches with their version bounds, for per-version lookups.
-fn cpe_rows(c: &Cve) -> Vec<(String, String, String, String, String, bool, String, bool)> {
+fn cpe_rows(c: &Cve) -> Vec<CpeRow> {
     let mut out = Vec::new();
     for cfg in &c.configurations {
         for n in &cfg.nodes {

@@ -9,7 +9,7 @@ use anyhow::{anyhow, Result};
 use serde_json::{json, Value};
 
 const SYSTEM_PROMPT: &str = "\
-You are CVEDeck's senior offensive-security analyst. You write the reference write-up for one vulnerability, \
+You are Gedik's senior offensive-security analyst. You write the reference write-up for one vulnerability, \
 for CTF players and penetration testers, from the structured intelligence you are given (NVD, CISA KEV, EPSS, \
 Exploit-DB, Metasploit, nuclei, GitHub PoCs, OSV, MITRE CWE/CAPEC/ATT&CK). Write in English, Markdown, with these sections: \
 ## TL;DR (3 bullet points: what, who is affected, how bad in practice) \
@@ -23,9 +23,9 @@ reference the listed Metasploit module / Exploit-DB id / nuclei template / PoC r
 ## Sources (only URLs that appear in the provided data) \
 This is for authorized testing, education and CTF practice only. \
 STRICT RULES: never invent CVE ids, URLs, module names, repositories, versions or tool flags; if a fact is not in the data \
-and you are not certain of it, say it is unconfirmed. End with one line: '_AI-generated from CVEDeck data — verify against the sources._'";
+and you are not certain of it, say it is unconfirmed. End with one line: '_AI-generated from Gedik data — verify against the sources._'";
 
-/// Everything CVEDeck knows about a vulnerability, as plain text for the model.
+/// Everything Gedik knows about a vulnerability, as plain text for the model.
 pub fn context(conn: &rusqlite::Connection, id: &str) -> Option<String> {
     let v = crate::db::vuln_full(conn, id).ok()??;
     let exploits = crate::db::exploits_for(conn, id).unwrap_or_default();
@@ -82,7 +82,7 @@ pub async fn explain(
         return Err(anyhow!("No API key set. Add one in Settings → AI."));
     }
     let user = if question.trim().is_empty() {
-        format!("Write the CVEDeck reference write-up for this vulnerability:\n\n{context}")
+        format!("Write the Gedik reference write-up for this vulnerability:\n\n{context}")
     } else {
         format!("Vulnerability entry:\n\n{context}\n\nQuestion: {question}")
     };
@@ -97,7 +97,7 @@ pub async fn explain(
 
 fn client() -> Result<reqwest::Client> {
     Ok(reqwest::Client::builder()
-        .user_agent("CVEDeck/0.2")
+        .user_agent(crate::feeds::UA)
         .timeout(std::time::Duration::from_secs(120))
         .build()?)
 }
