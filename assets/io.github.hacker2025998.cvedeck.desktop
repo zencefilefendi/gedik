@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=CVEDeck
+GenericName=Vulnerability Library
+Comment=Spotify-style, offline-first library of security vulnerabilities for CTF & pentest learning
+Exec=cvedeck
+Icon=cvedeck
+Terminal=false
+Categories=Education;Security;Development;
+Keywords=CVE;security;vulnerability;CTF;pentest;KEV;exploit;hacking;
+StartupWMClass=cvedeck
+StartupNotify=true

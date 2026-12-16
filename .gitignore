@@ -1,0 +1,25 @@
+# Rust / Tauri build output
+/src-tauri/target/
+**/target/
+*.rs.bk
+Cargo.lock.bak
+
+# App data / local db (never commit the local library or API keys)
+*.db
+*.db-wal
+*.db-shm
+cvedeck.db*
+
+# OS / editor noise
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Node (if a bundler is added later)
+node_modules/
+dist/
+
+# Local notes (not published)
+HANDOFF.md
+DEVELOPER.md
