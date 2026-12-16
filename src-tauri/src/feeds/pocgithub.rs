@@ -62,7 +62,7 @@ pub fn sync(ctx: &Ctx) -> Result<usize> {
         n += 1;
         b.tick()?;
     }
-    b.commit()?;
+    b.finish(n, "PoC-in-GitHub")?;
     ctx.commit_meta();
     ctx.report("GitHub PoCs", &format!("{n} PoC repositories"), 1.0);
     Ok(n)

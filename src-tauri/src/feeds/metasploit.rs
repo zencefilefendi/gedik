@@ -68,7 +68,7 @@ pub fn sync(ctx: &Ctx) -> Result<usize> {
             b.tick()?;
         }
     }
-    b.commit()?;
+    b.finish(n, "Metasploit")?;
     ctx.commit_meta();
     ctx.report("Metasploit", &format!("{n} modules linked to CVEs"), 1.0);
     Ok(n)

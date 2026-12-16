@@ -23,7 +23,10 @@ records where it is going and why, phase by phase. Every phase ships only when
   (`tools/make-fixtures.py`), then the indexer, and cross-links are checked.
 - KEV import fails loudly when CISA changes the format instead of reporting
   success with nothing marked exploited.
-- Still open: the same "recognised nothing" guard for the other feeds.
+- Every importer that replaces data (Exploit-DB, Metasploit, nuclei,
+  PoC-in-GitHub, Vulhub, ATT&CK, EPSS) rolls back and fails loudly when it
+  recognises nothing, keeping the last good data; an import that errors
+  half-way no longer leaves the connection inside an open transaction.
 
 ## Phase 2: Turkish and English ✅
 

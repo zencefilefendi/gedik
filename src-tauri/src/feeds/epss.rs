@@ -35,7 +35,7 @@ pub fn sync(ctx: &Ctx) -> Result<usize> {
         }
     }
     drop(st);
-    b.commit()?;
+    b.finish(n, "EPSS")?;
     ctx.commit_meta();
     ctx.report("EPSS", &format!("{n} scores"), 1.0);
     Ok(n)

@@ -3,7 +3,7 @@
 //! CAPEC's ATT&CK taxonomy mapping this answers "what does an attacker do
 //! with this bug, and how is that detected?"
 
-use super::Ctx;
+use super::{Batch, Ctx};
 use anyhow::Result;
 use rusqlite::params;
 use serde_json::Value;
@@ -46,7 +46,8 @@ pub fn sync(ctx: &Ctx) -> Result<usize> {
         let objs = v["objects"].as_array().cloned().unwrap_or_default();
         let mut stix_to_t: HashMap<String, String> = HashMap::new();
         let mut mitig: HashMap<String, (String, String, String)> = HashMap::new();
-        ctx.conn.execute_batch("BEGIN")?;
+        let b = Batch::begin(ctx.conn, usize::MAX)?;
+        let before = n;
         ctx.conn.execute("DELETE FROM attack WHERE domain = ?1", [domain])?;
         for o in &objs {
             if truthy(&o["revoked"]) || truthy(&o["x_mitre_deprecated"]) {
@@ -84,7 +85,7 @@ pub fn sync(ctx: &Ctx) -> Result<usize> {
                 )?;
             }
         }
-        ctx.conn.execute_batch("COMMIT")?;
+        b.finish(n - before, &format!("ATT&CK {domain}"))?;
         ctx.commit_meta();
     }
     // CTID: KEV CVEs -> techniques

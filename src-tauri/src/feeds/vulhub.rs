@@ -1,7 +1,7 @@
 //! Vulhub — ready-made docker-compose labs reproducing a CVE, each with a
 //! write-up (README) of the exploitation. The CTF "practice it now" source.
 
-use super::Ctx;
+use super::{Batch, Ctx};
 use crate::db::{self, ExploitIn};
 use anyhow::Result;
 use serde_json::{json, Value};
@@ -14,7 +14,7 @@ pub fn sync(ctx: &Ctx) -> Result<usize> {
     let v: Value = serde_json::from_reader(std::io::BufReader::new(std::fs::File::open(&path)?))?;
     let tree = v["tree"].as_array().cloned().unwrap_or_default();
     let has = |p: &str| tree.iter().any(|t| t["path"].as_str() == Some(p));
-    ctx.conn.execute_batch("BEGIN")?;
+    let b = Batch::begin(ctx.conn, usize::MAX)?;
     ctx.conn.execute("DELETE FROM exploits WHERE source = 'vulhub'", [])?;
     let mut n = 0;
     for t in &tree {
@@ -48,7 +48,7 @@ pub fn sync(ctx: &Ctx) -> Result<usize> {
             n += 1;
         }
     }
-    ctx.conn.execute_batch("COMMIT")?;
+    b.finish(n, "Vulhub index")?;
     ctx.commit_meta();
     ctx.report("Vulhub labs", &format!("{n} labs"), 1.0);
     Ok(n)

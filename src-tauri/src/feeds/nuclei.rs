@@ -50,7 +50,7 @@ pub fn sync(ctx: &Ctx) -> Result<usize> {
         n += 1;
         b.tick()?;
     }
-    b.commit()?;
+    b.finish(n, "nuclei templates")?;
     ctx.commit_meta();
     ctx.report("Nuclei", &format!("{n} templates"), 1.0);
     Ok(n)

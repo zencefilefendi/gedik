@@ -195,17 +195,20 @@ pub fn gz_reader(path: &Path) -> Result<impl std::io::Read> {
     )))
 }
 
-/// Run `f` inside one transaction, committing every `every` calls of `tick`.
+/// One import transaction, committed every `every` calls of `tick`. Dropped
+/// without `commit`/`finish` (an error mid-import) it rolls back, so the
+/// connection is never left inside an open transaction.
 pub struct Batch<'c> {
     conn: &'c Connection,
     n: usize,
     every: usize,
+    done: bool,
 }
 
 impl<'c> Batch<'c> {
     pub fn begin(conn: &'c Connection, every: usize) -> Result<Self> {
         conn.execute_batch("BEGIN")?;
-        Ok(Self { conn, n: 0, every })
+        Ok(Self { conn, n: 0, every, done: false })
     }
     pub fn tick(&mut self) -> Result<()> {
         self.n += 1;
@@ -214,9 +217,30 @@ impl<'c> Batch<'c> {
         }
         Ok(())
     }
-    pub fn commit(self) -> Result<()> {
+    pub fn commit(mut self) -> Result<()> {
+        self.done = true;
         self.conn.execute_batch("COMMIT")?;
         Ok(())
+    }
+    /// Commit, unless the import recognised nothing: then roll back (keeping
+    /// the previous data, which the import may have deleted first) and fail
+    /// loudly, because the source has most likely changed its format.
+    pub fn finish(mut self, recognised: usize, what: &str) -> Result<()> {
+        self.done = true;
+        if recognised == 0 {
+            self.conn.execute_batch("ROLLBACK")?;
+            return Err(anyhow!("{what}: the feed changed format, nothing was recognised; the previous data is kept"));
+        }
+        self.conn.execute_batch("COMMIT")?;
+        Ok(())
+    }
+}
+
+impl Drop for Batch<'_> {
+    fn drop(&mut self) {
+        if !self.done {
+            let _ = self.conn.execute_batch("ROLLBACK");
+        }
     }
 }
 
@@ -378,6 +402,79 @@ mod pipeline_tests {
         // the indexer put it somewhere in the taxonomy
         assert!(q(&conn, "SELECT count(*) FROM vuln_cats WHERE vuln_id = ?1", log4shell) > 0);
 
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A feed whose format changed must fail loudly, keep the data from the
+    /// last good import, and leave no transaction open.
+    #[test]
+    fn format_change_keeps_previous_data() {
+        let dir = std::env::temp_dir().join(format!("gedik-format-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("bad")).unwrap();
+        let conn = crate::db::open(&dir.join("t.db")).unwrap();
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let progress = |_: &str, _: &str, _: f64| {};
+        let good = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/feeds");
+        let ctx = |fixtures: PathBuf| Ctx {
+            rt: &rt,
+            http: http_client().unwrap(),
+            conn: &conn,
+            cache: dir.join("cache"),
+            force: false,
+            progress: &progress,
+            cancel: &cancel,
+            fixtures: Some(fixtures),
+        };
+        let g = ctx(good.clone());
+        nvd::sync(&g, false).unwrap();
+        epss::sync(&g).unwrap();
+        exploitdb::sync(&g).unwrap();
+        metasploit::sync(&g).unwrap();
+        nuclei::sync(&g).unwrap();
+        pocgithub::sync(&g).unwrap();
+        vulhub::sync(&g).unwrap();
+
+        let count = |src: &str| -> i64 { conn.query_row("SELECT count(*) FROM exploits WHERE source = ?1", [src], |r| r.get(0)).unwrap() };
+        let gz = |text: &str| {
+            let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+            e.write_all(text.as_bytes()).unwrap();
+            e.finish().unwrap()
+        };
+        // (fixture file, changed-format content, source in `exploits` or "" for EPSS)
+        let cases: Vec<(&str, Vec<u8>, &str)> = vec![
+            ("gitlab.com_exploit-database_exploitdb_-_raw_main_files_exploits.csv", b"edb_id,path,title\n1,x,y\n".to_vec(), "exploitdb"),
+            ("raw.githubusercontent.com_rapid7_metasploit-framework_master_db_modules_metadata_base.json", br#"{"modules": []}"#.to_vec(), "metasploit"),
+            ("raw.githubusercontent.com_projectdiscovery_nuclei-templates_main_cves.json", b"{\"template\":\"CVE-2021-44228\"}\n".to_vec(), "nuclei"),
+            ("raw.githubusercontent.com_nomi-sec_PoC-in-GitHub_master_README.md", b"# moved to https://example.org\n".to_vec(), "github"),
+            ("api.github.com_repos_vulhub_vulhub_git_trees_master_recursive_1", br#"{"entries": []}"#.to_vec(), "vulhub"),
+            ("epss.empiricalsecurity.com_epss_scores-current.csv.gz", gz("#model\ncve_id;score\n"), ""),
+        ];
+        for (file, content, src) in cases {
+            let bad = dir.join("bad").join(file);
+            std::fs::write(&bad, content).unwrap();
+            let before = if src.is_empty() { -1 } else { count(src) };
+            let b = ctx(dir.join("bad"));
+            let r = match src {
+                "exploitdb" => exploitdb::sync(&b),
+                "metasploit" => metasploit::sync(&b),
+                "nuclei" => nuclei::sync(&b),
+                "github" => pocgithub::sync(&b),
+                "vulhub" => vulhub::sync(&b),
+                _ => epss::sync(&b),
+            };
+            let err = r.expect_err(file).to_string();
+            assert!(err.contains("changed"), "{file}: {err}");
+            if !src.is_empty() {
+                assert_eq!(count(src), before, "{src} data lost");
+                assert!(before > 0);
+            }
+            assert!(conn.is_autocommit(), "{file}: transaction left open");
+            std::fs::remove_file(&bad).unwrap();
+        }
+        let epss: i64 = conn.query_row("SELECT count(*) FROM vulns WHERE epss IS NOT NULL", [], |r| r.get(0)).unwrap();
+        assert_eq!(epss, 3, "EPSS scores lost");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
