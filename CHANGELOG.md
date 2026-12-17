@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 — 2026-12-17
+
+- **Türkçe, baştan sona**: all 129 category descriptions, the 53 bug-class
+  explanations (root cause, exploitation, detection, CTF angle) and the whole
+  Learn section (29 platforms, 58 tool guides) are now in Turkish when the
+  interface is. Commands and code stay exactly as they are.
+- **Safer syncs**: only one sync runs at a time (the app and `gedik sync` no
+  longer write over each other), and an interrupted sync keeps the previous
+  categories instead of leaving most vulnerabilities uncategorised.
+- The app logs why it starts an automatic sync on launch.
+
 ## 0.5.0 — 2026-12-16
 
 - **A real command line**: `gedik search`, `show`, `kev --since 7d`,
