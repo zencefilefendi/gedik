@@ -98,9 +98,44 @@ jobs:
           for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
           gh release upload "$GITHUB_REF_NAME" "gedik-$v.cdx.json" -R "$GITHUB_REPOSITORY" --clobber
 
+  cli:
+    # The command line alone (no app, no GUI libraries) for CI runners and
+    # servers: what the GitHub Action downloads.
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            arch: x86_64
+          - runner: ubuntu-22.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: cli-${{ matrix.arch }}
+      - name: Build and upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          cargo build --manifest-path src-tauri/Cargo.toml --no-default-features --release --locked
+          b=src-tauri/target/release/gedik
+          if ldd "$b" | grep -Ei 'webkit|gtk|gdk|soup'; then echo "CLI build links GUI libraries" >&2; exit 1; fi
+          "$b" --version
+          d="gedik-cli-$v-${{ matrix.arch }}-linux"
+          mkdir "$d" && cp "$b" LICENSE README.md "$d/"
+          tar -czf "$d.tar.gz" "$d"
+          for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
+          gh release upload "$GITHUB_REF_NAME" "$d.tar.gz" -R "$GITHUB_REPOSITORY" --clobber
+
   checksums:
-    # After every installer and the SBOM are attached: one SHA256SUMS file.
-    needs: [build, sbom]
+    # After every installer, CLI archive and the SBOM are attached: one SHA256SUMS file.
+    needs: [build, sbom, cli]
     runs-on: ubuntu-22.04
     steps:
       - name: SHA256SUMS

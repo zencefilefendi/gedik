@@ -1,0 +1,81 @@
+name: scan-db
+
+# Every day: sync a fresh library with the command-line build, export the
+# slice `gedik scan` needs (tools: `gedik scan-db`) and publish it as
+# gedik-scan.db.xz on the rolling `scan-db` pre-release, which the GitHub
+# Action downloads. The pre-release is never marked latest, so installers
+# and the Homebrew cask keep pointing at real versions.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scan-db
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: cli-x86_64
+      - name: Build the command line
+        run: cargo build --manifest-path src-tauri/Cargo.toml --no-default-features --release --locked
+      - name: Sync a fresh library
+        run: |
+          # 0 = ok, 2 = finished with warnings (a source was unreachable); anything else fails
+          set +e
+          src-tauri/target/release/gedik sync 2>&1 | grep -v -E 'downloading|classifying|— [0-9]+/[0-9]+$'
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "sync exit code $code"
+          [ "$code" = 0 ] || [ "$code" = 2 ]
+      - name: Export and check
+        run: |
+          g=src-tauri/target/release/gedik
+          "$g" scan-db gedik-scan.db
+          # the export must find real advisories in a lockfile we know
+          git show 1ffbc10:src-tauri/Cargo.lock > old-Cargo.lock
+          "$g" scan old-Cargo.lock --library gedik-scan.db --json > check.json
+          python3 - <<'PY'
+          import json
+          r = json.load(open("check.json"))["report"]
+          ids = {f["vuln"]["id"] for f in r["findings"]}
+          print(r["summary"])
+          assert r["summary"]["vulns"] >= 5, "too few findings: the export looks broken"
+          assert not r["missing_ecosystems"], r["missing_ecosystems"]
+          PY
+          xz -9 -T0 -k gedik-scan.db
+          sha256sum gedik-scan.db.xz | tee gedik-scan.db.xz.sha256
+          python3 - <<'PY'
+          import json, sqlite3, os
+          c = sqlite3.connect("gedik-scan.db")
+          meta = {
+              "last_sync": c.execute("SELECT value FROM settings WHERE key='last_sync'").fetchone()[0],
+              "ranges": c.execute("SELECT count(*) FROM packages").fetchone()[0],
+              "vulnerabilities": c.execute("SELECT count(*) FROM vulns").fetchone()[0],
+              "ecosystems": [r[0] for r in c.execute("SELECT DISTINCT ecosystem FROM packages ORDER BY 1")],
+              "gedik": os.popen("src-tauri/target/release/gedik --version").read().split()[-1],
+              "bytes_xz": os.path.getsize("gedik-scan.db.xz"),
+          }
+          json.dump(meta, open("gedik-scan.json", "w"), indent=1)
+          print(meta)
+          PY
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view scan-db >/dev/null 2>&1; then
+            gh release create scan-db --prerelease --latest=false --title "Scan library (updated daily)" \
+              --notes "gedik-scan.db.xz: the part of the Gedik library that \`gedik scan\` needs, rebuilt every day by .github/workflows/scan-db.yml. Used by the Gedik GitHub Action; or: \`xz -d gedik-scan.db.xz && gedik scan Cargo.lock --library gedik-scan.db\`."
+          fi
+          gh release upload scan-db gedik-scan.db.xz gedik-scan.db.xz.sha256 gedik-scan.json --clobber
