@@ -1,12 +1,41 @@
 // Learn: training platforms, tools (how to install, use and interface them), practice per category.
 
-import { html, raw, icon, $, $$, openUrl, copy, store, md, t, N_ } from "../core.js";
+import { html, raw, icon, $, $$, openUrl, copy, store, md, t, N_, lang } from "../core.js";
 import { gradient } from "../ui.js";
 
 let DATA = null;
 export async function learnData() {
-  if (!DATA) DATA = await fetch("data/learn.json").then((r) => r.json()).catch(() => ({ platforms: [], tools: [], practice_by_category: {} }));
+  if (!DATA) {
+    DATA = await fetch("data/learn.json").then((r) => r.json()).catch(() => ({ platforms: [], tools: [], practice_by_category: {} }));
+    const tr = lang() === "en" ? {} : await fetch(`i18n/${lang()}.learn.json`).then((r) => r.json()).catch(() => ({}));
+    localize(DATA, tr);
+  }
   return DATA;
+}
+
+/** Overlay the UI-language prose on the guides. Lists merge by position, so
+ * commands, URLs and names always come from data/learn.json; the *_label
+ * fields are for display, grouping stays on the raw values. */
+function localize(d, tr) {
+  for (const p of d.platforms) {
+    const o = tr.platforms?.[p.id];
+    if (o) {
+      Object.assign(p, { pricing: o.pricing, summary: o.summary, workflow: o.workflow, tips: o.tips });
+      p.getting_started = (p.getting_started || []).map((g, i) => ({ ...g, ...o.getting_started?.[i] }));
+    }
+    p.kind_label = tr.kinds?.[p.kind] || p.kind;
+    p.level_label = tr.levels?.[p.level] || p.level;
+  }
+  for (const tool of d.tools) {
+    const o = tr.tools?.[tool.id];
+    if (o) {
+      Object.assign(tool, { summary: o.summary, install: o.install, interfacing: o.interfacing });
+      tool.basics = (tool.basics || []).map((b, i) => ({ ...b, ...o.basics?.[i] }));
+    }
+    tool.category_label = tr.tool_categories?.[tool.category] || tool.category.replace(/-/g, " ");
+  }
+  d.kind_labels = tr.kinds || {};
+  d.category_labels = tr.tool_categories || {};
 }
 
 const hueFor = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -26,14 +55,14 @@ function platTile(p) {
   const hue = hueFor(p.id);
   return html`<a class="tile" href="#/learn/p/${p.id}" style="aspect-ratio:1.7">
     <div class="bg" style="background:${gradient(hue, 44, 16)}"></div>
-    <b>${p.name}</b><small>${p.kind} · ${p.level}</small><div class="art">${icon(p.icon || "lucide:graduation-cap")}</div></a>`;
+    <b>${p.name}</b><small>${p.kind_label} · ${p.level_label}</small><div class="art">${icon(p.icon || "lucide:graduation-cap")}</div></a>`;
 }
 
 function toolTile(tool) {
   const hue = hueFor(tool.category + tool.id);
   return html`<a class="tile" href="#/learn/t/${tool.id}" style="aspect-ratio:2.2">
     <div class="bg" style="background:${gradient(hue, 34, 14)}"></div>
-    <b>${tool.name}</b><small>${tool.category}</small><div class="art">${icon(tool.icon || "lucide:wrench")}</div></a>`;
+    <b>${tool.name}</b><small>${tool.category_label}</small><div class="art">${icon(tool.icon || "lucide:wrench")}</div></a>`;
 }
 
 export async function learnHome({ view, query }) {
@@ -50,10 +79,10 @@ export async function learnHome({ view, query }) {
     <div id="l-body"></div>`);
   const body = $("#l-body", view);
   if (tab === "platforms") {
-    body.innerHTML = String(html`${kinds.map((k) => html`<div class="section-title"><h2 style="text-transform:capitalize">${k}</h2></div>
+    body.innerHTML = String(html`${kinds.map((k) => html`<div class="section-title"><h2 style="text-transform:capitalize">${d.kind_labels[k] || k}</h2></div>
       <div class="tiles">${d.platforms.filter((p) => p.kind === k).map(platTile)}</div>`)}`);
   } else if (tab === "tools") {
-    body.innerHTML = String(html`${toolCats.map((k) => html`<div class="section-title"><h2 style="text-transform:capitalize">${k.replace(/-/g, " ")}</h2></div>
+    body.innerHTML = String(html`${toolCats.map((k) => html`<div class="section-title"><h2 style="text-transform:capitalize">${d.category_labels[k] || k.replace(/-/g, " ")}</h2></div>
       <div class="tiles">${d.tools.filter((x) => x.category === k).map(toolTile)}</div>`)}`);
   } else {
     const plat = Object.fromEntries(d.platforms.map((p) => [p.id, p]));
@@ -73,7 +102,7 @@ export async function learnPlatform({ view, params }) {
   view.innerHTML = String(html`
     <div class="hero"><div class="bg" style="background:${gradient(hue, 42, 10)}"></div>
       <div class="art icon" style="background:${gradient(hue, 56, 24)}">${icon(p.icon || "lucide:graduation-cap")}</div>
-      <div class="meta"><div class="eyebrow" style="color:rgba(255,255,255,.8)">${p.kind} · ${p.level}</div><div class="title">${p.name}</div>
+      <div class="meta"><div class="eyebrow" style="color:rgba(255,255,255,.8)">${p.kind_label} · ${p.level_label}</div><div class="title">${p.name}</div>
         <div class="line">${p.pricing}</div>
         <div class="tags" style="margin-top:14px"><button class="btn accent" data-u="${p.url}">${icon("lucide:external-link")}${t("Open {name}", { name: p.name })}</button></div></div></div>
     <div class="under-hero" style="--hero-fade:linear-gradient(180deg, hsl(${hue} 40% 14% / .6), transparent)"><div style="padding:22px 28px 30px">
@@ -100,7 +129,7 @@ export async function learnTool({ view, params }) {
   view.innerHTML = String(html`
     <div class="hero"><div class="bg" style="background:${gradient(hue, 38, 10)}"></div>
       <div class="art icon" style="background:${gradient(hue, 50, 22)}">${icon(tool.icon || "lucide:wrench")}</div>
-      <div class="meta"><div class="eyebrow" style="color:rgba(255,255,255,.8)">${t("Tool")} · ${tool.category}</div><div class="title">${tool.name}</div>
+      <div class="meta"><div class="eyebrow" style="color:rgba(255,255,255,.8)">${t("Tool")} · ${tool.category_label}</div><div class="title">${tool.name}</div>
         <div class="line">${tool.summary}</div>
         <div class="tags" style="margin-top:14px"><button class="btn accent" data-u="${tool.url}">${icon("lucide:external-link")}${t("Official site")}</button></div></div></div>
     <div class="under-hero" style="--hero-fade:linear-gradient(180deg, hsl(${hue} 40% 14% / .6), transparent)"><div style="padding:22px 28px 30px">

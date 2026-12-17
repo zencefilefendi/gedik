@@ -1,0 +1,2308 @@
+{
+ "platforms": {
+  "tryhackme": {
+   "pricing": "Ücretsiz odalar var; abonelik AttackBox'ı, tüm öğrenme yollarını ve premium odaları açar.",
+   "summary": "Tarayıcı öncelikli, odalar ve yapılandırılmış öğrenme yolları halinde düzenlenmiş rehberli lab'lar. Daha zor platformlara geçmeden önce temelleri oturtmak için güçlüdür; tarayıcı içi Kali benzeri AttackBox sayesinde yerelde hiçbir şeye ihtiyacın olmaz.",
+   "getting_started": [
+    {
+     "title": "Bir hesap oluştur",
+     "detail": "Kaydol ve e-postanı doğrula. Ücretsiz katman birçok odaya başlamak için yeterli; AttackBox ve çoğu yol için abonelik gerekir."
+    },
+    {
+     "title": "Seç: AttackBox ya da kendi VM'in",
+     "detail": "Tarayıcıda bir Kali için 'Start AttackBox'a tıkla ya da daha düşük gecikme ve kendi araçların için kendi makinenden OpenVPN ile bağlan."
+    },
+    {
+     "title": "VPN yapılandırmanı indir",
+     "detail": "Access'e git, bir bölge seç, .ovpn dosyasını indir."
+    },
+    {
+     "title": "VPN'e bağlan",
+     "detail": "OpenVPN'i yapılandırmanla çalıştır, ardından tun arayüzünü ve TryHackMe'nin sana atadığı 10.x adresini doğrula."
+    },
+    {
+     "title": "Bağlantıyı doğrula",
+     "detail": "tun0 arayüzünün var olduğunu ve oda sayfasında gösterilen hedef IP'ye ulaşabildiğini kontrol et."
+    },
+    {
+     "title": "Oda makinesini başlat",
+     "detail": "Oda sayfasında 'Start Machine'e tıkla. IP'nin görünmesini bekle, ardından görev sorularını çöz."
+    },
+    {
+     "title": "Bayrakları gönder",
+     "detail": "Yanıtlar ve bayraklar her görevin altındaki yanıt kutusuna yazılır; doğru yanıtlar sonraki görevi açar ve puan kazandırır."
+    }
+   ],
+   "workflow": [
+    "Oda brifingini oku; belirtilen kapsamı ve hedef IP'yi not et.",
+    "Web içeriğine dokunmadan önce hedefteki servisleri tam bir nmap taramasıyla numaralandır.",
+    "Görev sorularını bir kontrol listesi gibi izle; her biri genellikle bir numaralandırma ya da istismar adımına karşılık gelir.",
+    "Odanın ipuçlarını ancak gerçek bir denemeden sonra kullan; birçok oda sonraki adımı bir yanıtın arkasına kilitler.",
+    "Dosya sisteminden user ve root/system bayraklarını al ve gönder.",
+    "İlerlerken kendi notlarını tut; oda tekrar kullanılabilir bir kopya kâğıdına dönüşsün."
+   ],
+   "tips": [
+    "Alıştıktan sonra AttackBox yerine kendi VM'ini tercih et: AttackBox'ın bir süre bütçesi ve daha yüksek gecikmesi var.",
+    "Taramalar VPN üzerinden boş ya da yavaş görünüyorsa zamanlamayı ve yeniden gönderimleri düşür; kendi tun IP'ni değil 10.x hedefini vurduğunu doğrula.",
+    "Makineler bir zamanlayıcıyla sıfırlanır; başarısız bir exploit'ten sonra makine bozulursa süreyi uzat ya da yeniden başlat.",
+    "Bir konuyu baştan sona öğrenirken yollar (Jr Penetration Tester, CompTIA PenTest+) tek tek oda seçmekten daha tutarlıdır."
+   ]
+  },
+  "hackthebox": {
+   "pricing": "Dönüşümlü bir aktif ve emekli makine setiyle ücretsiz katman; VIP/VIP+ aboneliği tüm emekli kütüphaneyi ve çözüm yazılarını açar.",
+   "summary": "Referans saldırı pratik alanı: kolaydan çılgına derecelendirilmiş gerçekçi, rehbersiz makineler ve tam kurumsal ağları taklit eden Pro Lab'lar. Emekli makineler VIP üyeler için resmî çözüm yazılarıyla gelir.",
+   "getting_started": [
+    {
+     "title": "Kaydol ve bir bölgeye katıl",
+     "detail": "Bir hesap oluştur, ardından gecikmeyi azaltmak için sana yakın bir lab sunucusu (EU/US) seç."
+    },
+    {
+     "title": "Pwnbox ya da VPN seç",
+     "detail": "Pwnbox tarayıcıda çalışan bir Parrot örneğidir (ücretsiz katmanda süre sınırlı). Tam kontrol için bunun yerine lab VPN paketini indir."
+    },
+    {
+     "title": "VPN paketini indir",
+     "detail": "Labs 'Connection' panelinden atandığın sunucuyu seç ve .ovpn dosyasını indir."
+    },
+    {
+     "title": "Bağlan ve doğrula",
+     "detail": "OpenVPN'i başlat, ardından tun arayüzünü ve makinenin panoda bağlı göründüğünü doğrula."
+    },
+    {
+     "title": "Bir makine başlat",
+     "detail": "Aktif ya da emekli bir makinede hedef IP'yi almak için 'Spawn'/'Join'e tıkla."
+    },
+    {
+     "title": "Bayrakları gönder",
+     "detail": "Her makinede bir user.txt ve bir root.txt bayrağı vardır; puan almak için hash'i makinenin gönderim alanına yapıştır. Aktif makineler sıralamaya sayılır, emekli olanlar sayılmaz."
+    }
+   ],
+   "workflow": [
+    "Tam TCP port taraması, ardından açık portlarda hedefli servis/sürüm taramaları.",
+    "Exploit aramadan önce her servisi derinlemesine numaralandır (web vhost'ları, SMB paylaşımları, SNMP, LDAP).",
+    "Düşük yetkili bir kullanıcı olarak ilk dayanak noktasını al ve user.txt'yi oku.",
+    "root/SYSTEM'e ulaşmak için yetki yükseltme numaralandırması çalıştır (LinPEAS/WinPEAS, elle kontroller).",
+    "root.txt'yi al ve öğreniyorsan resmî emekli makine çözüm yazısıyla karşılaştır.",
+    "Geçişler ve kendi notların için her kimlik bilgisini, hash'i ve yolu içeren makine başına bir günlük tut."
+   ],
+   "tips": [
+    "Aktif makinelerde çözüm yazılarındaki bayrakları gönderme; aktif makinelere yalnızca sıralama puanı istediğinde odaklan.",
+    "Tüm alt ağa ulaşılamıyorsa VPN paketin yanlış sunucu bölgesi içindir: makinenin sunucusuyla eşleşen paketi indir.",
+    "Birçok AD makinesi küçük yanlış yapılandırmaları zincirlemeni bekler; tahmin etmeden önce her şeyi BloodHound'a dök.",
+    "Yeniden başlatmalar dayanak noktanı siler; sıfırlamadan önce kabukları sabitle, notları/kimlik bilgilerini yerelde sakla."
+   ]
+  },
+  "hackthebox-academy": {
+   "pricing": "Bazı modüller ücretsiz; çoğu bir abonelikle alınan 'cube'lar gerektirir (Student/Annual katmanları). Yollar HTB sertifikalarına (CPTS, CBBH, CDSA) karşılık gelir.",
+   "summary": "Bir konuyu öğretip ardından seni puanlanan bir lab'a bırakan teori artı uygulama modülleri. HTB'nin kendi sertifikalarının (CPTS, CBBH) arkasındaki müfredat; Labs makinelerinden çok daha yapılandırılmış.",
+   "getting_started": [
+    {
+     "title": "Academy hesabını oluştur",
+     "detail": "Academy, ana HTB Labs hesabından ayrı bir giriştir."
+    },
+    {
+     "title": "Bir iş rolü yolu seç",
+     "detail": "Ön koşullara uyulması için tek tek modüller yerine bir yoldan (ör. Penetration Tester) başla."
+    },
+    {
+     "title": "Modül hedefini başlat",
+     "detail": "Bir modülün içinde, başlatılmış bir hedef ve kendi VM'ini kullanmıyorsan bir Pwnbox almak için 'Start Instance'a tıkla."
+    },
+    {
+     "title": "Modül sorularını yanıtla",
+     "detail": "Her bölüm, öğretilen tekniği hedefe karşı çalıştırarak yanıtlanan bir soruyla biter; doğru yanıtlar ilerlemeni işaretler."
+    }
+   ],
+   "workflow": [
+    "Bölümü oku, gösterilen komutları başlatılan hedefe karşı aynen çalıştır.",
+    "Okumaya devam etmeden önce bölüm sonu sorusunu dene.",
+    "Yalnızca soruyu geçmek için değil, kas hafızası oluşturmak için teknikleri varyasyonlarla tekrar çalıştır.",
+    "Sondaki modül beceri değerlendirmesini rehbersiz bir mini makine gibi çöz."
+   ],
+   "tips": [
+    "Penetration Tester yolu CPTS müfredatıdır; onu tamamlamak o sınav için amaçlanan hazırlıktır.",
+    "Cube'lar hedef başlatıldıkça harcanır, bu yüzden örnekleri boşta bırakmak yerine oturumlarını planla.",
+    "Notlarını ve araçlarını modüller arasında korumak için modül VPN'ine bağlı kendi VM'ini kullan."
+   ]
+  },
+  "root-me": {
+   "pricing": "Ücretsiz; bazı görevler için özel sanal ortamlara isteğe bağlı ücretli erişim.",
+   "summary": "Kategoriye göre (web, kripto, cracking, adli bilişim, ağ, realist) düzenlenmiş, büyük ve uzun soluklu bir Fransızca/İngilizce görev platformu. Puanla derecelendirilmiş binlerce küçük görev; tek bir beceriyi çalışmak için mükemmel.",
+   "getting_started": [
+    {
+     "title": "Kaydol",
+     "detail": "Çözümlerini ve puanını takip etmek için ücretsiz bir hesap oluştur."
+    },
+    {
+     "title": "Bir kategori seç",
+     "detail": "Görevler gruplanmıştır (Web-Server, Web-Client, Cryptanalysis, Cracking, Forensic, Network, App-System, App-Script, Programming, Realist)."
+    },
+    {
+     "title": "Görev metnini oku",
+     "detail": "Çoğu görev bir hedef URL ya da indirilebilir bir dosya verir ve bir doğrulama parolası/bayrak ister."
+    },
+    {
+     "title": "Doğrulama parolasını gönder",
+     "detail": "Gizli parolayı/bayrağı bul ve puan almak ve sonraki zorluğu açmak için görev sayfasında gönder."
+    }
+   ],
+   "workflow": [
+    "Bir kategoride düşük zorlukla başla ve tırman; sonraki görevler önceki teknikleri bildiğini varsayar.",
+    "Web görevlerinde, önüne bir vekil koyarak doğrudan verilen hedefe karşı çalış.",
+    "Cracking/tersine mühendislik için ikiliyi indir ve yerelde analiz et.",
+    "Görev başına forumu ve dil etiketli çözümleri ancak denedikten sonra kullan."
+   ],
+   "tips": [
+    "Görev içeriği iki dillidir; bir metin belirsizse arayüz dilini değiştir.",
+    "Bazı uygulama/sistem görevleri görev başına sağlanan bir SSH kutusu gerektirir; bağlantı ayrıntılarını dikkatle oku.",
+    "Puanlar çözülme oranına göre ağırlıklandırılır; nadir çözümler sıralama için kovalanmaya değer."
+   ]
+  },
+  "portswigger-academy": {
+   "pricing": "Tüm lab'lar dahil tamamen ücretsiz; Burp Suite'in üreticisi tarafından hazırlanır.",
+   "summary": "Kesin ücretsiz web güvenliği eğitimi: her zafiyet sınıfı için öz bir teori ve ardından giderek zorlaşan etkileşimli lab'lar. Doğrudan Burp Suite ile eşleşir ve Burp Suite Certified Practitioner sınavının temelidir.",
+   "getting_started": [
+    {
+     "title": "Ücretsiz bir hesap oluştur",
+     "detail": "Yalnızca lab tamamlamayı takip etmek için gerekir; tüm içerik ücretsizdir."
+    },
+    {
+     "title": "Burp Suite'i kur",
+     "detail": "Burp'ü kur (çoğu lab için Community yeterli) ve lab trafiği içinden geçsin diye tarayıcı/Burp vekilini yapılandır."
+    },
+    {
+     "title": "Bir konu aç, ardından 'Access the lab'",
+     "detail": "Her lab benzersiz bir örnek URL'si başlatır; üstteki hedef şeridi kazanma koşulunu belirtir."
+    },
+    {
+     "title": "Çöz ve otomatik doğrula",
+     "detail": "Lab'lar çözüm koşulunu kendiliğinden algılar (ör. bir çerezi çalmak, bir kullanıcıyı silmek) ve 'Solved'a döner; yapıştırılacak bayrak yoktur."
+    }
+   ],
+   "workflow": [
+    "Konu sayfasını, ardından lab'ın özel hedefini oku.",
+    "Tüm trafiği Burp üzerinden geçir ve uygulamayı HTTP geçmişinde haritala.",
+    "Intruder'a/otomasyona geçmeden önce zafiyet sınıfını elle yeniden üret.",
+    "Payload'ları yinelemek için Repeater'ı kullan; istemci tarafı hatalar için lab'ın 'Victim' simülasyonunu kullan.",
+    "Çözüm şeridini doğrula; tekniği karşılaştırmak için resmî çözümü oku."
+   ],
+   "tips": [
+    "Apprentice lab'lar kalıbı öğretir; Practitioner ve Expert lab'lar gerçek dünya zorlukları ekler (WAF'lar, filtreler, zincirleme).",
+    "'Mystery lab challenge' hata sınıfını söylemeden tanımlamanı sınar; iyi bir sınav hazırlığıdır.",
+    "Burp'ün yerleşik tarayıcısı vekil/sertifika kurulum dertlerinden kurtarır; sistem vekili zahmetliyse onu kullan."
+   ]
+  },
+  "overthewire": {
+   "pricing": "Ücretsiz.",
+   "summary": "Klasik SSH tabanlı wargame'ler. Bandit Linux ve kabuk temellerini öğretir; sonraki oyunlar (Natas, Leviathan, Narnia, Behemoth) web ve ikili istismara geçer. Terminal okuryazarlığı için kanonik başlangıç noktası.",
+   "getting_started": [
+    {
+     "title": "Bir oyun seç",
+     "detail": "Linux temelleri için Bandit, web için Natas, ikili istismar için Narnia/Behemoth ile başla."
+    },
+    {
+     "title": "Seviyeye SSH ile bağlan",
+     "detail": "Her seviye SSH ile girdiğin bir kullanıcıdır; port ve ana makine oyun sayfasındadır."
+    },
+    {
+     "title": "Sonraki parolayı bul",
+     "detail": "N+1. seviyenin parolası N. seviyenin erişebildiği bir yerde saklıdır; seviye hedefini oku."
+    },
+    {
+     "title": "İlerle",
+     "detail": "Bulduğun her parolayla sonraki seviyenin kullanıcısı olarak giriş yap ve tekrarla."
+    }
+   ],
+   "workflow": [
+    "Belirtilen hedef ve izin verilen teknikler için seviye sayfasını oku.",
+    "Ev dizinini ve ipucu verilen dosyaları numaralandır.",
+    "Her seviyede tam olarak bir yeni kavram uygula (pipe'lar, find, setuid, cron vb.).",
+    "Her parolayı kaydet; sunucu tarafında bir puan tablosu yok."
+   ],
+   "tips": [
+    "Natas parolaları HTML/kaynakta ya da sunucu yanıtlarında saklanır; kaynağı görüntüle ve başlıkları incele.",
+    "Narnia/Behemoth 32 bit'tir; ASLR'yi yalnızca anlamak için yerelde kapat, sunucu ortamı sabittir.",
+    "SSH ana makine anahtarları nadiren değişir; bir anahtar uyuşmazlığı uyarısı genellikle yanlış ana makine/port yazdığın anlamına gelir."
+   ]
+  },
+  "picoctf": {
+   "pricing": "Ücretsiz; Carnegie Mellon Üniversitesi tarafından yürütülür.",
+   "summary": "Yıllık yarışmanın yanı sıra kalıcı bir pratik salonuna (picoGym) sahip, yeni başlayanlara odaklı bir CTF. Görevler web, kripto, tersine mühendislik, adli bilişim, pwn ve genel becerileri yumuşak girişlerle kapsar.",
+   "getting_started": [
+    {
+     "title": "Bir hesap oluştur",
+     "detail": "picoGym'e ve yarışma etkinliklerine erişmek için picoctf.org'a kaydol."
+    },
+    {
+     "title": "picoGym'i aç",
+     "detail": "Pratik alanı tüm emekli görevleri barındırır; kategoriye ve zorluğa göre filtrelenebilir."
+    },
+    {
+     "title": "Kaynakları başlat",
+     "detail": "Bazı görevler bir webshell ya da isteğe bağlı bir örnek/port sağlar; diğerleri indirilebilir dosyalar verir."
+    },
+    {
+     "title": "Bayrağı gönder",
+     "detail": "Bayraklar picoCTF{...} biçimini izler ve göreve yapıştırılır."
+    }
+   ],
+   "workflow": [
+    "Her seferinde bir beceri çalışmak için picoGym'i kategoriye göre filtrele.",
+    "Verilen dosyaları yalıtılmış bir çalışma dizinine indir.",
+    "Yerel bir araç zincirin yoksa yerleşik webshell'i kullan.",
+    "Gerçekten takıldığında ipuçlarını oku (salonda hiçbir şeye mal olmazlar)."
+   ],
+   "tips": [
+    "picoGym ilk CTF pratiği için idealdir; zorluk etiketleri güvenilirdir.",
+    "picoCTF{} sarmalayıcısını bulduğun gibi koru; eksik bayraklar doğrulanmaz.",
+    "Yıllık etkinlik takım tabanlı ve süreli; salon ise bireysel ve kalıcıdır."
+   ]
+  },
+  "pentesterlab": {
+   "pricing": "Sınırlı ücretsiz alıştırmalar; PentesterLab PRO aboneliği tüm kataloğu ve rozetleri açar.",
+   "summary": "Gerçek CVE'ler ve zafiyet kalıpları (JWT, serileştirme, SQLi, kimlik doğrulama) etrafında kurulmuş, hata sınıfı odaklı web alıştırmaları. İstismar mekaniğinde ve token/kripto kusurlarında güçlü derinlik.",
+   "getting_started": [
+    {
+     "title": "Kaydol",
+     "detail": "Bir hesap oluştur; bazı giriş alıştırmaları ücretsiz, büyük kısmı PRO gerektirir."
+    },
+    {
+     "title": "Bir rozet/parkur seç",
+     "detail": "Alıştırmalar bir konuyu inşa eden rozetler halinde gruplanmıştır (ör. Essential, Serialize, White)."
+    },
+    {
+     "title": "Barındırılan lab'ı ya da ISO'yu kullan",
+     "detail": "Çoğu alıştırma tarayıcıda çalışır; bazıları yerelde çalıştırdığın önyüklenebilir bir ISO/VM olarak gelir."
+    },
+    {
+     "title": "Hedefi tamamla",
+     "detail": "Her alıştırma somut bir istismar hedefi belirtir ve rozeti vermek için tamamlamayı doğrular."
+    }
+   ],
+   "workflow": [
+    "Önce alıştırmanın CVE/teknik arka planını oku.",
+    "Yalnızca payload'ı kopyalamak yerine ilkeli anlamak için hatayı elle yeniden üret.",
+    "İlkeli belirtilen etkiye zincirle (RCE, yetki atlatma, veri hırsızlığı).",
+    "Devam etmeden önce bir sınıfı pekiştirmek için bütün bir rozeti bitir."
+   ],
+   "tips": [
+    "JWT/token ve serileştirme parkurları, bu hata sınıflarının her yerdeki en iyi anlatımları arasındadır.",
+    "Alıştırmalar bilerek dardır; onları tam bir sızma testi değil, mekanik çalışmaları olarak gör.",
+    "Rozetler belirli beceriler için iyi bir portfolyo kanıtıdır."
+   ]
+  },
+  "vulnhub": {
+   "pricing": "Ücretsiz.",
+   "summary": "Yerelde çalıştırdığın, bilerek zafiyetli bırakılmış indirilebilir VM imajlarından oluşan bir katalog. Hesap yok, süre sınırı yok; çevrimdışı boot-to-root pratiği ve yalıtılmış bir ev lab'ı kurmak için ideal.",
+   "getting_started": [
+    {
+     "title": "Bir VM seç",
+     "detail": "Ada ya da seriye göre göz at; zorluk ve amaçlanan hedef (genellikle boot-to-root) için topluluk notlarını oku."
+    },
+    {
+     "title": "İndir ve doğrula",
+     "detail": "OVA/VMDK'yı indir ve içe aktarmadan önce verilen sağlama toplamını kontrol et."
+    },
+    {
+     "title": "Hipervizörüne içe aktar",
+     "detail": "VirtualBox/VMware'e yalnızca ana makine (host-only) ya da yalıtılmış bir NAT ağında içe aktar; zafiyetli bir VM'i asla yerel ağına köprüleme."
+    },
+    {
+     "title": "Hedef IP'yi bul",
+     "detail": "VM'i host-only ağda keşfet, ardından numaralandırmaya başla."
+    },
+    {
+     "title": "Kanıtı al",
+     "detail": "Hedefler yerel dosyalardır (proof.txt/root bayrakları); gönderilecek bir sunucu yoktur, doğrulama çözüm yazılarıdır."
+    }
+   ],
+   "workflow": [
+    "Saldırgan VM'i ve hedefi aynı yalıtılmış host-only ağa yerleştir.",
+    "Ana makineyi keşfet, ardından hedefte tam port/servis taraması yap.",
+    "Servisleri numaralandır, bir dayanak noktası bul, root/Administrator'a yüksel.",
+    "Yolu yaz; VM sayfasında bağlantısı verilen topluluk çözümleriyle karşılaştır."
+   ],
+   "tips": [
+    "Bazı eski VM'ler çözüm yazılarındakinden farklı bir DHCP IP'si alır; sabit bir adrese güvenmek yerine her zaman yeniden keşfet.",
+    "Zafiyetli VM'leri internetten ve gerçek ağından uzak tut; yalnızca host-only ya da yalıtılmış bir vSwitch kullan.",
+    "VulnHub OSCP benzeri makineler barındırır; 'OSCP-like' topluluk listeleri iyi bir sınav hazırlığıdır."
+   ]
+  },
+  "vulhub": {
+   "pricing": "Ücretsiz ve açık kaynak.",
+   "summary": "Gerçek yazılımlardaki (Struts, Weblogic, Confluence, Log4Shell vb.) belirli CVE'leri yeniden üreten hazır docker-compose ortamlarından oluşan bir kütüphane. Bilinen bir CVE'nin istismarını kontrollü, atılabilir bir konteynerde incelemenin en hızlı yolu.",
+   "getting_started": [
+    {
+     "title": "Docker + compose kur",
+     "detail": "compose eklentisiyle çalışan bir Docker Engine gerekir."
+    },
+    {
+     "title": "Depoyu klonla",
+     "detail": "Ortamların tüm koleksiyonunu al."
+    },
+    {
+     "title": "Bir CVE dizinine gir",
+     "detail": "Her zafiyetli uygulama/sürüm, hatayı açıklayan bir README ile kendi klasöründe yaşar."
+    },
+    {
+     "title": "Ortamı ayağa kaldır",
+     "detail": "Zafiyetli yığını arka planda başlat."
+    },
+    {
+     "title": "localhost'a karşı istismar et",
+     "detail": "Klasördeki README'yi izle; hedef yerel bir portta açılır (ör. 127.0.0.1:8080)."
+    },
+    {
+     "title": "Kaldır",
+     "detail": "İşin bitince ortamı her zaman yok et ki zafiyetli bir servis ortada kalmasın."
+    }
+   ],
+   "workflow": [
+    "CVE başına README'yi oku; etkilenen sürümü ve tam PoC'u belgeler.",
+    "Yığını ayağa kaldır ve servisin eşlenen portunda yanıt verdiğini doğrula.",
+    "Belgelenen exploit isteğini gönder, ardından kök nedeni anlamak için değiştir.",
+    "Exploit'in etkisini görmek için konteyner günlüklerini/dosya sistemini incele, sonra kaldır."
+   ],
+   "tips": [
+    "Bu konteynerler bilerek zafiyetlidir; onları yalıtılmış bir ana makinede çalıştır, asla herkese açık bir arayüzde değil.",
+    "Eşlenen portlar ortama göre değişir; taramadan önce portu doğrulamak için compose dosyasını oku.",
+    "Vulhub'ı Gedik kayıtlarıyla eşleştir: bülteni anladığını doğrulamak için CVE'yi burada yeniden üret."
+   ]
+  },
+  "juice-shop": {
+   "pricing": "Ücretsiz ve açık kaynak.",
+   "summary": "OWASP Top 10'un tamamını ve fazlasını kapsayan, bilerek güvensiz bırakılmış modern tek sayfalık bir JavaScript mağazası. Kendi sunucunda barındırılır; yerleşik bir puan tablosu ve kademeli ipuçlarıyla bir CTF işlevi de görür.",
+   "getting_started": [
+    {
+     "title": "Yerelde çalıştır",
+     "detail": "En kolayı Docker ile; uygulama ardından 3000 portunda hizmet verir."
+    },
+    {
+     "title": "Mağazayı aç",
+     "detail": "http://localhost:3000 adresine git ve önce sıradan bir kullanıcı gibi gez."
+    },
+    {
+     "title": "Puan tablosunu bul",
+     "detail": "Gizli puan tablosu her görevi takip eder; onu keşfetmek başlı başına ilk görevdir."
+    },
+    {
+     "title": "Görevleri çöz",
+     "detail": "Bir zafiyeti tamamlamak (ör. bir enjeksiyon) puan tablosuna kendiliğinden işlenir; elle bayrak girişi yoktur."
+    }
+   ],
+   "workflow": [
+    "Ön yüzün arkasındaki REST API'yi görmek için tek sayfa uygulamayı Burp/ZAP üzerinden geçir.",
+    "Uç noktaları haritala, ardından her OWASP kategorisini sistemli biçimde hedefle.",
+    "Kademeli ipucu sistemini (önce metin, sonra kod, sonra video) yalnızca takıldığında kullan.",
+    "İlerlemeyi puan tablosunda izle ve daha zor altı yıldızlı görevler dahil %100'ü hedefle."
+   ],
+   "tips": [
+    "Mantığın çoğu istemci tarafı JS'te ve /api ile /rest uç noktalarındadır; paketlenmiş JS'i oku.",
+    "Görev bildirimleri yapılandırılabilir; çözümler belli olsun diye onları aç.",
+    "OWASP Top 10 ile birebir eşleştiği için öğretmekte harikadır."
+   ]
+  },
+  "dvwa": {
+   "pricing": "Ücretsiz ve açık kaynak.",
+   "summary": "Damn Vulnerable Web Application: her biri seçilebilen dört güvenlik seviyesinde sunulan klasik zafiyetlere (SQLi, XSS, komut enjeksiyonu, dosya yükleme) sahip küçük bir PHP/MySQL uygulaması. Web temelleri için kanonik eğitim hedefi.",
+   "getting_started": [
+    {
+     "title": "Kur",
+     "detail": "En hızlı kurulum için Docker ile çalıştır; uygulama konteynerin 80 portunda hizmet verir."
+    },
+    {
+     "title": "Veritabanını kur",
+     "detail": "Uygulamaya git, admin/password ile giriş yap ve kurulum sayfasında 'Create / Reset Database'e tıkla."
+    },
+    {
+     "title": "Bir güvenlik seviyesi seç",
+     "detail": "DVWA Security ile Low/Medium/High/Impossible ayarla; her seviye tüm modüllerin zorluğunu artırır."
+    },
+    {
+     "title": "Modülleri çöz",
+     "detail": "Sol menüdeki her öğe bir zafiyet sınıfıdır; puan tablosu yoktur, ders seviyeleri karşılaştırmaktır."
+    }
+   ],
+   "workflow": [
+    "Ham hatayı görmek için her modülü Low'da, kısmi düzeltmeleri aşmak için Medium/High'da çöz.",
+    "Seviye başına zafiyetli ve sağlamlaştırılmış kodu karşılaştırmak için 'View Source' düğmesini oku.",
+    "Hatanın nasıl düzeltilmesi gerektiğinin referansı olarak Impossible seviyesini kullan.",
+    "Payload'ları tekrarlamak ve kurcalamak için istekleri bir vekilden geçir."
+   ],
+   "tips": [
+    "Impossible seviyesi bilerek güvenlidir; doğru düzeltmeyi öğrenmek için kullan.",
+    "DVWA'yı kesinlikle yerelde tut; tasarımı gereği kolayca istismar edilir.",
+    "Daha derin teori için her modülü eşleşen PortSwigger konusuyla birlikte çalış."
+   ]
+  },
+  "cyberdefenders": {
+   "pricing": "Ücretsiz görevler (CyberDefenders Blue Team lab'ları); ek içerik ve kariyer yolları için abonelik.",
+   "summary": "Mavi takım/DFIR odaklı platform: soru güdümlü soruşturmalarla indirilebilir kalıntılar (PCAP'ler, bellek imajları, disk imajları, günlükler). Saldırı alanlarının savunma tarafındaki karşılığı.",
+   "getting_started": [
+    {
+     "title": "Kaydol",
+     "detail": "Blue Team lab'larına erişmek ve puanları takip etmek için ücretsiz bir hesap oluştur."
+    },
+    {
+     "title": "Bir lab/CTF seç",
+     "detail": "Her lab indirilebilir bir kanıt paketi ve bir senaryo özeti sunar."
+    },
+    {
+     "title": "Kalıntıları indir",
+     "detail": "Arşivin hash'ini doğrula, yalıtılmış bir analiz dizinine çıkar."
+    },
+    {
+     "title": "Soruları yanıtla",
+     "detail": "Soruşturmalar her soruya kesin yanıtlar (hash'ler, IP'ler, zaman damgaları) göndererek puanlanır."
+    }
+   ],
+   "workflow": [
+    "Senaryoyu ve soru setini oku; sorular neye bakacağını tanımlar.",
+    "Kalıntı başına doğru aracı seç: PCAP için Wireshark/tshark, bellek için Volatility, disk için Autopsy.",
+    "Bir zaman çizelgesini doğrulamak için kalıntılar arasında geçiş yap.",
+    "Tam biçimli yanıtlar gönder; çoğu büyük/küçük harfe ve biçime duyarlıdır."
+   ],
+   "tips": [
+    "İndirilen her kalıntıya canlı bir zararlı yazılım gibi davran: yalıtılmış bir VM'de analiz et.",
+    "Yanıtlar çoğu zaman tam zaman damgaları/hash'ler gerektirir; yeniden yazma, kopyala.",
+    "GCFA/GCIH tarzı soruşturma becerileri için harika bir hazırlık."
+   ]
+  },
+  "letsdefend": {
+   "pricing": "Sınırlı uyarılarla ücretsiz katman; tam SOC analisti yolları ve tüm soruşturmalar için abonelik.",
+   "summary": "Simüle edilmiş bir SOC: tarayıcıdaki bir SIEM/EDR'de canlı hissettiren bir uyarı kuyruğunu işler, soruşturur ve vakaları kapatırsın. Mavi takım önceliklendirmesini, tespiti ve olay yönetimini uygulamalı öğretir.",
+   "getting_started": [
+    {
+     "title": "Kaydol",
+     "detail": "Bir hesap oluştur; ücretsiz katman uyarı kuyruğunun ve bazı eğitimlerin tadını verir."
+    },
+    {
+     "title": "Monitoring kuyruğunu aç",
+     "detail": "Uyarılar uç nokta, günlük ve e-posta bağlamıyla simüle bir SOC konsoluna düşer."
+    },
+    {
+     "title": "Bir uyarıyı soruştur",
+     "detail": "Doğru/yanlış pozitif olduğunu belirlemek için yerleşik araçları (günlük arama, uç nokta, e-posta analizi, sandbox) kullan."
+    },
+    {
+     "title": "Bir kararla kapat",
+     "detail": "Uyarıyı sınıflandır ve soruşturmayı belgele; platform yönetimini puanlar."
+    }
+   ],
+   "workflow": [
+    "Uyarıyı önceliklendir: ne tetiklendi, hangi makinede/kullanıcıda ve neden.",
+    "Bağlam kurmak için ilgili günlükleri, uç nokta etkinliğini ve e-posta başlıklarını çek.",
+    "Şüpheli dosyaları/URL'leri verilen sandbox'ta çalıştır.",
+    "Doğru/yanlış pozitife karar ver, gerekirse sınırla ve vaka notlarını yaz."
+   ],
+   "tips": [
+    "Tutarlı bir önceliklendirme yöntemi izle; puanlama yalnızca nihai kararı değil süreci ödüllendirir.",
+    "E-posta ve uç nokta soruşturmaları aynı kanıtı kullanır; ayrı ayrı analiz etmek yerine ilişkilendir.",
+    "Teoriden gerçek bir SOC analisti rolüne iyi bir köprü."
+   ]
+  },
+  "offsec-proving-grounds": {
+   "pricing": "Proving Grounds Play (ücretsiz, topluluk makineleri); OffSec tarafından incelenmiş, OSCP tarzı makinelerle Proving Grounds Practice (ücretli).",
+   "summary": "OffSec'in uygulamalı alanları. Play, dönüşümlü ücretsiz bir topluluk makinesi setidir; Practice, resmî çözümleri olan, OSCP ile uyumlu seçilmiş bir settir ve gerçek OSCP sınav ortamına en yakın pratiktir.",
+   "getting_started": [
+    {
+     "title": "Play ya da Practice seç",
+     "detail": "Play sınırlı eşzamanlı makineyle ücretsizdir; Practice abonelikli ve OSCP uyumludur."
+    },
+    {
+     "title": "VPN paketini indir",
+     "detail": "Verilen OpenVPN yapılandırmasıyla kendi Kali'nden bağlan."
+    },
+    {
+     "title": "Bir makine başlat",
+     "detail": "IP'sini ve (Practice'te) zorluğunu/puanını almak için panodan bir makine başlat."
+    },
+    {
+     "title": "Bayrakları gönder",
+     "detail": "local.txt ve proof.txt'yi al ve panoda gönder; Practice'te ipuçları ve çözümler mevcuttur."
+    }
+   ],
+   "workflow": [
+    "Yöntemli numaralandır; PG makineleri akıllıca exploit'lerden çok kapsamlı servis numaralandırmasını ödüllendirir.",
+    "Bir dayanak noktası al, local.txt'yi al, ardından proof.txt için yüksel.",
+    "Sınav kısıtlamalarına uymak için OSCP hazırlığı olarak kullandığın makinelerde Metasploit'ten kaçın.",
+    "Yöntemini geliştirmek için resmî çözümleri yalnızca çözdükten sonra kullan."
+   ],
+   "tips": [
+    "Practice makineleri yazara ve puana göre etiketlidir; OffSec'in yazdıkları sınava en çok benzeyenlerdir.",
+    "Sınav otomatik araçları kısıtlar; doğru alışkanlıkları kazanmak için PG'de elle yolu çalış.",
+    "Disiplinli bir not/ekran görüntüsü akışı tut; OSCP raporunun gerektirdiği beceri de budur."
+   ]
+  },
+  "pwn-college": {
+   "pricing": "Ücretsiz ve açık; Arizona State Üniversitesi tarafından hazırlanır.",
+   "summary": "İkili istismar ve düşük seviyeli güvenlik için ücretsiz, üniversite düzeyinde bir müfredat. Yapılandırılmış 'dojo'lar ve modüller seni assembly ve shellcode'dan heap istismarına, çekirdeğe ve ötesine, yüzlerce puanlanan görevle götürür.",
+   "getting_started": [
+    {
+     "title": "Bir kimlikle kaydol",
+     "detail": "Dojo ilerlemesini takip etmek için kaydol ve gerekli kimlik sağlayıcısını bağla."
+    },
+    {
+     "title": "Giriş dojo'suna başla",
+     "detail": "İstismardan önce temel modüllerle (program etkileşimi, assembly, bellek) başla."
+    },
+    {
+     "title": "Bir görev başlat",
+     "detail": "Her görev, hedef ikilinin önceden yüklendiği bir çalışma alanı (web VS Code / terminal) verir."
+    },
+    {
+     "title": "Bayrağı al",
+     "detail": "Bayrak dosyasını okumak için ikiliyi istismar et; görevi çözülmüş işaretlemek için bayrağı gönder."
+    }
+   ],
+   "workflow": [
+    "Modülün kısa dersini izle, ardından görevlerini sırayla yap.",
+    "Her ikiliyi GDB/pwndbg ile analiz et ve amaçlanan ilkeli anla.",
+    "Exploit'i verilen hedefe karşı pwntools ile yaz.",
+    "Dojo dojo ilerle; sonraki modüller önceki ilkelleri bildiğini varsayar."
+   ],
+   "tips": [
+    "Verilen çalışma alanında araç zinciri ve doğru libc zaten var; hedefle eşleşsin diye exploit'leri orada geliştir.",
+    "Heap modülleri sürüme özeldir; görevin getirdiği glibc davranışıyla eşleştir.",
+    "Tam bir kurstur; onu tek tek CTF görevleri değil bir müfredat olarak gör."
+   ]
+  },
+  "cryptohack": {
+   "pricing": "Ücretsiz.",
+   "summary": "Modern kriptografiyi ona saldırarak öğrenmek için oyunlaştırılmış bir platform: blok şifreler, RSA, eliptik eğriler, Diffie-Hellman ve daha fazlası, Python güdümlü görevlerle. Pratik kripto saldırısı sezgisi kazanmak için en iyi yer.",
+   "getting_started": [
+    {
+     "title": "Kaydol",
+     "detail": "Çözümleri takip etmek ve kategoriler arasında ilerlemek için bir hesap oluştur."
+    },
+    {
+     "title": "Introduction/General ile başla",
+     "detail": "İlk bölümler matematik ağırlıklı saldırılardan önce kodlamaları, XOR'u ve araçları öğretir."
+    },
+    {
+     "title": "Python oyun alanını kullan",
+     "detail": "Görevler, çözümleri (çoğu zaman verilen bir ağ servisine karşı) pycryptodome ile Python'da betiklemeni bekler."
+    },
+    {
+     "title": "Bayrağı gönder",
+     "detail": "Bayraklar crypto{...} biçimindedir; şemayı kırarak kurtar ve puan almak için gönder."
+    }
+   ],
+   "workflow": [
+    "Görevin kriptografik kurulumunu oku ve zayıflık sınıfını belirle.",
+    "Saldırının prototipini Python'da yap; etkileşimliyse görev servisine pwntools/soketlerle bağlan.",
+    "Uzak sunucuya göndermeden önce bilinen değerlerle yerelde doğrula.",
+    "Kavramlar oturdukça simetrikten RSA'ya ve eliptik eğri bölümlerine tırman."
+   ],
+   "tips": [
+    "pycryptodome ve sympy kur; çoğu çözüm elle matematik değil kısa bir betiktir.",
+    "'Starter' RSA ve ECC setleri her kripto CTF'inde tekrar kullanacağın saldırıları içerir.",
+    "Çözüm betiklerinden bir kütüphane tut; tekrar kullanılabilir saldırı ilkellerine dönüşürler."
+   ]
+  },
+  "exploit-education": {
+   "pricing": "Ücretsiz ve açık kaynak.",
+   "summary": "Bellek bozulması ve yetki yükseltme temellerini kontrollü, iyi belgelenmiş bir ilerleyişle öğreten indirilebilir VM'ler (Phoenix, Nebula, Fusion). Phoenix, Protostar'ın modern 32/64 bit halefidir.",
+   "getting_started": [
+    {
+     "title": "Bir VM indir",
+     "detail": "Phoenix (modern) imajını al; Nebula/Fusion yetki yükseltmeyi ve ileri istismarı kapsar."
+    },
+    {
+     "title": "Yalıtılmış başlat",
+     "detail": "VirtualBox/VMware'de host-only ağda çalıştır; belgelenen kimlik bilgileriyle giriş yap."
+    },
+    {
+     "title": "Görev ikililerini aç",
+     "detail": "Görevler sabit bir yolda bulunur; her birinin kaynağı web sitesinde verilmiştir."
+    },
+    {
+     "title": "Yerelde istismar et",
+     "detail": "Her seviyenin hedefi yürütmeyi kontrol etmek ya da korunan bir değeri okumaktır; uzak puan tablosu yoktur."
+    }
+   ],
+   "workflow": [
+    "Tam hatayı görmek için seviyenin yayımlanmış kaynağını oku.",
+    "Çökmeyi GDB'de yeniden üret, ardından onu kontrol edecek girdiyi hazırla.",
+    "VM'in mimarisine uyan exploit'i kur (shellcode ya da ret2libc/ROP).",
+    "Yığından biçim dizgesine ve heap seviyelerine ilerle."
+   ],
+   "tips": [
+    "Phoenix hem 32 hem 64 bit derlemelerle gelir; öğrenmek istediğin mimariyi seç.",
+    "Kaynak bilerek verilmiştir; konu tersine mühendislik değil mekaniktir.",
+    "pwn.college'ın daha zor, kaynaksız heap çalışmalarından önce sağlam bir köprü."
+   ]
+  },
+  "ctftime": {
+   "pricing": "Ücretsiz.",
+   "summary": "CTF yarışmalarının, takımlarının ve sıralamalarının küresel dizini. Kendisi görev barındırmaz; canlı ve yaklaşan CTF'leri bulduğun, etkinlik çözümlerini okuduğun ve takım performansını izlediğin yerdir. Bireysel pratikten rekabetçi, takım tabanlı oyuna geçmek için vazgeçilmez.",
+   "getting_started": [
+    {
+     "title": "Yaklaşan etkinliklere göz at",
+     "detail": "Takvim, kayıtlı her CTF'i biçimi (Jeopardy/Attack-Defense), ağırlığı ve zamanlamasıyla listeler."
+    },
+    {
+     "title": "Bir takım kur ya da katıl",
+     "detail": "Bir takım profili kaydet; ağırlıklı CTF puanları takımının yıllık sıralamasına eklenir."
+    },
+    {
+     "title": "Bir etkinliğe kaydol",
+     "detail": "Her etkinlik, gerçekten kaydolup oynadığın düzenleyicinin kendi platformuna bağlanır."
+    },
+    {
+     "title": "Geçmiş çözümleri oku",
+     "detail": "Bir etkinlikten sonra çözüm yazıları görev başına toplanır; seviye atlamak için onları incele."
+    }
+   ],
+   "workflow": [
+    "Takvimi saat dilimine ve kaldırabileceğin etkinlik ağırlığına göre filtrele.",
+    "Başlamadan önce takımı koordine et ve kategorileri güçlü yönlere göre böl.",
+    "Düzenleyicinin platformunda oyna; CTFtime'ı yalnızca keşif ve puan bağlamı için kullan.",
+    "Çözümleri tekrar kullanılabilir tekniğe çevirmek için sonrasında çözüm yazıları yayımla/oku."
+   ],
+   "tips": [
+    "Etkinlik 'ağırlığı' bir çözümün küresel sıralamayı ne kadar etkilediğini ölçekler; yüksek ağırlık daha güçlü rekabet demektir.",
+    "Attack-Defense etkinlikleri yalnızca çözmeyi değil, altyapı/servis yamalama becerilerini de gerektirir.",
+    "Paylaşılan bir takım notları/çözüm deposu kur; birikerek büyüyen bilgi asıl ödüldür."
+   ]
+  },
+  "pwnable": {
+   "pricing": "Ücretsiz.",
+   "summary": "İki köklü ikili istismar wargame'i. pwnable.kr yaklaşılabilir ve temalı aşamalar boyunca SSH güdümlüdür; pwnable.tw daha zordur, modern önlemlerle uzak servis istismarıdır. Birlikte tüm pwn beceri eğrisini kapsarlar.",
+   "getting_started": [
+    {
+     "title": "Kaydol (pwnable.tw) / bir oyuncak seç (pwnable.kr)",
+     "detail": "pwnable.kr görevleri aşamalara ayırır (Toddler's Bottle'dan yukarı); pwnable.tw bayrak göndermek için hesap ister."
+    },
+    {
+     "title": "Göreve bağlan",
+     "detail": "pwnable.kr seviyeleri SSH girişleridir; pwnable.tw görevleri nc ile ulaştığın uzak servislerdir."
+    },
+    {
+     "title": "İkiliyi al",
+     "detail": "Analiz için görev ikilisini (ve verildiğinde libc'yi) yerele kopyala."
+    },
+    {
+     "title": "Uzak sunucuyu istismar et",
+     "detail": "Yerelde pwntools ile geliştir, ardından bayrağı okumak için exploit'i canlı servise karşı çalıştır."
+    }
+   ],
+   "workflow": [
+    "İkiliyi ve verilen libc'yi al; korumaları checksec ile kontrol et.",
+    "Mantığı tersine çevir ve zafiyetli ilkeli bul.",
+    "Bir pwntools exploit'i kur; heap/ret2libc çalışması için uzak libc ile birebir eşleş.",
+    "Uzaktan çalıştır ve kurtarılan bayrağı gönder."
+   ],
+   "tips": [
+    "pwnable.tw tam libc'yi verir; yerel ve uzak ofsetlerin eşleşsin diye onu bilinen ofsetli bir yükleyiciyle kullan.",
+    "pwnable.kr Toddler's Bottle ile başla; ret2libc/ROP rahat geldiğinde pwnable.tw'ye geç.",
+    "Tek bir betik hem yerelde hem uzakta çalışsın diye G/Ç'yi pwntools'un process/remote geçişiyle otomatikleştir."
+   ]
+  },
+  "btlo": {
+   "pricing": "Ücretsiz görevler; soruşturma lab'ları ve tüm katalog için abonelik (Pro).",
+   "summary": "DFIR, SIEM, tehdit istihbaratı, zararlı yazılım analizi ve oltalamayı kapsayan savunma görevleri ve çok aşamalı soruşturmalar. Gönderilen yanıtlarla puanlanan, tarayıcı tabanlı lab'lar ve indirilebilir görevler.",
+   "getting_started": [
+    {
+     "title": "Kaydol",
+     "detail": "Bir hesap oluştur; ücretsiz 'Challenges' soru-cevap şeklindedir, Pro uygulamalı 'Investigations' ekler."
+    },
+    {
+     "title": "Challenge ya da Investigation seç",
+     "detail": "Challenges kalıntılar ve sorular verir; Investigations araçlarla donatılmış tam bir tarayıcı makinesi sağlar."
+    },
+    {
+     "title": "Kanıt üzerinde çalış",
+     "detail": "Verilen günlükleri/PCAP'i/belleği/örnekleri uygun araçlarla analiz et."
+    },
+    {
+     "title": "Puanlanan yanıtları gönder",
+     "detail": "Her soru puanlanır; yeniden denemeler puana mal olabilir, göndermeden önce doğrula."
+    }
+   ],
+   "workflow": [
+    "Kalıntılara dalmadan önce senaryonun ve soruların kapsamını belirle.",
+    "Kanıt türü başına doğru analiz aracını kullan ve bir zaman çizelgesi kur.",
+    "Yanıtlamadan önce bulguları kaynaklar arasında doğrula.",
+    "Soruşturmayı gerçek bir olay müdahale raporu gibi belgele."
+   ],
+   "tips": [
+    "Yanıtlar büyük/küçük harfe ya da biçime duyarlı olabilir ve yeniden denemeler puanını düşürebilir; iki kez kontrol et.",
+    "Investigations (Pro), soru-cevap görevlerinden çok gerçek olay müdahalesine yakındır.",
+    "Dengeli bir mavi takım rotasyonu için CyberDefenders ve LetsDefend'i tamamlar."
+   ]
+  },
+  "vulnerability-lab": {
+   "pricing": "Okumak ücretsiz; bir araştırma/bülten ve koordinasyon platformu olarak Evolution Security GmbH tarafından işletilir.",
+   "summary": "Bir pratik alanı değil, bir zafiyet araştırma ve sorumlu ifşa platformu: PoC'li herkese açık bir bülten veritabanı, bir araştırmacı topluluğu ve sıralaması, bug bounty program listeleri ve yeni bulgular için gönderim/koordinasyon. Gerçek dünya bültenlerinin ve ifşa pratiğinin kaynağı olarak kullan.",
+   "getting_started": [
+    {
+     "title": "Bülten kategorilerine göz at",
+     "detail": "Bültenler Web-Application, Mobile, Remote, Local, Vendor ve Website olarak, her biri önem derecesi ve bir PoC ile sıralanmıştır."
+    },
+    {
+     "title": "PoC'leri ve raporları oku",
+     "detail": "Zafiyet türünü, etkilenen ürünü ve kavram kanıtını incelemek için tek tek bültenleri aç."
+    },
+    {
+     "title": "Katılmak için kaydol",
+     "detail": "Bulgu göndermek ve araştırmacı sıralamasında görünmek için bir hesap oluştur."
+    },
+    {
+     "title": "Bug bounty listesini kullan / gönder",
+     "detail": "Bug Bounty List programlara yönlendirir; Submit akışı kendi bulgularının sorumlu ifşasını koordine eder."
+    }
+   ],
+   "workflow": [
+    "Bir külliyat gibi gör: bir ürün/hata sınıfı seç ve gerçek istismar kalıplarını öğrenmek için bültenlerini oku.",
+    "Seçtiğin bir bülteni canlı hedeflere karşı değil, kendi yalıtılmış lab'ında (ör. Vulhub ya da yerel bir kurulumla) yeniden üret.",
+    "Özgün araştırma için, yetkili kapsam açısından gönderim/koordinasyon sürecini ve bounty listesini izle.",
+    "Bültenleri Gedik kayıtlarına bağlamak için CVE kimlikleriyle çapraz kontrol et."
+   ],
+   "tips": [
+    "Bu bir ifşa/bülten sitesidir, sandbox değil; burada listelenen üçüncü taraf canlı sistemlere izinsiz teknik deneme.",
+    "PoC'ler gerçektir; onları yalnızca sahibi olduğun ortamlarda doğrula.",
+    "Bültenlerin ve sorumlu ifşanın gerçekte nasıl yazıldığını incelemek için iyidir."
+   ]
+  },
+  "hacking-lab": {
+   "pricing": "Ücretsiz pratik görevleri ve herkese açık etkinlikler; Compass Security üzerinden ücretli takım/kurumsal siber poligon eğitimi.",
+   "summary": "Kullanıcının 'cyberlab' ifadesini, Compass Security'nin web tabanlı Cyber Range'i Hacking-Lab olarak yorumluyoruz. Bayrak gönderme puan tablosuyla tarayıcıdan erişilen görevler (web, kripto, adli bilişim, tersine mühendislik), barındırılan CTF etkinlikleri ve saldırı/savunma tatbikatları sunar; ücretsiz pratik için yerel VPN gerekmez.",
+   "getting_started": [
+    {
+     "title": "Bir hesap oluştur",
+     "detail": "hacking-lab.com'a kaydol; ücretsiz pratik görevleri hemen kullanılabilir."
+    },
+    {
+     "title": "Pratik kataloğunu aç",
+     "detail": "Ücretsiz bir görev seç ya da kişisel bir lab başlat; gerektiğinde bir tarayıcı kabuğu sana terminal verir."
+    },
+    {
+     "title": "Çöz ve bayrakları gönder",
+     "detail": "Görevi tarayıcıda çöz ve puan almak ve tamamlamayı izlemek için bayrağı gönder."
+    },
+    {
+     "title": "CTF etkinliklerine katıl",
+     "detail": "Yarışmaların kendi görevleri, dinamik puanlaması ve ayrı lider tabloları vardır; herkese açık lider tablosuna katıl ya da gizli kal."
+    }
+   ],
+   "workflow": [
+    "Konuya göre ücretsiz bir görev seç ve özetini oku.",
+    "Hedefe karşı verilen tarayıcı lab'ını/kabuğunu ya da kendi araçlarını kullan.",
+    "İlerlemek için bayrakları gönder; puanlar ve tamamlama hesap başına izlenir.",
+    "Süreli, rekabetçi pratik için barındırılan CTF etkinliklerine gir."
+   ],
+   "tips": [
+    "Ücretsiz pratik kataloğu tarayıcı tabanlıdır, başlamak için VPN/LiveCD gerekmez.",
+    "CTF etkinliği sonuçları ücretsiz pratik ilerlemesinden ayrı tutulur.",
+    "Not: Başka ürünlere de 'CyberLab' deniyor; bu kayıt, en iyi desteklenen eşleşme olan tanınmış Compass Security Hacking-Lab Cyber Range'dir."
+   ]
+  },
+  "hacktricks": {
+   "pricing": "Ücretsiz ve açık.",
+   "summary": "Fiilî saldırı güvenliği el kitabı: her servisi, platformu ve yetki yükseltme yolunu test etmek için kapsamlı, yönteme dayalı notlar. Bir sızma testinin akışına göre, porttan pwn'a kadar düzenlenmiştir.",
+   "getting_started": [
+    {
+     "title": "İki ağacı yer imlerine ekle",
+     "detail": "HackTricks (pentest yöntemi) ve Cloud kitabı ayrıdır; hangisine ihtiyacın olduğunu bil."
+    },
+    {
+     "title": "Port/servise göre gezin",
+     "detail": "Açık bir port bulduğunda, tam numaralandırma/istismar kontrol listesi için onun HackTricks sayfasını aç."
+    },
+    {
+     "title": "Yetki yükseltme kontrol listelerini izle",
+     "detail": "Linux ve Windows yerel yetki yükseltme sayfaları baştan sona çalıştırılacak adım adım kontrol listeleridir."
+    }
+   ],
+   "workflow": [
+    "Tarama sonuçlarını eşleşen servis sayfasına bağla ve kontrol listesini uygula.",
+    "Onu baştan sona okunacak bir eğitim olarak değil, bir makine sırasında başvuru kaynağı olarak kullan.",
+    "Komutları güncel araç sürümlerine karşı kontrol et; wiki hızlı değişir.",
+    "Yapıştırmaya hazır payload'lar için PayloadsAllTheThings ile birlikte kullan."
+   ],
+   "tips": [
+    "İçerik aynaları değişir; kanonik ev book.hacktricks.wiki'dir.",
+    "Windows yerel yetki yükseltme ve AD sayfaları mevcut en eksiksiz kontrol listeleri arasındadır.",
+    "Onu kesin doğru değil ipucu olarak gör; her tekniğin hedefinin sürümüne uyduğunu doğrula."
+   ]
+  },
+  "payloadsallthethings": {
+   "pricing": "Ücretsiz ve açık kaynak.",
+   "summary": "Her yaygın web ve enjeksiyon zafiyeti için seçilmiş payload'lar ve atlatmalar ile yöntem notları içeren bir depo. Bir hata sınıfını belirledikten sonra çalışan payload'lara ihtiyacın olduğunda başvurulan kopyala-yapıştır cephaneliği.",
+   "getting_started": [
+    {
+     "title": "Klonla ya da GitHub'da gez",
+     "detail": "Her zafiyet sınıfının payload'ları ve teknikleri içeren bir README ile kendi dizini vardır."
+    },
+    {
+     "title": "Hata sınıfı klasörünü bul",
+     "detail": "Seçilmiş payload'lar ve WAF atlatmaları için ör. 'SQL Injection' ya da 'Server Side Template Injection'ı aç."
+    },
+    {
+     "title": "Payload'ı uyarla",
+     "detail": "Payload'lar başlangıç noktasıdır; göndermeden önce kodlamayı/bağlamı hedefe göre ayarla."
+    }
+   ],
+   "workflow": [
+    "Hata sınıfını belirle, eşleşen klasörü aç.",
+    "Arka uca/motora uyan payload'ları seç (ör. doğru SSTI motoru, SQLi için doğru veritabanı).",
+    "Filtrelere göre ayarlayarak payload'ları Burp Repeater'da yinele.",
+    "Hedefe özel notlarla kendi çatalını (fork) tut."
+   ],
+   "tips": [
+    "Payload'ları tam teknolojiye göre seç; bir Jinja2 SSTI payload'ı Twig'de çalışmaz.",
+    "Basit bir payload engellendiğinde WAF atlatma bölümleri altın değerindedir.",
+    "PortSwigger teorisini ve HackTricks yöntemini harika tamamlar."
+   ]
+  },
+  "gtfobins": {
+   "pricing": "Ücretsiz ve açık kaynak.",
+   "summary": "Yerel güvenlik kısıtlamalarını atlatmak için kötüye kullanılabilen Unix ikililerinin aranabilir bir listesi: kısıtlı kabuklardan kaçmak, sudo/SUID ile yükselmek ve dosya okuyup yazmak. Linux yetki yükseltme sırasında vazgeçilmez.",
+   "getting_started": [
+    {
+     "title": "İkilini bul",
+     "detail": "Sitede çalıştırabildiğin bir ikiliyi ara (sudo, SUID ya da kısıtlı bir kabuk üzerinden)."
+    },
+    {
+     "title": "Kötüye kullanım işlevini seç",
+     "detail": "İşleve göre filtrele: Shell, Sudo, SUID, File read/write, Command vb."
+    },
+    {
+     "title": "Tek satırlık komutu uygula",
+     "detail": "Bağlama uygun tam çağrıyı (ör. sudo varyantı) kopyala ve hedefte çalıştır."
+    }
+   ],
+   "workflow": [
+    "Hedefte sudo haklarını (sudo -l) ve SUID ikililerini numaralandır.",
+    "Her adayı bir yükseltme ilkeli için GTFOBins'te ara.",
+    "Bir kabuk almak ya da korunan dosyaları okumak için eşleşen işlevin (Sudo/SUID) tek satırlık komutunu kullan.",
+    "İstismar edilebilir ikiliyi hızla görmek için LinPEAS çıktısıyla zincirle."
+   ],
+   "tips": [
+    "İşlevi ikiliyi nasıl çağırabildiğine göre seç; sudo ve SUID payload'ları farklıdır.",
+    "Listelenen her ikili hedefinde mevcut/yetkili olmayabilir; önce doğrula.",
+    "LOLBAS projesi Windows karşılığıdır."
+   ]
+  },
+  "lolbas": {
+   "pricing": "Ücretsiz ve açık kaynak.",
+   "summary": "Living Off The Land Binaries, Scripts and Libraries: indirme, çalıştırma, atlatma ve kalıcılık için kötüye kullanılabilen imzalı Windows ikililerini kataloglar. GTFOBins'in Windows karşılığı; gizlenme ve saldırı sonrası işlerin merkezinde.",
+   "getting_started": [
+    {
+     "title": "İkiliye ya da işleve göre ara",
+     "detail": "Yerel bir Windows ikilisine (ör. certutil, mshta) bak ya da Execute/Download/AWL-bypass'a göre filtrele."
+    },
+    {
+     "title": "Kötüye kullanım komutunu oku",
+     "detail": "Her kayıt tam komut satırını ve eşleştiği ATT&CK tekniğini verir."
+    },
+    {
+     "title": "Hedefte kullan",
+     "detail": "Normal etkinliğe karışırken payload bırakmak/çalıştırmak için bu imzalı ikilileri tercih et."
+    }
+   ],
+   "workflow": [
+    "Gereken işleme karar ver (indirme, çalıştırma, uygulama izin listesini atlatma).",
+    "Bunu sağlayan ve hedef Windows sürümünde bulunan bir LOLBin bul.",
+    "Belgelenen komutu çalıştır; raporlama için eşleşen ATT&CK tekniğini not et.",
+    "İzini azaltmak için 'living off the land' teknikleriyle birleştir."
+   ],
+   "tips": [
+    "Kayıtlar MITRE ATT&CK'e eşlenir; bu bağı kırmızı takım raporlarında kullan.",
+    "Kullanılabilirlik Windows sürümüne göre değişir; ikilinin hedefte bulunduğunu doğrula.",
+    "Tespit ekipleri de aynı listeyi kullanır; bunların izlendiğini varsay."
+   ]
+  },
+  "mitre-attack": {
+   "pricing": "Ücretsiz.",
+   "summary": "Bir matris (Enterprise, Mobile, ICS) halinde düzenlenmiş, dünya çapında kullanılan bir saldırgan taktik ve teknik bilgi tabanı. Teknikleri adlandırmak, aralarında gezinmek ve eşlemek, kırmızı takım kapsamını planlamak ve tespitleri yapılandırmak için kullan.",
+   "getting_started": [
+    {
+     "title": "Yapıyı öğren",
+     "detail": "Taktikler 'neden'dir (sütunlar: Initial Access -> Impact); teknikler/alt teknikler 'nasıl'dır (hücreler)."
+    },
+    {
+     "title": "Matriste gez",
+     "detail": "Enterprise matrisinden başla ve tekniklerini görmek için bir taktik sütununa in."
+    },
+    {
+     "title": "Bir teknik sayfası aç",
+     "detail": "Her teknik (ör. Txxxx) prosedürleri, tespitleri ve önlemleri listeler."
+    },
+    {
+     "title": "Navigator'ı kullan",
+     "detail": "ATT&CK Navigator, kapsamı ya da bir saldırganın TTP'lerini eşlemek için katmanlar oluşturup renklendirmeni sağlar."
+    }
+   ],
+   "workflow": [
+    "Uyguladığın/gözlemlediğin bir prosedürü bir teknik kimliğine eşle.",
+    "Saldırı (prosedürler) ile savunma (tespitler/önlemler) arasında geçiş için teknik sayfalarını kullan.",
+    "Kırmızı takım kapsamını ya da tehdit grubu emülasyonunu izlemek için bir Navigator katmanı kur.",
+    "Saldırı ve savunma aynı dili konuşsun diye raporlarda teknik kimliklerine başvur."
+   ],
+   "tips": [
+    "Varsa her zaman alt tekniği belirt; üst teknikten daha kesindir.",
+    "Bir APT grubunun bilinen TTP'lerini tespitlerinle karşılaştırmak için Navigator katmanlarını kullan.",
+    "LOLBAS/GTFOBins kayıtları ATT&CK tekniklerine bağlanır; bulguları yapılandırmak için bunu kullan."
+   ]
+  },
+  "owasp-wstg": {
+   "pricing": "Ücretsiz ve açık kaynak.",
+   "summary": "OWASP Web Security Testing Guide: web uygulamalarını değerlendirmek için yapılandırılmış bir yöntem ve test senaryosu kataloğu. Her teste sabit bir kimlik (WSTG-xxxx) verir; değerlendirmeler tekrarlanabilir ve raporlanabilir olur.",
+   "getting_started": [
+    {
+     "title": "Yöntemi oku",
+     "detail": "WSTG bilgi toplamadan istemci tarafı testlere kadar aşamaları tanımlar."
+    },
+    {
+     "title": "Test kimliklerini kontrol listesi olarak kullan",
+     "detail": "Her testin (ör. kimlik yönetimi, kimlik doğrulama, girdi doğrulama) sabit bir WSTG kimliği ve prosedürü vardır."
+    },
+    {
+     "title": "Test başına adımları izle",
+     "detail": "Her test sayfası amacı, nasıl yapılacağını ve araçları listeler; bunları hedefine karşı sistemli biçimde çalıştır."
+    }
+   ],
+   "workflow": [
+    "Boşluk kalmasın diye bir değerlendirmeyi WSTG aşamaları etrafında yapılandır.",
+    "İlgili her test senaryosunu uygula ve bulgunla birlikte WSTG kimliğini kaydet.",
+    "Rapor için bulguları düzeltme rehberliğiyle eşle.",
+    "PortSwigger (teknik) ve PayloadsAllTheThings (payload'lar) ile birleştir."
+   ],
+   "tips": [
+    "WSTG kimliklerine atıf yapmak raporları denetlenebilir ve sızma testleri arasında karşılaştırılabilir yapar.",
+    "Onu bir kapsam sigortası olarak kullan; plansız hacking'in atladığı testleri yakalar.",
+    "Kararlı/son sürüm OWASP proje sayfasındadır; güncel sürümü kullan."
+   ]
+  }
+ },
+ "tools": {
+  "nmap": {
+   "summary": "Standart ağ port tarayıcısı ve servis/sürüm tespit aracı; hafif numaralandırma ve zafiyet kontrolleri için bir betik motoruyla (NSE).",
+   "install": "Arch: `sudo pacman -S nmap`. Kali/Debian: `sudo apt install nmap`.",
+   "interfacing": "Taramaları grep'lenebilir (-oG) ya da XML (-oX) çıktıyı ayrıştırarak zincirle; XML'i başka araçlara ya da searchsploit'e ver. NSE betikleri kategorilerle (auth, vuln, discovery) /usr/share/nmap/scripts altında bulunur. Parametreler için --script-args kullan. XML çıktısı raporlama araçlarını besler ve Metasploit'in veritabanına aktarılabilir.",
+   "basics": [
+    {
+     "title": "Hızlı varsayılan tarama"
+    },
+    {
+     "title": "Tam TCP port taraması",
+     "note": "Önce 65535 TCP portunun hepsini keşfet, sonra açık olanları numaralandır."
+    },
+    {
+     "title": "Bulunan portlarda servis/sürüm + varsayılan betikler"
+    },
+    {
+     "title": "Agresif (işletim sistemi, sürüm, betikler, traceroute)"
+    },
+    {
+     "title": "UDP taraması (en sık portlar)"
+    },
+    {
+     "title": "Ping taraması / ana makine keşfi"
+    },
+    {
+     "title": "Bir NSE kategorisi çalıştır"
+    },
+    {
+     "title": "Tüm çıktı biçimlerini kaydet",
+     "note": "-oA, .nmap, .gnmap ve .xml dosyalarını tek seferde yazar."
+    },
+    {
+     "title": "Ana makine keşfini atla (açık say)",
+     "note": "ICMP filtreliyken ama ana makinenin açık olduğu bilindiğinde kullan."
+    }
+   ]
+  },
+  "masscan": {
+   "summary": "Nmap'in derinliğini çok büyük adres aralıklarında ham hız karşılığında bırakan, asenkron, internet ölçekli bir TCP port tarayıcısı.",
+   "install": "Arch: `sudo pacman -S masscan`. Kali/Debian: `sudo apt install masscan`.",
+   "interfacing": "Tipik kalıp: masscan açık portları hızla bulur, ardından ayrıntılı numaralandırma için bu portlar Nmap -sCV'ye aktarılır. root/CAP_NET_RAW gerektirir. --rate'i dikkatle ayarla; çok yüksekse sonuçlar düşer ya da ağlar bozulur. Hedefleri --range'den ya da dosyalardan okur.",
+   "basics": [
+    {
+     "title": "Bir aralığı hızlı tara"
+    },
+    {
+     "title": "Tek ana makinede tüm portlar"
+    },
+    {
+     "title": "Nmap'e aktarmak için listeye çıktı al"
+    },
+    {
+     "title": "Adresleri hariç tut"
+    },
+    {
+     "title": "Banner yakalama (sınırlı)"
+    }
+   ]
+  },
+  "rustscan": {
+   "summary": "Açık portları saniyeler içinde bulan, ardından servis numaralandırması için kendiliğinden Nmap'e aktaran çok hızlı bir port tarayıcısı.",
+   "install": "Arch: `sudo pacman -S rustscan` (Docker imajı ve cargo install olarak da mevcut).",
+   "interfacing": "`--` sonrasındaki her şey Nmap'e aynen verilir; RustScan aslında Nmap numaralandırmasının hızlı bir ön yüzüdür. Açık dosya tanımlayıcılarını sınırlayan sistemlerde --ulimit'i ayarla. Yapılandırma ~/.rustscan.toml'dadır.",
+   "basics": [
+    {
+     "title": "Tara ve Nmap'i kendiliğinden çalıştır"
+    },
+    {
+     "title": "Tüm portlar, daha büyük grup boyutu"
+    },
+    {
+     "title": "Birden fazla ana makine"
+    },
+    {
+     "title": "Bayrakları Nmap'e aktar"
+    }
+   ]
+  },
+  "ffuf": {
+   "summary": "FUZZ anahtar kelimesiyle içerik keşfi, parametre fuzzing'i, vhost kaba kuvveti ve kimlik doğrulama testi için hızlı bir web fuzzer'ı.",
+   "install": "Arch: `yay -S ffuf` (AUR) ya da `go install github.com/ffuf/ffuf/v2@latest`. Kali/Debian: `sudo apt install ffuf`.",
+   "interfacing": "Gürültüyü filtrelemek için -fc/-fs/-fw/-fl, eşleştirmek için -mc kullan; otomatik filtreleme için -ac ile kalibre et. Diğer araçları beslemek için -o out.json -of json ile JSON çıktı al. `-x http://127.0.0.1:8080` ile Burp üzerinden yönlendir. SecLists standart kelime listesi kaynağıdır.",
+   "basics": [
+    {
+     "title": "Dizin/dosya keşfi"
+    },
+    {
+     "title": "Uzantıya göre eşleştir"
+    },
+    {
+     "title": "Sanal ana makine fuzzing'i"
+    },
+    {
+     "title": "GET parametresi keşfi"
+    },
+    {
+     "title": "POST gövdesi / giriş fuzzing'i"
+    },
+    {
+     "title": "Duruma, boyuta, kelimeye, satıra göre filtrele/eşleştir"
+    },
+    {
+     "title": "Özyineleme"
+    }
+   ]
+  },
+  "feroxbuster": {
+   "summary": "Rust ile yazılmış, makul özyinelemeye sahip ve yanıtlardan bağlantı çıkaran hızlı, özyinelemeli bir içerik keşif aracı.",
+   "install": "Arch: `yay -S feroxbuster` (AUR, ayrıca feroxbuster-bin). Kali/Debian: `sudo apt install feroxbuster`.",
+   "interfacing": "Kalıcı varsayılanlar için bir yapılandırma dosyasını (ferox-config.toml) destekler, taramaları --resume-from ile sürdürür ve --proxy http://127.0.0.1:8080 ile vekil kullanır. Sonradan ayrıştırmak için -o ile çıktı al. Joker yanıtları kendiliğinden filtreler.",
+   "basics": [
+    {
+     "title": "Özyinelemeli tarama"
+    },
+    {
+     "title": "Kelime listesi ve uzantılarla"
+    },
+    {
+     "title": "Duruma/boyuta/kelimeye göre filtrele"
+    },
+    {
+     "title": "Özyineleme derinliğini kontrol et"
+    },
+    {
+     "title": "Yanıtlardan bağlantı çıkar"
+    }
+   ]
+  },
+  "gobuster": {
+   "summary": "Dizinler/dosyalar, DNS alt alan adları, vhost'lar ve S3 kovaları için, her hedef türüne bir kip sunan bir kaba kuvvet aracı.",
+   "install": "Arch: `sudo pacman -S gobuster`. Kali/Debian: `sudo apt install gobuster`.",
+   "interfacing": "Hedefe uyan kipi seç (dir/dns/vhost/s3/fuzz); -o ile bir dosyaya çıktı al. ffuf'tan daha basittir ama doğrudan kaba kuvvet için çok hızlı ve güvenilirdir. SecLists kelime listeleriyle eşleştir.",
+   "basics": [
+    {
+     "title": "Dizin kipi"
+    },
+    {
+     "title": "Uzantılar ve durum filtresiyle"
+    },
+    {
+     "title": "DNS alt alan adı kipi"
+    },
+    {
+     "title": "Vhost kipi"
+    },
+    {
+     "title": "Bir vekil üzerinden"
+    }
+   ]
+  },
+  "burpsuite": {
+   "summary": "Sektör standardı araya giren web vekili ve test platformu: HTTP(S) trafiğini yakala, tekrarla, fuzz'la ve analiz et; bir eklenti ekosistemiyle.",
+   "install": "Arch: `yay -S burpsuite` (AUR) ya da PortSwigger'dan yükleyiciyi indir. Kali/Debian: önceden kurulu gelir (`burpsuite`).",
+   "interfacing": "Tarayıcı ya da CLI araçları 127.0.0.1:8080 üzerinden geçer; diğer istemcileri yönlendirmek için `export HTTP_PROXY=http://127.0.0.1:8080 HTTPS_PROXY=http://127.0.0.1:8080` ayarla. TLS'i yakalamak için Burp'ün CA'sını kur. BApp Store ve Montoya API (Java) ya da Python eklentileriyle genişlet. Yerleşik Chromium tarayıcısı ana makine vekil kurulumundan kurtarır.",
+   "basics": [
+    {
+     "title": "Vekil dinleyicisi",
+     "note": "Tarayıcını (ya da ffuf -x'i) buraya yönlendir ve HTTPS için Burp'ün CA sertifikasını kur."
+    },
+    {
+     "title": "İstekleri yakala ve düzenle"
+    },
+    {
+     "title": "Bir isteği tekrarla"
+    },
+    {
+     "title": "Bir parametreyi fuzz'la"
+    },
+    {
+     "title": "Veriyi çöz/kodla"
+    }
+   ]
+  },
+  "zap-caido": {
+   "summary": "Burp'e iki güçlü alternatif: OWASP ZAP ücretsiz/açık kaynak bir araya giren vekil ve aktif tarayıcıdır; Caido temiz bir iş akışına sahip, hızlı, modern, Rust tabanlı bir vekildir.",
+   "install": "ZAP - Arch: `sudo pacman -S zaproxy`; Kali/Debian: `sudo apt install zaproxy`. Caido - caido.io'dan indir ya da `yay -S caido-desktop` (AUR).",
+   "interfacing": "ZAP, CI otomasyonu için tam bir REST API ve `zap.sh -daemon`, ayrıca Marketplace'ten eklentiler sunar. Caido'nun bir Workflow/eklenti sistemi ve barındırılan/örnek modeli var. İkisi de Burp ile aynı türde ortadaki adam vekili olarak çalışır; istemcileri 127.0.0.1:8080'e yönlendir ve CA'larına güven.",
+   "basics": [
+    {
+     "title": "ZAP otomatik tarama (arayüzsüz)"
+    },
+    {
+     "title": "ZAP vekil dinleyicisi"
+    },
+    {
+     "title": "ZAP örümcek + aktif tarama"
+    },
+    {
+     "title": "Caido - başlat ve tarayıcı vekilini ayarla"
+    }
+   ]
+  },
+  "sqlmap": {
+   "summary": "Boolean/zamana dayalı körden tam veritabanı dökümüne ve işletim sistemi kabuğuna kadar birçok veritabanı yönetim sistemini destekleyen otomatik bir SQL enjeksiyonu tespit ve istismar aracı.",
+   "install": "Arch: `sudo pacman -S sqlmap`. Kali/Debian: `sudo apt install sqlmap`.",
+   "interfacing": "Doğru başlıklar/çerezler için ona Burp'ten yakalanmış ham bir istek dosyası (-r) ver. Testleri genişletmek için --level ve --risk'i, enjeksiyon türlerini kısıtlamak için --technique'i ve WAF atlatma betikleri için --tamper'ı ayarla. Varsayılan olarak --level 5 --risk 3 ile saldırmaktan kaçın; gürültülü ve yavaştır.",
+   "basics": [
+    {
+     "title": "Bir URL parametresini test et"
+    },
+    {
+     "title": "Kaydedilmiş bir Burp isteğinden",
+     "note": "İsteği Burp'te yakala, kaydet ve sqlmap'in enjekte edilebilir parametreyi hedeflemesine izin ver."
+    },
+    {
+     "title": "Veritabanlarını numaralandır"
+    },
+    {
+     "title": "Bir tabloyu dök"
+    },
+    {
+     "title": "Belirli bir parametreyi hedefle"
+    },
+    {
+     "title": "Bir işletim sistemi kabuğu al (mümkünse)"
+    },
+    {
+     "title": "Burp üzerinden yönlendir"
+    }
+   ]
+  },
+  "nuclei": {
+   "summary": "ProjectDiscovery'nin, hedefleri topluluk tarafından sürdürülen geniş bir YAML şablon kütüphanesine (CVE'ler, yanlış yapılandırmalar, ifşalar) karşı kontrol eden şablon güdümlü zafiyet tarayıcısı.",
+   "install": "Arch: `yay -S nuclei` ya da `nuclei-bin` (AUR); veya `go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest`.",
+   "interfacing": "Temiz biçimde zincirlenir: `subfinder -d example.com | httpx | nuclei`. JSONL çıktısı (-jsonl) panoları ve önceliklendirme betiklerini besler. Uygulamaya özel kontroller için özel YAML şablonları yaz. Gerçek hedeflerde kapsama ve hız sınırlarına (-rl) uy.",
+   "basics": [
+    {
+     "title": "Şablonları güncelle"
+    },
+    {
+     "title": "Bir hedefi tara"
+    },
+    {
+     "title": "Bir ana makine listesini tara"
+    },
+    {
+     "title": "Belirli etiketleri/önem derecesini çalıştır"
+    },
+    {
+     "title": "Tek bir şablon/dizin çalıştır"
+    },
+    {
+     "title": "Aktarım için JSON çıktı"
+    }
+   ]
+  },
+  "httpx": {
+   "summary": "ProjectDiscovery'nin hızlı, çok amaçlı HTTP yoklama aracı: büyük ana makine listelerinde canlı web sunucularını, başlıkları, durum kodlarını, teknolojileri ve daha fazlasını belirler.",
+   "install": "Arch: `yay -S httpx-bin` (AUR); veya `go install github.com/projectdiscovery/httpx/cmd/httpx@latest`.",
+   "interfacing": "ProjectDiscovery hattının çekirdeği: `subfinder -d example.com | httpx -silent | nuclei`. Python httpx kütüphanesiyle isim çakışmasına dikkat; bu Go web yoklayıcısıdır. Canlı ana makine çıktısını ekran görüntüsü ya da tarama araçlarına zincirle.",
+   "basics": [
+    {
+     "title": "Bir ana makine listesini yokla"
+    },
+    {
+     "title": "Durumu, başlığı, teknolojiyi göster"
+    },
+    {
+     "title": "Yönlendirmeleri izle + içerik uzunluğu"
+    },
+    {
+     "title": "Durum koduna göre filtrele"
+    },
+    {
+     "title": "JSON çıktı"
+    }
+   ]
+  },
+  "subfinder": {
+   "summary": "Yapılandırdığın API anahtarlarıyla birçok çevrimiçi kaynaktan sonuç toplayan pasif bir alt alan adı numaralandırma aracı.",
+   "install": "Arch: `yay -S subfinder` ya da `subfinder-bin` (AUR); veya `go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest`.",
+   "interfacing": "Daha fazla kaynağın kilidini açmak için API anahtarlarını $HOME/.config/subfinder/provider-config.yaml'a ekle. Doğrudan httpx'e, sonra nuclei'ye aktar. Yalnızca pasiftir; tam kapsam için aktif çözümleme (dnsx) ve kaba kuvvetle birleştir.",
+   "basics": [
+    {
+     "title": "Bir alan adını numaralandır"
+    },
+    {
+     "title": "Aktarım için sessiz çıktı"
+    },
+    {
+     "title": "Birden fazla alan adı"
+    },
+    {
+     "title": "Yalnızca sonuç veren kaynaklar, tüm kaynaklar"
+    }
+   ]
+  },
+  "amass": {
+   "summary": "Bir kuruluşun ayak izinin grafiğini kurmak için pasif kaynakları aktif DNS teknikleriyle birleştiren derinlemesine bir saldırı yüzeyi haritalama ve varlık keşfi aracı.",
+   "install": "Arch: `yay -S amass` (AUR); veya `go install github.com/owasp-amass/amass/v4/...@master`. Kali/Debian: `sudo apt install amass`.",
+   "interfacing": "Sonuçları `amass db` ile sorgulayabileceğin yerel bir grafik veritabanında saklar. Veri kaynaklarını ve API anahtarlarını config.yaml'da yapılandır. subfinder'dan daha ağır ve yavaş ama daha geniştir; sessiz kalman gerektiğinde pasif kipi kullan.",
+   "basics": [
+    {
+     "title": "Pasif numaralandırma"
+    },
+    {
+     "title": "Aktif numaralandırma"
+    },
+    {
+     "title": "Alt alan adlarını kaba kuvvetle bul"
+    },
+    {
+     "title": "Yerel grafik veritabanını sorgula"
+    }
+   ]
+  },
+  "whatweb": {
+   "summary": "HTTP yanıtlarından CMS'leri, çatıları, sunucuları, analitik araçlarını ve sürümleri belirleyen bir web teknolojisi parmak izi aracı.",
+   "install": "Arch: `yay -S whatweb` (AUR). Kali/Debian: `sudo apt install whatweb`.",
+   "interfacing": "Agresiflik seviyesi (-a 1..4) gizliliği derinlikle takas eder; 3 ve üstü fazladan istekler gönderir. JSON/XML günlükleri varlık envanterlerini besler. CMS'e özel araçları seçmeden önce hızlı bir ilk geçiş (ör. WordPress'i işaretlerse wpscan).",
+   "basics": [
+    {
+     "title": "Bir sitenin parmak izini çıkar"
+    },
+    {
+     "title": "Ayrıntılı/agresif seviye"
+    },
+    {
+     "title": "Bir listeyi tara"
+    },
+    {
+     "title": "Sonuçları JSON olarak kaydet"
+    }
+   ]
+  },
+  "nikto": {
+   "summary": "Tehlikeli dosyaları, eskimiş yazılımları, yanlış yapılandırmaları ve yaygın sorunları kontrol eden klasik bir web sunucusu tarayıcısı. Gürültülü ama ilk bakış için hızlı.",
+   "install": "Arch: `sudo pacman -S nikto`. Kali/Debian: `sudo apt install nikto`.",
+   "interfacing": "Bulguları günlüğe almak/tekrarlamak için -useproxy ile Burp üzerinden geçir. -Tuning hangi kontrol sınıflarının çalışacağını seçer. Çok gürültülüdür, gizlilik için değil; CTF/lab makineleri ve hızlı kapsam için iyidir.",
+   "basics": [
+    {
+     "title": "Temel tarama"
+    },
+    {
+     "title": "Port/SSL belirt"
+    },
+    {
+     "title": "Kontrolleri ayarla"
+    },
+    {
+     "title": "Raporu kaydet"
+    },
+    {
+     "title": "Bir vekil üzerinden"
+    }
+   ]
+  },
+  "wpscan": {
+   "summary": "Eklentileri, temaları, kullanıcıları ve bilinen zafiyetleri numaralandıran, isteğe bağlı bir zafiyet veritabanı API'sine sahip bir WordPress güvenlik tarayıcısı.",
+   "install": "Arch: `yay -S wpscan` (AUR, Ruby gem). Kali/Debian: `sudo apt install wpscan` ya da `gem install wpscan`.",
+   "interfacing": "Tespit edilen eklenti/tema sürümleri için CVE verisi almak üzere ücretsiz bir WPScan API token'ı için kaydol. Numaralandırma bayrakları: ap/at (tüm eklentiler/temalar), u (kullanıcılar), vp (zafiyetli eklentiler). Önce WordPress'i doğrulamak için whatweb ile eşleştir.",
+   "basics": [
+    {
+     "title": "Eklentileri/temaları/kullanıcıları numaralandır"
+    },
+    {
+     "title": "Agresif eklenti tespiti"
+    },
+    {
+     "title": "Zafiyet veritabanı API'sini kullan"
+    },
+    {
+     "title": "Bir kullanıcıya parola saldırısı yap"
+    }
+   ]
+  },
+  "metasploit": {
+   "summary": "Baskın istismar çatısı: geniş bir modül kütüphanesi (exploit'ler, yardımcılar, saldırı sonrası), msfvenom ile payload üretimi, oturum/dinleyici yönetimi ve bir betik/otomasyon katmanı.",
+   "install": "Arch: `sudo pacman -S metasploit`. Kali/Debian: `sudo apt install metasploit-framework`.",
+   "interfacing": "msfdb bir Postgres arka ucu ve çalışma alanları sağlar; Nmap XML'ini `db_import` ile aktar. .rc kaynak betikleriyle otomatikleştir ya da pymetasploit3 Python kütüphanesiyle RPC (`msfrpcd`) üzerinden programlı olarak yönet. Oturumlar Meterpreter'a yükseltilebilir (`sessions -u`); saldırı sonrası modülleri canlı oturumlara karşı çalışır.",
+   "basics": [
+    {
+     "title": "Veritabanını başlat",
+     "note": "Çalışma alanlarını, ana makine/servis takibini ve daha hızlı aramayı etkinleştirir."
+    },
+    {
+     "title": "Konsolu aç"
+    },
+    {
+     "title": "Bir modül ara ve kullan"
+    },
+    {
+     "title": "Yapılandır ve çalıştır"
+    },
+    {
+     "title": "Bir payload için multi/handler"
+    },
+    {
+     "title": "Bir Windows payload'ı üret"
+    },
+    {
+     "title": "Bir Linux ELF payload'ı üret"
+    },
+    {
+     "title": "Bir kaynak betiğiyle otomatikleştir"
+    }
+   ]
+  },
+  "searchsploit": {
+   "summary": "Exploit-DB arşivi üzerinde yerel bir komut satırı araması; açık exploit'leri çevrimdışı bulmanı, okumanı ve kopyalamanı sağlar.",
+   "install": "Arch: `sudo pacman -S exploitdb`. Kali/Debian: `sudo apt install exploitdb`.",
+   "interfacing": "Tespit edilen servisleri kendiliğinden aramak için Nmap XML çıktısını --nmap ile ver. -m exploit'i düzenlemek üzere mevcut dizine kopyalar. Açık exploit'leri çalıştırmadan önce her zaman oku ve uyarla (ofsetler, IP'ler, payload'lar).",
+   "basics": [
+    {
+     "title": "Ara"
+    },
+    {
+     "title": "Bir exploit'i yerele kopyala"
+    },
+    {
+     "title": "Exploit yolunu göster/incele"
+    },
+    {
+     "title": "Yerel veritabanını güncelle"
+    },
+    {
+     "title": "Nmap XML üzerinden ara"
+    }
+   ]
+  },
+  "netcat-socat": {
+   "summary": "Temel TCP/UDP tesisatı: hızlı dinleyiciler ve ters kabuklar için netcat, sağlam, şifreli ve çift yönlü aktarımlar için socat ve gelişmiş bir saldırı sonrası kabuk yöneticisi için pwncat-cs.",
+   "install": "Arch: `sudo pacman -S openbsd-netcat socat` ve `pipx install pwncat-cs`. Kali/Debian: `sudo apt install netcat-traditional socat` ve `pipx install pwncat-cs`.",
+   "interfacing": "socat, nc'nin kırılgan kaldığı yerde tam etkileşimli, TLS destekli tüneller verir. pwncat-cs kabukları kendiliğinden sabitler, yerel/uzak bir dosya tarayıcısı, kalıcılık ve yetki yükseltme yardımcıları sunar. Bir nc kabuğunu yakaladıktan sonraki standart yükseltme hilesi: `python3 -c 'import pty;pty.spawn(\"/bin/bash\")'`, ardından arka plana al ve `stty raw -echo; fg`.",
+   "basics": [
+    {
+     "title": "Dinleyici (bir ters kabuğu yakala)"
+    },
+    {
+     "title": "Dışarı bağlan (bind/reverse)",
+     "note": "-e yalnızca bazı nc derlemelerinde var; aksi halde mkfifo varyantını kullan."
+    },
+    {
+     "title": "Bir kabuğu sabitle (iki tarafta socat)"
+    },
+    {
+     "title": "socat şifreli dinleyici"
+    },
+    {
+     "title": "Otomatik yükseltmeli pwncat-cs dinleyicisi"
+    },
+    {
+     "title": "nc ile dosya aktar"
+    }
+   ]
+  },
+  "chisel": {
+   "summary": "Yerel tünelleme imkânın olmadığında ele geçirilmiş bir ana makine üzerinden geçiş ve port yönlendirme için kullanılan, SSH ile güvenceye alınmış, HTTP üzerinden hızlı bir TCP/UDP tüneli.",
+   "install": "Arch: `yay -S chisel` (AUR); veya `go install github.com/jpillora/chisel@latest`. Tek bir statik ikili; hedeflere bırakması kolay.",
+   "interfacing": "Normal araçları geçiş noktası üzerinden çalıştırmak için ters SOCKS vekilini proxychains ile eşleştir. Protokol uyuşmazlıklarından kaçınmak için istemci/sunucu sürümlerini eşleştir. Tek statik ikili Linux/Windows hedeflerine kolayca bırakılır.",
+   "basics": [
+    {
+     "title": "Ters + SOCKS ile sunucu (saldırgan)"
+    },
+    {
+     "title": "İstemci ters SOCKS vekili",
+     "note": "Sunucuda 127.0.0.1:1080 adresinde, hedef üzerinden tünellenen bir SOCKS5 vekili açar."
+    },
+    {
+     "title": "Uzak bir servisi ters port yönlendirme"
+    },
+    {
+     "title": "Yerel port yönlendirme"
+    }
+   ]
+  },
+  "ligolo-ng": {
+   "summary": "Saldırgan tarafında bir TUN arayüzü veren modern bir tünelleme/geçiş aracı; iç ağlara normal yönlendirmeyle ulaşırsın, proxychains gerekmez.",
+   "install": "Arch: `yay -S ligolo-ng` (AUR); veya proxy+agent sürüm ikililerini GitHub'dan indir.",
+   "interfacing": "Rota eklenip tünel başlatılınca tüm yerel araçların iç ağa ligolo arayüzü üzerinden şeffaf biçimde ulaşır; SOCKS/proxychains sarmalaması gerekmez. -ignore-cert'i yalnızca lab'larda kullan; gerçek sızma testlerinde kendinden imzalı parmak izini doğrula. Dinleyici/ajan tarafı yönlendirmeler saldırgan servislerini hedef ağa açar.",
+   "basics": [
+    {
+     "title": "Proxy'yi başlat (saldırgan)"
+    },
+    {
+     "title": "tun arayüzünü oluştur (konsolda)"
+    },
+    {
+     "title": "Ajanı hedefte çalıştır"
+    },
+    {
+     "title": "Oturumu seç"
+    },
+    {
+     "title": "İç alt ağa bir rota ekle"
+    },
+    {
+     "title": "Tüneli başlat"
+    }
+   ]
+  },
+  "proxychains": {
+   "summary": "Bir programın keyfi TCP bağlantılarını SOCKS/HTTP vekillerinden oluşan bir zincirden geçmeye zorlar; vekil desteği olmayan araçlar bir geçiş noktasından geçebilir.",
+   "install": "Arch: `sudo pacman -S proxychains-ng`. Kali/Debian: `sudo apt install proxychains4`.",
+   "interfacing": "chisel/ligolo/ssh -D'den gelen bir SOCKS vekiliyle eşleşir. Vekiller üzerinden TCP connect taramaları (-sT) ve -Pn kullan; SYN taramaları ve ICMP SOCKS'tan geçmez. proxy_dns ve strict_chain/dynamic_chain ayarları conf dosyasındadır.",
+   "basics": [
+    {
+     "title": "Vekil listesini düzenle"
+    },
+    {
+     "title": "Bir aracı zincirden geçir"
+    },
+    {
+     "title": "RDP'ye/diğer istemcilere kadar"
+    },
+    {
+     "title": "Sessiz kip"
+    }
+   ]
+  },
+  "impacket": {
+   "summary": "SMB/MSRPC/Kerberos için düşük seviyeli ağ protokolü uygulamaları ve kullanıma hazır betiklerden oluşan bir Python araç seti; Windows/AD'ye karşı uzaktan çalıştırma, kimlik bilgisi dökme, relay ve bilet saldırıları.",
+   "install": "Arch: `sudo pacman -S impacket`. Aksi halde `pipx install impacket`. Kali'de betiklerin başında `impacket-` öneki vardır.",
+   "interfacing": "Betikler `domain/user:password@host` hedef sözdizimini, pass-the-hash için -hashes'i, Kerberos için -k/-no-pass'i (bir KRB5CCNAME ccache ile) kabul eder. ntlmrelayx, Responder ile eşleşir (önce Responder'ın SMB/HTTP sunucularını kapat). Çıktı hashcat'i (roast edilmiş biletler) besler, secretsdump kimlik bilgisi yeniden kullanımını besler.",
+   "basics": [
+    {
+     "title": "Uzaktan çalıştırma (SMB)"
+    },
+    {
+     "title": "Daha sessiz WMI çalıştırma"
+    },
+    {
+     "title": "Sırları uzaktan dök"
+    },
+    {
+     "title": "Kerberoast (SPN biletleri iste)"
+    },
+    {
+     "title": "AS-REP roast"
+    },
+    {
+     "title": "Pass-the-hash"
+    },
+    {
+     "title": "SMB relay sunucusu"
+    }
+   ]
+  },
+  "netexec": {
+   "summary": "CrackMapExec'in bakımı süren halefi: kimlik bilgilerini doğrulamak, numaralandırmak ve saldırı sonrası modüller çalıştırmak için bir ağda SMB/WinRM/LDAP/MSSQL/RDP/SSH taraması yapan bir İsviçre çakısı. Komut `nxc`'dir.",
+   "install": "Arch: `yay -S netexec` (AUR); veya `pipx install netexec`.",
+   "interfacing": "Sonuçları protokol başına bir veritabanında saklar (`nxc smb --help`); Pwn3d! işaretli kimlik bilgileri admin demektir. Modüller `-M` ile (ör. -M spider_plus). Hash'leri hashcat'e, doğrulanmış kimlik bilgilerini BloodHound/Impacket'e geri ver. Kullanımdan kalkan `crackmapexec`/`cme` komutunun yerini alır.",
+   "basics": [
+    {
+     "title": "SMB üzerinden kimlik bilgisi dene"
+    },
+    {
+     "title": "Pass-the-hash kontrolü"
+    },
+    {
+     "title": "Paylaşımları numaralandır"
+    },
+    {
+     "title": "SAM/LSA dök"
+    },
+    {
+     "title": "LDAP: kerberoast / asreproast"
+    },
+    {
+     "title": "WinRM çalıştırma"
+    },
+    {
+     "title": "Parola politikası"
+    }
+   ]
+  },
+  "bloodhound": {
+   "summary": "Yüksek değerli hedeflere giden saldırı yollarını ortaya çıkarmak için Active Directory (ve Azure) ilişkilerinin grafiğini çıkarır. BloodHound CE güncel topluluk sürümüdür; veri SharpHound (Windows) ya da bloodhound-ce-python (uzaktan) ile toplanır.",
+   "install": "Sunucu (CE): resmî docker-compose ile çalıştır. Toplayıcılar - `pipx install bloodhound-ce`, `bloodhound-ce-python`'ı verir; SharpHound ayrı bir indirmedir. (Eski BloodHound 4.x `bloodhound-python` kullanır.)",
+   "interfacing": "CE, toplayıcı .zip dosyalarını verdiğin bir web uygulamasıdır (Postgres + Neo4j); eski arayüz JSON'u doğrudan Neo4j'ye yükler. Yolları bulmak için hazır ve özel Cypher sorgularını kullan, ardından onları NetExec/Impacket/Certipy/Rubeus ile uygula. Toplayıcıyı sunucuyla eşleştir: CE için bloodhound-ce-python, yalnızca eski 4.2/4.3 için bloodhound-python.",
+   "basics": [
+    {
+     "title": "CE sunucusunu başlat (Docker)"
+    },
+    {
+     "title": "Uzaktan topla (CE toplayıcısı)"
+    },
+    {
+     "title": "Bir etki alanı makinesinde topla (SharpHound)"
+    },
+    {
+     "title": "Veriyi içe aktar"
+    },
+    {
+     "title": "Yolları bul"
+    }
+   ]
+  },
+  "certipy": {
+   "summary": "Sertifika almak ve etki alanını ele geçirmeye yükselmek için Active Directory Sertifika Hizmetleri (AD CS) yanlış yapılandırmalarını, yani ESC1-ESC16 saldırı sınıflarını numaralandırır ve kötüye kullanır.",
+   "install": "`pipx install certipy-ad` (bakımı süren paket; komut `certipy`'dir).",
+   "interfacing": "`find -vulnerable` her ESC sınıfını etiketler; bir sertifikayı TGT'ye ya da NT hash'ine çevirmek için req ardından auth zincirle, sonra bunu Impacket/NetExec'e ver. Kerberos'u (-k) ve pass-the-hash'i destekler. BloodHound'un ADCS kenarlarıyla el ele çalışır.",
+   "basics": [
+    {
+     "title": "Zafiyetli şablonları bul"
+    },
+    {
+     "title": "Bir sertifika iste (ESC1 kötüye kullanımı)"
+    },
+    {
+     "title": "Sertifikayla kimlik doğrula (TGT/NT hash'i al)"
+    },
+    {
+     "title": "Shadow Credentials"
+    }
+   ]
+  },
+  "rubeus": {
+   "summary": "Etki alanına katılmış ya da dayanak noktası olan bir makinede çalıştırılan, ham Kerberos kötüye kullanımı için bir Windows/.NET araç seti: bilet istekleri, Kerberoasting, AS-REP roasting, overpass-the-hash, pass-the-ticket ve yetki devri saldırıları.",
+   "install": "Paket yok; Visual Studio ile kaynaktan derle ya da önceden derlenmiş bir Rubeus.exe kullan (ör. SharpCollection'dan). Windows hedefinde çalışır.",
+   "interfacing": "/ptt biletleri hemen kullanılmak üzere mevcut oturuma enjekte eder; /outfile + /format:hashcat kırılabilir hash'ler üretir. Bilet manipülasyonu için mimikatz ile, Linux tarafında Impacket ile eşleşir. Diske dokunmamak için çoğu zaman C2 tarafından yansıtıcı (reflective) biçimde yüklenir.",
+   "basics": [
+    {
+     "title": "Kerberoast"
+    },
+    {
+     "title": "AS-REP roast"
+    },
+    {
+     "title": "Bir TGT iste (asktgt)"
+    },
+    {
+     "title": "Overpass-the-hash + enjekte et"
+    },
+    {
+     "title": "Biletleri izle"
+    }
+   ]
+  },
+  "mimikatz": {
+   "summary": "Kanonik Windows kimlik bilgisi çıkarma aracı: bellekten düz metin parolaları, hash'leri ve Kerberos biletlerini döker ve pass-the-hash/ticket ve DCSync saldırıları yapar.",
+   "install": "Paket yok; imzalı sürümü GitHub deposundan indir ve mimikatz.exe'yi Windows hedefinde çalıştır (çoğu modül için admin/SYSTEM gerekir).",
+   "interfacing": "SeDebugPrivilege/SYSTEM gerektirir; önce `privilege::debug` çalıştır. DCSync çoğaltma hakları ister (çoğu zaman BloodHound'un gösterdiği bir yoldan). `kerberos::golden` ile üretilen golden/silver biletler kalıcılık sağlar. Antivirüs/EDR tarafından yoğun biçimde imzalanmıştır; gizlenme ya da bellek içi çalıştırma gerekeceğini varsay.",
+   "basics": [
+    {
+     "title": "Debug yetkisini etkinleştir"
+    },
+    {
+     "title": "Oturum parolalarını/hash'lerini dök"
+    },
+    {
+     "title": "Pass-the-hash"
+    },
+    {
+     "title": "Bir kullanıcının hash'ini DCSync'le"
+    },
+    {
+     "title": "Kerberos biletlerini dışa aktar"
+    }
+   ]
+  },
+  "responder": {
+   "summary": "Yayın ad çözümleme isteklerini yanıtlayarak NetNTLM hash'lerini yakalayan (ve relay edebilen) bir LLMNR/NBT-NS/mDNS zehirleyici ve sahte kimlik doğrulama sunucusu.",
+   "install": "Arch: `yay -S responder` (AUR). Kali/Debian: önceden kurulu gelir (`responder`).",
+   "interfacing": "Yakalanan NetNTLMv2 hash'leri hashcat ile kırılır (mod 5600). Kırmak yerine relay etmek için Responder.conf'ta Responder'ın SMB ve HTTP sunucularını kapat ve yanında impacket-ntlmrelayx'i çalıştır. Zehirlemeden önce ortamı anlamak için önce -A kullan.",
+   "basics": [
+    {
+     "title": "Bir arayüzde zehirle ve yakala"
+    },
+    {
+     "title": "Yalnızca analiz (zehirleme yok)"
+    },
+    {
+     "title": "Yakalanan hash'leri incele"
+    }
+   ]
+  },
+  "evil-winrm": {
+   "summary": "Windows'ta saldırı sonrası için standart WinRM kabuğu: yerleşik yükleme/indirme, bellek içi betik/assembly yükleme ve pass-the-hash desteğiyle etkileşimli uzak PowerShell.",
+   "install": "Arch: `yay -S evil-winrm` (AUR, Ruby gem); veya `gem install evil-winrm`. Kali/Debian: `sudo apt install evil-winrm`.",
+   "interfacing": "WinRM'in (5985/5986) açık olmasını ve kullanıcının Remote Management Users grubunda olmasını gerektirir. -s/-e yerleşik `menu` betik/ikili yüklemesi için dizinleri ayarlar; Invoke-Binary ve Bypass-4MSI araçları bellekte çalıştırmaya yardım eder. NetExec ile doğrulanmış WinRM kimlik bilgileri/hash'leriyle çalışır.",
+   "basics": [
+    {
+     "title": "Kimlik bilgileriyle bağlan"
+    },
+    {
+     "title": "Pass-the-hash"
+    },
+    {
+     "title": "Yükle / indir"
+    },
+    {
+     "title": "Bir .NET assembly'sini belleğe yükle"
+    },
+    {
+     "title": "Betik/exe dizinleriyle"
+    }
+   ]
+  },
+  "kerbrute": {
+   "summary": "Geçerli AD kullanıcı adlarını numaralandırmak ve SMB kadar oturum açma hatası olayı tetiklemeden yavaş ve sinsi parola denemesi yapmak için hızlı bir Kerberos ön kimlik doğrulama aracı.",
+   "install": "Arch: `yay -S kerbrute-bin` (AUR); veya sürüm ikilisini GitHub'dan indir.",
+   "interfacing": "userenum geçerli hesapları Kerberos hata kodlarından ayırt eder (oturum açma olayı oluşmaz). Doğrulanmış kullanıcıları GetNPUsers'a (AS-REP roast) ve parola denemesine ver. Kilitleme politikasına uy: kullanıcı başına çok parola değil, çok kullanıcıya tek parola dene.",
+   "basics": [
+    {
+     "title": "Geçerli kullanıcıları numaralandır"
+    },
+    {
+     "title": "Parola denemesi (spray)"
+    },
+    {
+     "title": "Tek kullanıcıya kaba kuvvet"
+    }
+   ]
+  },
+  "peas": {
+   "summary": "Yanlış yapılandırmaları, kimlik bilgilerini ve bilinen yükseltme vektörlerini kendiliğinden arayan, olası kazanımları renkle işaretleyen Linux (LinPEAS) ve Windows (WinPEAS) yetki yükseltme numaralandırma betikleri.",
+   "install": "Paket yok; PEASS-ng sürümlerinden indir ya da doğrudan hedefte çek: `curl -L https://github.com/peass-ng/PEASS-ng/releases/latest/download/linpeas.sh | sh`.",
+   "interfacing": "Kırmızı/sarı vurgular en umut verici bulguları işaretler (%99 = neredeyse kesin zafiyet). İşaretlenen SUID/sudo girdilerini GTFOBins ile, Windows bulgularını LOLBAS ile çapraz kontrol et. Sonradan incelemek için çıktıyı kaydet (tee); PEAS'in statik olarak göremediği cron/süreçleri yakalamak için yanında pspy çalıştır.",
+   "basics": [
+    {
+     "title": "LinPEAS çalıştır"
+    },
+    {
+     "title": "LinPEAS'i doğrudan bellekten çalıştır"
+    },
+    {
+     "title": "WinPEAS çalıştır"
+    },
+    {
+     "title": "Bir bölüme odaklan"
+    }
+   ]
+  },
+  "pspy": {
+   "summary": "root olmadan Linux süreçlerini ve dosya sistemi olaylarını izler; cron işlerini, zamanlanmış görevleri ve diğer kullanıcıların çalıştırdığı komutları açığa çıkarır. Klasik bir yetki yükseltme ipucu kaynağıdır.",
+   "install": "Arch: `yay -S pspy` ya da `pspy-bin` (AUR); veya GitHub'dan statik bir pspy32/pspy64 ikilisi indir ve hedefe bırak.",
+   "interfacing": "cron'un tetiklenmesini beklerken çalışır halde bırak; tam komut satırını açığa çıkarır (çoğu zaman parolalar ya da root olarak çalışan yazılabilir betikler dahil). Zamanlanmış, ele geçirilebilir bir işi doğrulamak için LinPEAS bulgularıyla birleştir. Statik ikili, hedefte bağımlılık yok.",
+   "basics": [
+    {
+     "title": "Çalıştır (64 bit)"
+    },
+    {
+     "title": "Dosya olaylarıyla ayrıntılı"
+    },
+    {
+     "title": "Belirli dizinleri izle"
+    }
+   ]
+  },
+  "hashcat": {
+   "summary": "Sözlük, kural, maske ve karma saldırılarla yüzlerce hash türünü destekleyen, önde gelen GPU hızlandırmalı parola kırıcı.",
+   "install": "Arch: `sudo pacman -S hashcat`. Kali/Debian: `sudo apt install hashcat`. (Tam hız için GPU sürücüleri/OpenCL gerekir.)",
+   "interfacing": "-m'yi seçmek için önce hash türünü belirle (hashid/name-that-hash). Potfile kırılan hash'leri önbelleğe alır; --show onları yeniden okur. Hatırlanacak modlar: 1000 NTLM, 5600 NetNTLMv2, 13100 Kerberoast, 18200 AS-REP, 22000 WPA. Roast edilmiş hash'leri doğrudan Impacket/NetExec/Responder'dan ver.",
+   "basics": [
+    {
+     "title": "Sözlük saldırısı",
+     "note": "-m 0 = MD5; hash türüne uygun modu seç."
+    },
+    {
+     "title": "Sözlük + kurallar"
+    },
+    {
+     "title": "Maske (kaba kuvvet) saldırısı"
+    },
+    {
+     "title": "NetNTLMv2 (Responder'dan)"
+    },
+    {
+     "title": "Kerberoast TGS-REP"
+    },
+    {
+     "title": "Kırılan sonuçları göster"
+    },
+    {
+     "title": "Bir modu kıyasla"
+    }
+   ]
+  },
+  "john": {
+   "summary": "'jumbo' derlemesi dosyalardan (zip, pdf, ssh anahtarları, hash'ler vb.) kırılabilir hash çıkaran düzinelerce *2john yardımcısını barındıran çok yönlü bir CPU parola kırıcı.",
+   "install": "Arch: `sudo pacman -S john` (jumbo). Kali/Debian: `sudo apt install john`.",
+   "interfacing": "*2john ailesi (zip2john, pdf2john, ssh2john, keepass2john, ...) korunan dosyaları John'un ya da hashcat'in kırabileceği hash'lere çevirir. Otomatik algılama belirsiz kaldığında --format kullan. GPU yoksa ya da sonra hashcat ile kırsan bile dosya biçimi yardımcıları için iyidir.",
+   "basics": [
+    {
+     "title": "Otomatik algıla + kelime listesi"
+    },
+    {
+     "title": "Bir biçim belirt"
+    },
+    {
+     "title": "Kırılanları göster"
+    },
+    {
+     "title": "Bir ZIP'ten hash çıkar"
+    },
+    {
+     "title": "Bir SSH anahtarından çıkar"
+    },
+    {
+     "title": "Artımlı (kaba kuvvet) kip"
+    }
+   ]
+  },
+  "hydra": {
+   "summary": "Canlı servislere karşı kimlik bilgisi saldırıları için birçok protokolü (SSH, FTP, HTTP formları, RDP, SMB ve daha fazlası) destekleyen hızlı bir çevrimiçi (ağ) giriş kaba kuvvet aracı.",
+   "install": "Arch: `sudo pacman -S hydra`. Kali/Debian: `sudo apt install hydra`.",
+   "interfacing": "http-post-form için yolu, ^USER^/^PASS^ içeren gövdeyi ve bir başarısızlık (F=) ya da başarı (S=) dizgesini vermelisin. Hız sınırlı ya da kilitlemeye yatkın servislere karşı -t'yi düşür. Yalnızca çevrimiçi kırma içindir; yakalanmış hash'ler için hashcat/john kullan.",
+   "basics": [
+    {
+     "title": "SSH"
+    },
+    {
+     "title": "Kullanıcı listesiyle FTP"
+    },
+    {
+     "title": "HTTP POST formu"
+    },
+    {
+     "title": "HTTP temel kimlik doğrulama"
+    },
+    {
+     "title": "İş parçacıklarını kıs"
+    }
+   ]
+  },
+  "cyberchef": {
+   "summary": "Veri dönüşümü için tarayıcı tabanlı bir 'siber İsviçre çakısı': işlemleri (base64, XOR, hex, şifreler, özetleme, sıkıştırma, regex) görsel bir tarife zincirle. Tamamen istemci tarafında ve çevrimdışı çalışır.",
+   "install": "Barındırılan sürümü gchq.github.io/CyberChef adresinde kullan ya da yerelde/çevrimdışı çalıştırmak için GitHub deposundan bir sürüm derlemesi indir.",
+   "interfacing": "Tarifler bir URL olarak kaydedilip paylaşılabilir ve tüm uygulama çevrimdışı çalışır. Kodlamayı bilmediğinde 'Magic'i kullan, ardından tarifi elle inceltebilirsin. Son çözümü betiklemeden önce CTF adli bilişim/kripto ön değerlendirmesi için idealdir.",
+   "basics": [
+    {
+     "title": "base64 çöz"
+    },
+    {
+     "title": "XOR kaba kuvvet"
+    },
+    {
+     "title": "Magic ile otomatik algılama"
+    },
+    {
+     "title": "İşlemleri zincirle"
+    }
+   ]
+  },
+  "pwntools": {
+   "summary": "Fiilî Python CTF/exploit geliştirme çatısı: süreç ve uzak G/Ç, paketleme, ELF/ROP yardımcıları, shellcode ve biçim dizgesi araçları tek kütüphanede.",
+   "install": "`pipx install pwntools` (ya da `pip install pwntools`). Arch: depolarda `python-pwntools`.",
+   "interfacing": "process()'i remote()'a çevirmek tek bir betiğin hem yerelde hem görev sunucusuna karşı çalışmasını sağlar. Hata ayıklama için `gdb.attach(io)` ile GDB'ye bağlanır. ELF/ROP/shellcraft modülleri ofset ve gadget işini otomatikleştirir. pwnable.tw / pwn.college exploit'leri için standart düzenek.",
+   "basics": [
+    {
+     "title": "Şablon"
+    },
+    {
+     "title": "Yerel ya da uzak hedef"
+    },
+    {
+     "title": "Bağlamı ayarla"
+    },
+    {
+     "title": "Bir adresi paketle"
+    },
+    {
+     "title": "Exploit'ten sonra etkileşime geç"
+    },
+    {
+     "title": "Bir ROP zinciri kur"
+    }
+   ]
+  },
+  "gdb-pwndbg": {
+   "summary": "Bağlam görünümleri, heap analizi, kalıp/ofset yardımcıları ve ROP araçları ekleyen bir exploit geliştirme eklentisiyle (pwndbg ya da GEF) GDB; pwn için temel dinamik analiz kurulumu.",
+   "install": "Arch: `sudo pacman -S gdb pwndbg` (GEF: `sudo pacman -S gef`). Ya da pwndbg/GEF'i kendi depolarından kur; ~/.gdbinit ile yükle.",
+   "interfacing": "pwndbg/GEF her durakta yazmaçları, yığını, disassembly'yi ve geri izlemeyi kendiliğinden gösterir. `cyclic`/`pattern` EIP ofsetlerini çözer; `rop`/`ropper` entegrasyonu gadget bulur. Önce betikleyip sonra hata ayıklamak için pwntools'tan `gdb.attach(io, 'b *main')` ile bağlan. Doğru heap davranışı için görevin libc'siyle eşleştir.",
+   "basics": [
+    {
+     "title": "Bir ikilide hata ayıkla"
+    },
+    {
+     "title": "Argümanlar/stdin ile çalıştır"
+    },
+    {
+     "title": "EIP/RIP'e olan ofseti bul (pwndbg)"
+    },
+    {
+     "title": "Belleği incele"
+    },
+    {
+     "title": "Heap incelemesi (pwndbg)"
+    },
+    {
+     "title": "Çalışan bir sürece bağlan"
+    }
+   ]
+  },
+  "ropgadget": {
+   "summary": "NX'i mevcut kodu zincirleyerek aşmak için kullanılan, ikilileri ROP/JOP gadget'ları için tarayan ve basit ROP zincirlerini kendiliğinden kurabilen bir araç.",
+   "install": "Arch: `sudo pacman -S rop-gadget` (paket `ropgadget`). Ya da `pipx install ropgadget`. (Alternatifler: `ropper`.)",
+   "interfacing": "Gadget çıktısını pwntools exploit'ine aktar ya da pwntools'un ROP() sınıfının ikiliyi doğrudan okumasına izin ver. İhtiyacın olan pop/ret gadget'larına daraltmak için --only kullan. Bir ROP yaklaşımına girişmeden önce NX/PIE'yi doğrulamak için checksec ile eşleştir.",
+   "basics": [
+    {
+     "title": "Tüm gadget'ları listele"
+    },
+    {
+     "title": "Bir gadget için filtrele"
+    },
+    {
+     "title": "Bir dizge bul"
+    },
+    {
+     "title": "Bir zinciri kendiliğinden kur"
+    }
+   ]
+  },
+  "checksec": {
+   "summary": "Bir ikiliye derlenmiş istismar önlemlerini (NX, yığın kanaryası, PIE, RELRO, Fortify) raporlar; hangi istismar tekniklerinin uygulanabilir olduğunu bilirsin.",
+   "install": "Arch: `sudo pacman -S checksec`. Kali/Debian: `sudo apt install checksec`. (pwntools da `context.binary` üzerinden bir `checksec` sunar.)",
+   "interfacing": "Her pwn hedefinde önce bunu çalıştır: kanarya yoksa doğrudan yığın ezme; PIE varsa bir sızıntıya ihtiyacın var; Partial RELRO GOT'u yazılabilir bırakır. Sonuç ret2win, ret2libc, ROP ya da GOT üzerine yazma yoluna gideceğini belirler.",
+   "basics": [
+    {
+     "title": "Bir ikiliyi kontrol et"
+    },
+    {
+     "title": "Çalışan bir süreci kontrol et"
+    },
+    {
+     "title": "Bir sürecin tüm kütüphanelerini kontrol et"
+    }
+   ]
+  },
+  "ghidra": {
+   "summary": "NSA'in güçlü çok mimarili decompiler'ı, çapraz başvuruları, betik desteği ve ortak projeleriyle ücretsiz, açık kaynak yazılım tersine mühendislik takımı.",
+   "install": "Arch: `sudo pacman -S ghidra`. Aksi halde sürümü ghidra-sre.org'dan indir (bir JDK gerekir).",
+   "interfacing": "Decompiler, CTF tersine mühendisliği ve zararlı yazılım ön değerlendirmesinin ana iş beygiridir. `analyzeHeadless` ile arayüzsüz analiz toplu/CI kullanımına imkân verir. Ghidra betikleri (Java, ya da Ghidrathon ile Python) yeniden adlandırmayı, gizliliği kaldırmayı ve veri çıkarmayı otomatikleştirir. IDA Pro'ya ücretsiz bir alternatif.",
+   "basics": [
+    {
+     "title": "Bir proje oluştur ve içe aktar"
+    },
+    {
+     "title": "Bir fonksiyonu decompile et"
+    },
+    {
+     "title": "Çapraz başvurularda gezin"
+    },
+    {
+     "title": "Anlaşılırlık için yeniden adlandır/tip ver"
+    },
+    {
+     "title": "Betikle"
+    }
+   ]
+  },
+  "radare2": {
+   "summary": "Disassembly, hata ayıklama, yamalama ve ikili analiz için betiklenebilir bir komut satırı tersine mühendislik çatısı. Rizin, kullanılabilirliğe odaklanan bir çatalıdır (Cutter arayüzüyle).",
+   "install": "Arch: `sudo pacman -S radare2` (ve/veya `rizin`). Ya da resmî kurulum betiğinden kur.",
+   "interfacing": "Komutlar birleştirilebilir (ör. `pdf @ main`); betikler -i ile çalışır ve r2pipe API'si onu Python'dan/diğer dillerden yönetir. Rizin aynı komut dilini paylaşır ve Ghidra tarzı bir alternatif olarak aynı motorla Cutter'ı (Qt arayüzü) ekler. Sözdizimi zordur ama hızlı analiz ve yamalama için son derece süratlidir.",
+   "basics": [
+    {
+     "title": "Aç ve analiz et"
+    },
+    {
+     "title": "Fonksiyonları listele"
+    },
+    {
+     "title": "Bir fonksiyonu disassemble et"
+    },
+    {
+     "title": "Bir sembole git"
+    },
+    {
+     "title": "Görsel / grafik kipi"
+    },
+    {
+     "title": "Hata ayıklama kipi"
+    }
+   ]
+  },
+  "binwalk": {
+   "summary": "İmza taraması ve oymayla firmware imajlarından ve keyfi ikili bloklardan gömülü dosyaları ve dosya sistemlerini analiz eder ve çıkarır.",
+   "install": "Arch: `sudo pacman -S binwalk`. Kali/Debian: `sudo apt install binwalk`.",
+   "interfacing": "-Me iç içe arşivleri/dosya sistemlerini özyinelemeli olarak oyar (disk kullanımına dikkat). Entropi (-E) şifreli/sıkıştırılmış bölgeleri gösterir. squashfs/jffs2/ubifs için firmware-mod-kit/jefferson/ubi_reader ile eşleştir. Donanım/IoT ve adli bilişim görevlerinde yaygındır; çıkarılan içeriğe güvenme.",
+   "basics": [
+    {
+     "title": "İmza taraması"
+    },
+    {
+     "title": "Her şeyi çıkar"
+    },
+    {
+     "title": "Özyinelemeli çıkarma"
+    },
+    {
+     "title": "Entropi analizi"
+    }
+   ]
+  },
+  "volatility3": {
+   "summary": "Önde gelen bellek adli bilişim çatısı: RAM yakalamalarından süreçleri, ağ bağlantılarını, enjekte edilmiş kodu, kimlik bilgilerini ve kalıntıları çıkarır. Volatility 3, eski profil sistemini otomatik sembol çözümlemesiyle değiştirir.",
+   "install": "Arch: `sudo pacman -S volatility3` (komut `vol`). Ya da `pipx install volatility3`.",
+   "interfacing": "Eklenti ad alanları işletim sistemiyle öneklenir (windows.*, linux.*, mac.*). Vol3 sembol tablolarını kendiliğinden çeker; alışılmadık çekirdekler için özel ISF JSON ver. windows.hashdump / lsadump ile kimlik bilgilerini oy, ardından hashcat ile kır. CyberDefenders'daki DFIR görevleri için standarttır.",
+   "basics": [
+    {
+     "title": "Süreçleri listele"
+    },
+    {
+     "title": "Gizli/sonlanmış süreçleri bul"
+    },
+    {
+     "title": "Süreç komut satırları"
+    },
+    {
+     "title": "Ağ bağlantıları"
+    },
+    {
+     "title": "Bir süreci dök"
+    },
+    {
+     "title": "Linux eklentileri"
+    }
+   ]
+  },
+  "wireshark": {
+   "summary": "Trafiği yakalamak ve ayrıştırmak için standart ağ protokolü analizcisi; tshark betikleme ve arayüzsüz yakalama için onun CLI'ıdır. PCAP analizi için vazgeçilmez.",
+   "install": "Arch: `sudo pacman -S wireshark-qt` (arayüz) / `wireshark-cli` (tshark). Kali/Debian: `sudo apt install wireshark tshark`.",
+   "interfacing": "Görüntüleme filtreleri (-Y) yakalama/BPF filtrelerinden (-f) farklıdır. 'Follow TCP/HTTP Stream' oturumları yeniden kurar; File > Export Objects aktarılan dosyaları çeker. tshark -T fields veriyi betiklere besler. root olmadan yakalama için kullanıcını wireshark grubuna ekle.",
+   "basics": [
+    {
+     "title": "Bir yakalamayı aç (arayüz)"
+    },
+    {
+     "title": "tshark ile oku + görüntüleme filtresi"
+    },
+    {
+     "title": "Dosyaya canlı yakalama"
+    },
+    {
+     "title": "Alanları çıkar"
+    },
+    {
+     "title": "Bir TCP akışını izle"
+    }
+   ]
+  },
+  "exiftool": {
+   "summary": "Görüntülerde, belgelerde ve medyada meta veriyi okur, yazar ve düzenler; dosya meta verisinden gizli veriyi çekmek için OSINT/adli bilişim/stego görevlerinde ilk durak.",
+   "install": "Arch: `sudo pacman -S perl-image-exiftool`. Kali/Debian: `sudo apt install libimage-exiftool-perl`.",
+   "interfacing": "GPS etiketleri fotoğrafların konumunu belirler (OSINT); yorum/yazar alanları ve gömülü küçük resimler çoğu zaman bayrak saklar. Meta veri eklenmiş veriye işaret ediyorsa binwalk/steghide ile birleştir. Meta veriyi dizinler boyunca toplu düzenleyebilir.",
+   "basics": [
+    {
+     "title": "Tüm meta veriyi dök"
+    },
+    {
+     "title": "Belirli etiketler"
+    },
+    {
+     "title": "Bir dizinde özyinelemeli"
+    },
+    {
+     "title": "Tüm meta veriyi temizle"
+    },
+    {
+     "title": "Gömülü küçük resmi çıkar"
+    }
+   ]
+  },
+  "stego": {
+   "summary": "Steganografi araçları: steghide JPEG/BMP/WAV'a veri gömer/çıkarır, stegseek steghide parolalarını çok yüksek hızda kırar ve zsteg PNG/BMP'de LSB'ye gizlenmiş veriyi bulur.",
+   "install": "Arch: `yay -S steghide stegseek zsteg` (AUR). Kali/Debian: `sudo apt install steghide` ve stegseek'i kendi sürümünden kur; `gem install zsteg`.",
+   "interfacing": "stegseek bir steghide parolasını kaba kuvvetle bulmanın hızlı yoludur (ve --seed ile parolasız oyabilir). zsteg, steghide'ın yapmadığı PNG/BMP LSB hilelerini hedefler. Stego'ya özel araçlardan önce dosya türünü doğrulamak ve eklenmiş veriyi aramak için önce exiftool/binwalk çalıştır.",
+   "basics": [
+    {
+     "title": "Çıkar (bilinen parola)"
+    },
+    {
+     "title": "Veri göm"
+    },
+    {
+     "title": "steghide parolasını kır"
+    },
+    {
+     "title": "Bir PNG'yi LSB verisi için tara"
+    },
+    {
+     "title": "zsteg tüm kontroller"
+    }
+   ]
+  },
+  "aircrack-ng": {
+   "summary": "Standart Wi-Fi güvenlik takımı: monitor kipinde yakalama, kimlik doğrulamadan düşürme (deauth), el sıkışması yakalama ve WEP/WPA-PSK kırma.",
+   "install": "Arch: `sudo pacman -S aircrack-ng`. Kali/Debian: `sudo apt install aircrack-ng`.",
+   "interfacing": "Monitor kipini ve paket enjeksiyonunu destekleyen bir kart gerektirir. 4 yollu el sıkışmasını yakala (yakalanınca airodump 'WPA handshake' gösterir), ardından aircrack-ng ile çevrimdışı kır ya da GPU hızı için hashcat mod 22000'e çevir. Yalnızca yetkin olduğun ağları test et.",
+   "basics": [
+    {
+     "title": "Monitor kipini etkinleştir"
+    },
+    {
+     "title": "Ağları tara"
+    },
+    {
+     "title": "Bir hedefin el sıkışmasını yakala"
+    },
+    {
+     "title": "El sıkışmasını zorlamak için deauth"
+    },
+    {
+     "title": "WPA el sıkışmasını kır"
+    }
+   ]
+  },
+  "frida": {
+   "summary": "Çalışan uygulamalara (Android/iOS/masaüstü) çalışma anında kanca atmak ve onları değiştirmek için dinamik bir enstrümantasyon araç seti; Objection, tıkla-çalıştır mobil çalışma anı değerlendirmesi için onun üzerine kuruludur (SSL pinning atlatma, sınıf keşfi).",
+   "install": "`pipx install frida-tools objection`. Eşleşen frida-server'ı root'lu bir Android cihaza/emülatöre gönder; Arch da `frida`/`frida-tools` paketler.",
+   "interfacing": "frida-server sürümü istemciyle eşleşmelidir. -U USB cihazlarını hedefler. Objection'ın REPL'i yaygın Frida kancalarını sarmalar (SSL pinning, root tespiti, sınıf/metot numaralandırma). Pinning atlatıldıktan sonra uygulama trafiğini incelemek için bir vekille (Burp) birleştir.",
+   "basics": [
+    {
+     "title": "Cihazdaki süreçleri listele"
+    },
+    {
+     "title": "Bir betikle kanca at"
+    },
+    {
+     "title": "Metotları izle"
+    },
+    {
+     "title": "Objection: bir uygulamayı keşfet"
+    },
+    {
+     "title": "Objection: SSL pinning'i atlat"
+    }
+   ]
+  },
+  "jadx-apktool": {
+   "summary": "Android statik analizinin temelleri: jadx APK/DEX'i okunabilir Java'ya decompile eder, apktool kaynakları ve smali'yi disassemble eder ve değiştirilmiş APK'ları yeniden derleyip imzalar.",
+   "install": "Arch: `sudo pacman -S jadx` ve `yay -S android-apktool` (AUR). Kali/Debian: `sudo apt install jadx apktool`.",
+   "interfacing": "jadx mantığı okumak ve sırları/uç noktaları bulmak için en iyisidir; apktool smali/kaynakları düzenleyip yeniden derlemek için. apktool b sonrasında kurmadan önce zipalign/apksign yapmalısın. APK'yı `adb shell pm path <pkg>` ve ardından `adb pull` ile çek. Dinamik taraf için Frida ile eşleştir.",
+   "basics": [
+    {
+     "title": "Java'ya decompile et (arayüz)"
+    },
+    {
+     "title": "Bir dizine decompile et (CLI)"
+    },
+    {
+     "title": "Bir APK'yı çöz (smali + kaynaklar)"
+    },
+    {
+     "title": "Düzenlemelerden sonra yeniden derle"
+    },
+    {
+     "title": "Yeniden derlenen APK'yı imzala"
+    }
+   ]
+  },
+  "mobsf": {
+   "summary": "Mobile Security Framework: yüklenen bir APK/IPA'dan güvenlik raporu (izinler, sırlar, güvensiz API'ler, izleyiciler) üreten, Android/iOS uygulamaları için otomatik statik+dinamik analiz platformu.",
+   "install": "En kolayı Docker ile: `docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf:latest`, ardından http://localhost:8000 adresine git.",
+   "interfacing": "Statik analiz yalnızca yüklenen ikiliyi gerektirir; dinamik analiz bağlı bir Android örneği gerektirir. REST API (yükle/tara/rapor) CI hatlarını destekler. Bulgularını bir ön değerlendirme haritası olarak kullan, ardından jadx/Frida ile elle derine in.",
+   "basics": [
+    {
+     "title": "Docker ile çalıştır"
+    },
+    {
+     "title": "Bir uygulamayı analiz et"
+    },
+    {
+     "title": "Dinamik analiz"
+    },
+    {
+     "title": "REST API ile otomatikleştir"
+    }
+   ]
+  },
+  "trivy": {
+   "summary": "Konteyner imajları, dosya sistemleri, git depoları ve IaC için hızlı, hepsi bir arada bir tarayıcı; zafiyetli paketleri, yanlış yapılandırmaları ve sızan sırları bulur.",
+   "install": "Arch: `sudo pacman -S trivy`. Ya da Aqua Security'nin kurulum betiği.",
+   "interfacing": "--format json/sarif/cyclonedx CI panolarını ve SBOM araçlarını besler; --exit-code hatları durdurur. Zafiyet, yanlış yapılandırma, sır ve lisans taramasını tek ikilide kapsar. Katmanlı DevSecOps için semgrep (kod) ve gitleaks (geçmiş) ile eşleştir.",
+   "basics": [
+    {
+     "title": "Bir konteyner imajını tara"
+    },
+    {
+     "title": "Bir dosya sistemini tara"
+    },
+    {
+     "title": "IaC/yapılandırmayı tara"
+    },
+    {
+     "title": "CI'yi önem derecesine göre başarısız kıl"
+    },
+    {
+     "title": "Bir depoyu tara"
+    }
+   ]
+  },
+  "semgrep": {
+   "summary": "Okunabilir YAML kurallarıyla kod kalıplarını eşleştiren hızlı, çok dilli bir statik analiz (SAST) aracı; zafiyet kalıplarını bulmak ve güvenli kodlama kurallarını uygulatmak için iyidir.",
+   "install": "`pipx install semgrep`. Arch: `yay -S semgrep-bin` (AUR). Docker ile de çalışır.",
+   "interfacing": "Kurallar kalıp tabanlı YAML'dir (semgrep.dev/registry'de binlercesi var); projeye özel hataları kodlamak için kendininkini yaz. SARIF/JSON çıktısı GitHub kod taramasıyla bütünleşir. `semgrep ci`, farka duyarlı taramayla hat kullanımı için ayarlanmıştır.",
+   "basics": [
+    {
+     "title": "Varsayılan kural setleriyle tara"
+    },
+    {
+     "title": "Belirli bir kural seti kullan"
+    },
+    {
+     "title": "Özel bir kural çalıştır"
+    },
+    {
+     "title": "CI için SARIF çıktı"
+    },
+    {
+     "title": "Bulgularda başarısız ol"
+    }
+   ]
+  },
+  "secrets-scanners": {
+   "summary": "Kodda ve git geçmişinde gömülü kimlik bilgilerini ve API anahtarlarını tespit eden sır tarayıcıları; TruffleHog ayrıca bulunan sırların canlı olup olmadığını doğrular.",
+   "install": "gitleaks - Arch: `sudo pacman -S gitleaks`. TruffleHog - `yay -S trufflehog` (AUR) ya da resmî kurulum betiği.",
+   "interfacing": "gitleaks, commit öncesi/CI kapısı olarak harikadır (geçmiş boyunca entropi ve kural eşleşmelerini raporlar). TruffleHog'un --only-verified'ı kimlik bilgilerini sağlayıcıya karşı aktif olarak test ederek yanlış pozitifleri azaltır. İkisini de çalıştır: genişlik için gitleaks, canlı sırları doğrulamak için TruffleHog.",
+   "basics": [
+    {
+     "title": "gitleaks ile bir depoyu tara (geçmiş dahil)"
+    },
+    {
+     "title": "gitleaks ile yalnızca çalışma dizinini tara"
+    },
+    {
+     "title": "TruffleHog ile git'i doğrulamayla tara"
+    },
+    {
+     "title": "TruffleHog ile GitHub kuruluşunu tara"
+    },
+    {
+     "title": "TruffleHog ile bir S3 kovasını tara"
+    }
+   ]
+  },
+  "kube-security": {
+   "summary": "kubectl, bir kümeyi numaralandırmak ve yönetmek için kullanılan Kubernetes API istemcisidir; kube-hunter bir kümeyi saldırgan gözüyle istismar edilebilir zayıflıklar için yoklar.",
+   "install": "kubectl - Arch: `sudo pacman -S kubectl`. kube-hunter - `pipx install kube-hunter` (proje arşivlendi ama hâlâ kullanılabilir).",
+   "interfacing": "Bulunan bir servis hesabı token'ı (/var/run/secrets/...) kubectl ile kullanılınca küme içi erişimi ortaya çıkarır; `auth can-i --list` yetkiyi haritalar. kube-hunter açıkta kalan bileşenleri/portları ve bilinen zayıflıkları numaralandırır. Daha derin RBAC/yetki yükseltme yolu analizi için k8s'e yönelik BloodHound tarzı grafik araçlarıyla birleştir. Kapsama uy; yalnızca sahibi olduğun kümeleri test et.",
+   "basics": [
+    {
+     "title": "İzinlerini kontrol et"
+    },
+    {
+     "title": "Kaynakları numaralandır"
+    },
+    {
+     "title": "Bir sırrı oku"
+    },
+    {
+     "title": "Bir pod'a exec ile gir"
+    },
+    {
+     "title": "Bir kümeyi uzaktan avla"
+    }
+   ]
+  },
+  "pacu": {
+   "summary": "Saldırı amaçlı bulut testleri için bir AWS istismar çatısı (Metasploit tarzı): servisleri numaralandır, yetki yükseltme yollarını bul ve bir AWS hesabı genelinde yanlış yapılandırmaları kötüye kullan.",
+   "install": "`pipx install pacu`. Hedef hesap için yapılandırılmış AWS kimlik bilgileri gerektirir (ör. AWS CLI ile).",
+   "interfacing": "Zaten elinde olan AWS kimlik bilgileriyle çalışır (anahtarlar, üstlenilen roller). Modüller servise göre ad alanlarına ayrılır (iam__, ec2__, s3__); sonuçlar zincirleme için bir oturum veritabanında saklanır. Duruş değerlendirmesi için ScoutSuite/Prowler, aktif istismar için Pacu ile eşleştir. Yalnızca yetkin olduğun hesapları test et.",
+   "basics": [
+    {
+     "title": "Pacu'yu başlat"
+    },
+    {
+     "title": "AWS anahtarlarını içe aktar"
+    },
+    {
+     "title": "Modülleri listele/ara"
+    },
+    {
+     "title": "Hesabı/izinleri numaralandır"
+    },
+    {
+     "title": "Yetki yükseltme yollarını bul"
+    }
+   ]
+  },
+  "cloud-audit": {
+   "summary": "Çoklu bulut güvenlik duruşu denetçileri: ScoutSuite AWS/Azure/GCP genelindeki yanlış yapılandırmaların HTML raporunu üretir; Prowler CIS/uyumluluk ölçütlerine eşlenmiş yüzlerce kontrol çalıştırır.",
+   "install": "`pipx install scoutsuite` ve `pipx install prowler`. İkisi de bulut sağlayıcı kimlik bilgilerini kullanır (AWS CLI, az, gcloud).",
+   "interfacing": "İkisi de sağlayıcı kimlik bilgilerini okur ve okuma/güvenlik denetimi rolleri gerektirir. ScoutSuite gezilebilir bir HTML raporu üretir; Prowler JSON/CSV/HTML çıkarır ve uyumluluk için bulguları CIS ve diğer çerçevelere eşler. Bunları savunma duruşu incelemesi için kullan, ardından ortaya çıkardıkları boşlukların aktif istismarı için Pacu'yu.",
+   "basics": [
+    {
+     "title": "ScoutSuite AWS denetimi"
+    },
+    {
+     "title": "ScoutSuite Azure/GCP"
+    },
+    {
+     "title": "Prowler AWS değerlendirmesi"
+    },
+    {
+     "title": "Prowler belirli kontroller/uyumluluk"
+    },
+    {
+     "title": "Azure için Prowler"
+    }
+   ]
+  }
+ },
+ "kinds": {
+  "ctf platform": "CTF platformu",
+  "guided labs": "rehberli lab'lar",
+  "knowledge base": "bilgi tabanı",
+  "practice range": "pratik alanı",
+  "research & advisories": "araştırma ve bültenler",
+  "vulnerable app": "zafiyetli uygulama",
+  "wargame": "wargame"
+ },
+ "levels": {
+  "all levels": "her seviye",
+  "beginner": "başlangıç",
+  "beginner-intermediate": "başlangıç-orta",
+  "intermediate-advanced": "orta-ileri"
+ },
+ "tool_categories": {
+  "active-directory": "Active Directory",
+  "binary": "ikili",
+  "cloud": "bulut",
+  "crypto": "kripto",
+  "devsecops": "devsecops",
+  "exploitation": "istismar",
+  "forensics": "adli bilişim",
+  "mobile": "mobil",
+  "network": "ağ",
+  "password": "parola",
+  "post-exploitation": "saldırı sonrası",
+  "recon": "keşif",
+  "reversing": "tersine mühendislik",
+  "web": "web",
+  "wireless": "kablosuz"
+ }
+}

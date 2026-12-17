@@ -57,4 +57,35 @@ report("src/i18n/tr.primers.json", [
   ...Object.keys(primers).filter((s) => !primerSlugs.has(s)).map((s) => `unknown primer: ${s}`),
 ]);
 if (bad) process.exit(1);
-console.log(`i18n: ${used.size} strings, ${slugs.size} categories, ${primerSlugs.size} primers, all translated`);
+// Learn guides: every platform and tool, lists aligned by position (commands
+// stay in data/learn.json), inline `code` unchanged, vocabulary complete.
+const learn = JSON.parse(readFileSync(join(root, "src/data/learn.json"), "utf8"));
+const tl = JSON.parse(readFileSync(join(root, "src/i18n/tr.learn.json"), "utf8"));
+const codeSpans = (s) => JSON.stringify([...(s || "").matchAll(/`[^`]+`/g)].map((m) => m[0]).sort());
+const lp = [];
+const filled = (s) => typeof s === "string" && s.trim() !== "";
+for (const p of learn.platforms) {
+  const o = tl.platforms?.[p.id];
+  if (!o) { lp.push(`missing platform ${p.id}`); continue; }
+  if (!filled(o.summary) || !filled(o.pricing)) lp.push(`platform ${p.id}: summary/pricing`);
+  for (const f of ["getting_started", "workflow", "tips"]) if ((o[f] || []).length !== (p[f] || []).length) lp.push(`platform ${p.id}: ${f} length`);
+  (o.getting_started || []).forEach((g, i) => { if (!filled(g.title) || !filled(g.detail)) lp.push(`platform ${p.id}: getting_started[${i}]`); });
+  if (!(p.kind in (tl.kinds || {})) || !(p.level in (tl.levels || {}))) lp.push(`platform ${p.id}: kind/level label`);
+}
+for (const tool of learn.tools) {
+  const o = tl.tools?.[tool.id];
+  if (!o) { lp.push(`missing tool ${tool.id}`); continue; }
+  if (!filled(o.summary)) lp.push(`tool ${tool.id}: summary`);
+  if ((o.basics || []).length !== (tool.basics || []).length) lp.push(`tool ${tool.id}: basics length`);
+  (tool.basics || []).forEach((b, i) => {
+    if (!filled(o.basics?.[i]?.title)) lp.push(`tool ${tool.id}: basics[${i}].title`);
+    if (!!b.note !== filled(o.basics?.[i]?.note)) lp.push(`tool ${tool.id}: basics[${i}].note`);
+  });
+  for (const f of ["install", "interfacing"]) if (codeSpans(o[f]) !== codeSpans(tool[f])) lp.push(`tool ${tool.id}: ${f} code spans differ`);
+  if (!(tool.category in (tl.tool_categories || {}))) lp.push(`tool ${tool.id}: category label`);
+}
+for (const k of Object.keys(tl.platforms || {})) if (!learn.platforms.some((p) => p.id === k)) lp.push(`unknown platform ${k}`);
+for (const k of Object.keys(tl.tools || {})) if (!learn.tools.some((x) => x.id === k)) lp.push(`unknown tool ${k}`);
+report("src/i18n/tr.learn.json", lp);
+if (bad) process.exit(1);
+console.log(`i18n: ${used.size} strings, ${slugs.size} categories, ${primerSlugs.size} primers, ${learn.platforms.length} platforms, ${learn.tools.length} tools, all translated`);

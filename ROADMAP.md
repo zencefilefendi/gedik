@@ -39,8 +39,10 @@ records where it is going and why, phase by phase. Every phase ships only when
 - `tools/i18n-check.mjs` (in the gate) fails on missing, unused or
   placeholder-mismatched translations and on uncovered categories;
   `tools/icons-check.mjs` fails on icons missing from the sprite.
-- Still English: category descriptions and bug-class primers (taxonomy,
-  playbook), the Learn guides (`learn.json`), and backend error messages.
+- Since then also Turkish: all 129 category descriptions, the 53 bug-class
+  primers, and the Learn guides (29 platforms, 58 tools; commands and
+  inline code verified identical). Still English: remediation-step and
+  tool-hint prose generated in playbook.rs, and backend error messages.
 
 ## Phase 3: macOS at home (mostly done)
 
