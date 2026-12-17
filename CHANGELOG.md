@@ -10,6 +10,16 @@
 - An upgrade step no longer suggests installing a version written as "> X"
   when only the last affected release is known; it says "a release after X".
 - A vulnerability link can open a tab directly (`#/v/CVE-…?tab=patch`).
+- **Version order per ecosystem**: Projects and `gedik scan` now compare
+  versions the way each ecosystem does. PyPI post-releases count
+  (`beaker 1.6.5` is affected by a fix in `1.6.5.post1`; it was missed
+  before), Go pseudo-versions and other semver pre-releases sort before
+  their release, `+incompatible` and other build metadata are ignored,
+  Maven `.Final` / `.RELEASE` equal the plain version, and `1.0` equals
+  `1.0.0` everywhere. Product pages understand OpenSSL-style letters
+  (`1.1.1k` comes after `1.1.1`) and OpenSSH `p1`. Checked against the real
+  library: ranges whose start sorted after their end fell from 1,125 to 331,
+  the rest being errors in the data itself.
 
 ## 0.6.0 — 2026-12-17
 

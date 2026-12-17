@@ -68,8 +68,11 @@ records where it is going and why, phase by phase. Every phase ships only when
   after a sync when a project gets a new finding.
 - First real run found critical advisories in Gedik's own `zip` 2.6.1 and a
   SQLite advisory via `libsqlite3-sys`; upgraded to zip 9 and rusqlite 0.44.
-- Open: Maven `pom.xml` / Gradle lockfiles directly (SBOMs cover them today),
-  Go pseudo-versions and PEP 440 post-releases in the version order.
+- Since then: Maven `pom.xml` and Gradle lockfiles; version order per
+  ecosystem (semver pre-releases and Go pseudo-versions, PEP 440 epochs,
+  pre/post/dev releases and local versions, Maven qualifiers, RubyGems
+  pre-releases, OpenSSL/OpenSSH letters for NVD), measured on the real
+  library with `versions::tests::real_ranges_are_ordered`.
 
 ## Phase 5: a real CLI ✅
 

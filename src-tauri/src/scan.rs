@@ -552,22 +552,23 @@ pub enum Hit {
 
 /// Is `version` inside one stored range? See the `packages` table for the
 /// encoding of introduced / fixed / versions.
-pub fn check(version: &str, introduced: &str, fixed: &str, versions: &str) -> Hit {
-    let v = Ver::parse(version);
+pub fn check(ecosystem: &str, version: &str, introduced: &str, fixed: &str, versions: &str) -> Hit {
+    let parse = |s: &str| Ver::parse_in(ecosystem, s);
+    let v = parse(version);
     if !versions.is_empty() {
-        let hit = versions.split_whitespace().any(|x| x == version || Ver::parse(x) == v);
+        let hit = versions.split_whitespace().any(|x| x == version || parse(x) == v);
         return if hit { Hit::Affected } else { Hit::NotAffected };
     }
     if introduced.is_empty() && fixed.is_empty() {
         return Hit::Unknown;
     }
-    if !introduced.is_empty() && introduced != "0" && v < Ver::parse(introduced) {
+    if !introduced.is_empty() && introduced != "0" && v < parse(introduced) {
         return Hit::NotAffected;
     }
     let inside = match fixed.strip_prefix("> ") {
-        Some(last) => v <= Ver::parse(last),
+        Some(last) => v <= parse(last),
         None if fixed.is_empty() => true,
-        None => v < Ver::parse(fixed),
+        None => v < parse(fixed),
     };
     if inside { Hit::Affected } else { Hit::NotAffected }
 }
@@ -627,7 +628,7 @@ pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
         })?;
         for row in rows {
             let (vid, intro, fixed, versions, adv) = row?;
-            let hit = check(&d.version, &intro, &fixed, &versions);
+            let hit = check(&d.ecosystem, &d.version, &intro, &fixed, &versions);
             if hit == Hit::NotAffected {
                 continue;
             }
@@ -658,7 +659,7 @@ pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
             }
         };
         let Some(vuln) = card else { continue };
-        let fix = fixes.and_then(|f| f.into_iter().map(|f| (Ver::parse(&f), f)).max_by(|a, b| a.0.cmp(&b.0)).map(|x| x.1));
+        let fix = fixes.and_then(|f| f.into_iter().map(|f| (Ver::parse_in(&deps[i].ecosystem, &f), f)).max_by(|a, b| a.0.cmp(&b.0)).map(|x| x.1));
         findings.push(Finding { dep: deps[i].clone(), vuln, fix, unconfirmed: !confirmed, advisories: advs.into_iter().collect() });
     }
     findings.sort_by(|a, b| urgency(b).partial_cmp(&urgency(a)).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.dep.cmp(&b.dep)));
@@ -856,18 +857,25 @@ mod tests {
     #[test]
     fn ranges() {
         use Hit::*;
-        assert_eq!(check("2.14.1", "2.0.0", "2.15.0", ""), Affected);
-        assert_eq!(check("2.15.0", "2.0.0", "2.15.0", ""), NotAffected);
-        assert_eq!(check("1.9", "2.0.0", "2.15.0", ""), NotAffected);
-        assert_eq!(check("0.1", "0", "1.0", ""), Affected);
-        assert_eq!(check("1.0.0-rc1", "", "1.0.0", ""), Affected);
-        assert_eq!(check("3.1", "3.0", "> 3.1", ""), Affected);
-        assert_eq!(check("3.2", "3.0", "> 3.1", ""), NotAffected);
-        assert_eq!(check("9.9", "1.0", "", ""), Affected);
-        assert_eq!(check("v1.2.3", "1.2.0", "1.2.4", ""), Affected);
-        assert_eq!(check("1.2", "", "", "1.0 1.2 1.3"), Affected);
-        assert_eq!(check("1.1", "", "", "1.0 1.2 1.3"), NotAffected);
-        assert_eq!(check("1.1", "", "", ""), Unknown);
+        assert_eq!(check("npm", "2.14.1", "2.0.0", "2.15.0", ""), Affected);
+        assert_eq!(check("npm", "2.15.0", "2.0.0", "2.15.0", ""), NotAffected);
+        assert_eq!(check("npm", "1.9", "2.0.0", "2.15.0", ""), NotAffected);
+        assert_eq!(check("npm", "0.1", "0", "1.0", ""), Affected);
+        assert_eq!(check("npm", "1.0.0-rc1", "", "1.0.0", ""), Affected);
+        assert_eq!(check("npm", "3.1", "3.0", "> 3.1", ""), Affected);
+        assert_eq!(check("npm", "3.2", "3.0", "> 3.1", ""), NotAffected);
+        assert_eq!(check("npm", "9.9", "1.0", "", ""), Affected);
+        assert_eq!(check("npm", "v1.2.3", "1.2.0", "1.2.4", ""), Affected);
+        assert_eq!(check("npm", "1.2", "", "", "1.0 1.2 1.3"), Affected);
+        assert_eq!(check("npm", "1.1", "", "", "1.0 1.2 1.3"), NotAffected);
+        assert_eq!(check("npm", "1.1", "", "", ""), Unknown);
+        // ecosystem rules decide
+        assert_eq!(check("PyPI", "4.1.3", "0", "4.1.3.post1", ""), Affected);
+        assert_eq!(check("PyPI", "4.1.3.post1", "0", "4.1.3.post1", ""), NotAffected);
+        assert_eq!(check("Go", "1.2.4", "0", "1.2.4-0.20210101120000-abcdefabcdef", ""), NotAffected);
+        assert_eq!(check("Go", "2.0.13+incompatible", "0", "2.0.14+incompatible", ""), Affected);
+        assert_eq!(check("Maven", "5.4.24.Final", "0", "5.4.24", ""), NotAffected);
+        assert_eq!(check("Maven", "5.4.23.Final", "0", "5.4.24", ""), Affected);
     }
 
     #[test]
