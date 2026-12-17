@@ -527,15 +527,18 @@ fn cmd_scan(args: &[String]) -> i32 {
         Ok(x) => x,
         Err(e) => return fail("scan", e),
     };
-    if let Err(e) = check_known(&opts, &["json", "fail-on"]) {
+    if let Err(e) = check_known(&opts, &["json", "sarif", "fail-on"]) {
         return fail("scan", e);
+    }
+    if has(&opts, "json") && has(&opts, "sarif") {
+        return fail("scan", "--json and --sarif cannot be combined");
     }
     let fail_on = opt(&opts, "fail-on").unwrap_or("");
     if !["", "kev", "critical", "high", "any"].contains(&fail_on) {
         return fail("scan", "--fail-on takes kev, critical, high or any");
     }
     let Some(file) = pos.first() else {
-        return fail("scan", "usage: gedik scan <lockfile|sbom.json> [--json] [--fail-on kev|critical|high|any]");
+        return fail("scan", "usage: gedik scan <lockfile|sbom.json> [--json | --sarif] [--fail-on kev|critical|high|any]");
     };
     let content = match std::fs::read_to_string(file) {
         Ok(c) => c,
@@ -555,6 +558,8 @@ fn cmd_scan(args: &[String]) -> i32 {
     };
     if has(&opts, "json") {
         println!("{}", serde_json::to_string_pretty(&json!({ "file": file, "kind": kind, "report": report })).unwrap_or_default());
+    } else if has(&opts, "sarif") {
+        println!("{}", serde_json::to_string_pretty(&crate::sarif::report(file, &content, &report)).unwrap_or_default());
     } else {
         let st = Style::new();
         let s = &report.summary;

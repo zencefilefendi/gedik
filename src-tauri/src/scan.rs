@@ -1097,6 +1097,20 @@ mod tests {
         let up: Vec<_> = rep.upgrades.iter().map(|u| (u.dep.name.as_str(), u.to.as_deref(), u.fixes, u.open, u.kev)).collect();
         assert_eq!(up, [("org.apache.logging.log4j:log4j-core", Some("2.16.0"), 1, 0, true), ("Python-Jose", None, 0, 1, false), ("django", Some("4.2.2"), 1, 0, false)]);
         assert!(fails(&rep, "kev") && fails(&rep, "high") && fails(&rep, "any"));
+        // SARIF: one rule per vulnerability, one result per finding, GitHub severity
+        let manifest = "org.apache.logging.log4j:log4j-core:2.14.1\ndjango==4.2.1\n";
+        let sarif = crate::sarif::report("./build/deps.txt", manifest, &rep);
+        let run = &sarif["runs"][0];
+        assert_eq!(run["results"].as_array().unwrap().len(), rep.findings.len());
+        let r0 = &run["results"][0];
+        assert_eq!((r0["ruleId"].as_str(), r0["level"].as_str()), (Some("CVE-1"), Some("error")));
+        assert_eq!(r0["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], "build/deps.txt");
+        assert_eq!(r0["locations"][0]["physicalLocation"]["region"]["startLine"], 1);
+        let rule = &run["tool"]["driver"]["rules"][r0["ruleIndex"].as_u64().unwrap() as usize];
+        assert_eq!((rule["id"].as_str(), rule["properties"]["security-severity"].as_str()), (Some("CVE-1"), Some("10.0")));
+        assert!(r0["message"]["text"].as_str().unwrap().contains("Upgrade to 2.16.0"));
+        let vague = run["results"].as_array().unwrap().iter().find(|r| r["ruleId"] == "CVE-3").unwrap();
+        assert_eq!(vague["level"], "note");
 
         // stacks + "new since last time"
         init_tables(&c).unwrap();

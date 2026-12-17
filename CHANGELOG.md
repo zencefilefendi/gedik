@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **SARIF output**: `gedik scan <file> --sarif` writes SARIF 2.1.0 for GitHub
+  code scanning and other CI dashboards: a rule per vulnerability with its
+  `security-severity`, a result per affected dependency on the manifest line
+  that names it, a stable fingerprint, the fixed version in the message.
+  Maintenance notices and advisories without version data come as notes.
+
 ## 0.8.0 — 2026-12-17
 
 - **SBOM with every release**: `gedik-<version>.cdx.json` (CycloneDX 1.5)

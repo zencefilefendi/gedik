@@ -7,6 +7,7 @@ mod feeds;
 mod playbook;
 #[cfg(target_os = "macos")]
 mod menu;
+mod sarif;
 mod scan;
 mod secrets;
 mod sync;

@@ -95,10 +95,11 @@ The same check runs in a terminal or CI:
 ```bash
 gedik scan package-lock.json                  # table of findings
 gedik scan Cargo.lock --json                  # machine-readable report
+gedik scan go.sum --sarif > gedik.sarif        # SARIF 2.1.0 for GitHub code scanning
 gedik scan sbom.cdx.json --fail-on high       # exit 3 on critical/high or anything exploited
 ```
 
-`--fail-on` takes `kev`, `critical`, `high` or `any`. Advisories that name a package without any version data are listed separately and never counted as hits.
+`--fail-on` takes `kev`, `critical`, `high` or `any`. Advisories that name a package without any version data are listed separately and never counted as hits. `--sarif` writes one rule per vulnerability and one result per affected dependency, pointing at the manifest line that names it, with GitHub's `security-severity` from the CVSS score; upload it with `github/codeql-action/upload-sarif`.
 
 ## Languages
 
