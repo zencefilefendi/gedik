@@ -20,7 +20,7 @@ jobs:
     # GitHub's arm64 macOS runners are sometimes short on capacity; Linux is the gate.
     continue-on-error: ${{ matrix.platform == 'macos-latest' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Linux dependencies
         if: runner.os == 'Linux'
         run: |
@@ -32,7 +32,7 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: ./scripts/check.sh
@@ -42,7 +42,7 @@ jobs:
     # webkit/gtk packages are installed here on purpose.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
