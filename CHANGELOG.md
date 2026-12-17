@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-17
 
 - **Java projects**: Projects and `gedik scan` read `gradle.lockfile` and
   `pom.xml` (properties, parent and dependencyManagement versions resolved;
