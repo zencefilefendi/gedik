@@ -456,12 +456,15 @@ pub fn fix_steps(i: &PlaybookInput) -> Vec<FixStep> {
     for (eco, pkg, fixed) in i.packages {
         let e = eco.to_lowercase();
         let ver = fixed.trim();
-        let (detail, cmd) = upgrade_command(&e, pkg, ver);
-        out.push(step(
-            &format!("Upgrade {} to {}", pkg, if ver.is_empty() { "a fixed release" } else { ver }),
-            &detail,
-            cmd,
-        ));
+        // "> X" is the packages-table encoding for "no fixed version known,
+        // X is the last affected one": never put it into a command.
+        let (title, cmd_ver) = match ver.strip_prefix("> ") {
+            Some(last) => (format!("Upgrade {} to a release after {}", pkg, last), ""),
+            None if ver.is_empty() => (format!("Upgrade {} to {}", pkg, "a fixed release"), ""),
+            None => (format!("Upgrade {} to {}", pkg, ver), ver),
+        };
+        let (detail, cmd) = upgrade_command(&e, pkg, cmd_ver);
+        out.push(step(&title, &detail, cmd));
     }
 
     // ---- class-specific hardening ----------------------------------------
@@ -977,4 +980,27 @@ pub fn class_primer(slug: &str) -> Option<ClassPrimer> {
         _ => return None,
     };
     Some(p)
+}
+
+#[cfg(test)]
+mod fix_step_tests {
+    use super::*;
+
+    #[test]
+    fn last_affected_never_reaches_a_command() {
+        let pkgs = vec![
+            ("Maven".to_string(), "g:a".to_string(), "> 1.2.1".to_string()),
+            ("Maven".to_string(), "g:b".to_string(), "2.17.1".to_string()),
+            ("Maven".to_string(), "g:c".to_string(), String::new()),
+        ];
+        let input = PlaybookInput { cve: "CVE-0", slugs: &[], cwes: &[], has_msf: None, has_nuclei: None, edb_ids: &[], packages: &pkgs };
+        let steps = fix_steps(&input);
+        let titles: Vec<&str> = steps.iter().map(|s| s.title.as_str()).collect();
+        assert!(titles.contains(&"Upgrade g:a to a release after 1.2.1"));
+        assert!(titles.contains(&"Upgrade g:b to 2.17.1"));
+        assert!(titles.contains(&"Upgrade g:c to a fixed release"));
+        for c in steps.iter().filter_map(|s| s.command.as_deref()) {
+            assert!(!c.contains("> 1.2.1") && !c.contains("<version>>"), "{c}");
+        }
+    }
 }

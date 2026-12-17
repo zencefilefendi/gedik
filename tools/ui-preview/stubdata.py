@@ -62,6 +62,12 @@ data["category"] = dict(category=sqli, stats=dict(total=sqli["count"], kev=sqli[
                         primer=primer, products=[], featured=home["shelves"][2]["items"][:8])
 data["list"] = dict(rows=home["shelves"][0]["items"], total=len(home["shelves"][0]["items"]))
 
+# Vulnerability page: VULN_JSON is `gedik show <id> --page-json` output, the
+# same data the app's `vuln` command returns.
+vuln_json = os.environ.get("VULN_JSON")
+if vuln_json and os.path.exists(vuln_json) and os.path.getsize(vuln_json) > 0:
+    data["vuln"] = json.load(open(vuln_json))
+
 # Optional demo project: SCAN_JSON is `gedik scan <file> --json` output.
 scan_json = os.environ.get("SCAN_JSON")
 if scan_json and os.path.exists(scan_json):

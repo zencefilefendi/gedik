@@ -16,6 +16,8 @@ if [ -x "$BIN" ]; then
   git -C "$ROOT" show 1ffbc10:src-tauri/Cargo.lock > "$WORK/Cargo.lock"
   "$BIN" scan "$WORK/Cargo.lock" --json > "$WORK/scan.json" || true
   export SCAN_JSON="$WORK/scan.json" SCAN_NAME="gedik 0.3.0"
+  "$BIN" show CVE-2021-44228 --page-json > "$WORK/vuln.json" 2>/dev/null || true
+  export VULN_JSON="$WORK/vuln.json"
 fi
 python3 "$ROOT/tools/ui-preview/stubdata.py" "${GEDIK_DB:-$HOME/Library/Application Support/io.github.zencefilefendi.gedik/gedik.db}" "$WORK/stubdata.js"
 cp "$ROOT/tools/ui-preview/stub.js" "$WORK/stub.js"
@@ -30,4 +32,5 @@ shot home home-light light; shot settings settings-light light
 shot stacks projects; shot stacks/1 project; shot stacks/1 project-light light
 WIN=1440,1700 shot stacks/1 project-full
 sed -i.bak 's/"ui_lang": "en"/"ui_lang": "tr"/' "$WORK/stubdata.js"; shot home home-tr; shot c/sqli category-tr; shot learn/t/nmap tool-tr; shot learn/p/tryhackme platform-tr
+WIN=1440,1500 shot v/CVE-2021-44228 vuln-tr; WIN=1440,1400 shot "v/CVE-2021-44228?tab=patch" vuln-patch-tr; shot "v/CVE-2021-44228?tab=tools" vuln-tools-tr
 ls -1 "$OUT"

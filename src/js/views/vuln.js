@@ -8,7 +8,7 @@ const topPct = (p) => {
 import { practiceBox } from "./learn.js";
 // The vulnerability page: everything known about one CVE / advisory.
 
-import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtDate, ago, pct, host, copy, modal, toast, openUrl, cat, store, md, mdWithImages, t, N_, localCat, localPrimer } from "../core.js";
+import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtDate, ago, pct, host, copy, modal, toast, openUrl, cat, store, md, mdWithImages, t, N_, localCat, localPrimer, tPlaybook } from "../core.js";
 import { cover, gradient, hueOf, sevBadge, sevName, primaryCat, shelf, wireRows, wireCards, SEV_COLOR } from "../ui.js";
 
 const MSF_RANK = { 600: N_("Excellent"), 500: N_("Great"), 400: N_("Good"), 300: N_("Normal"), 200: N_("Average"), 100: N_("Low"), 0: N_("Manual") };
@@ -112,7 +112,7 @@ export async function viewCode(url, title, original) {
 }
 
 // ---------------------------------------------------------------- page
-export async function vuln({ view, params, isCurrent }) {
+export async function vuln({ view, params, query, isCurrent }) {
   const id = params[0];
   view.className = "view flush";
   view.innerHTML = String(html`<div class="hero"><div class="bg skeleton" style="border-radius:0"></div></div>`);
@@ -128,6 +128,8 @@ export async function vuln({ view, params, isCurrent }) {
   if (!isCurrent()) return;
   d.categories = d.categories.map(localCat);
   d.primers = d.primers.map(localPrimer);
+  d.fix = d.fix.map((f) => ({ ...f, title: tPlaybook(f.title), detail: tPlaybook(f.detail) }));
+  d.tools = d.tools.map((x) => ({ ...x, why: tPlaybook(x.why) }));
   const v = d.vuln, c = v.card;
   const k = primaryCat(c);
   const hue = hueOf(c);
@@ -184,7 +186,7 @@ export async function vuln({ view, params, isCurrent }) {
         <span class="grow" style="flex:1"></span>
         <span class="faint mono" style="font-size:12px" id="v-enrich-state"><span class="loader" style="width:12px;height:12px"></span> ${t("live sources")}</span>
       </div>
-      <div class="tabs" id="v-tabs">${tabs.map(([key, l, i, n]) => html`<button data-tab="${key}" class="${key === "overview" ? "on" : ""}">${icon(i)}${t(l)}${n ? html`<span class="n">${n}</span>` : ""}</button>`)}</div>
+      <div class="tabs" id="v-tabs">${tabs.map(([key, l, i, n]) => html`<button data-tab="${key}" class="${key === (query?.get("tab") && TABS[query.get("tab")] ? query.get("tab") : "overview") ? "on" : ""}">${icon(i)}${t(l)}${n ? html`<span class="n">${n}</span>` : ""}</button>`)}</div>
       <div class="tabpane" id="v-pane"></div>
     </div>`);
 
@@ -229,7 +231,9 @@ export async function vuln({ view, params, isCurrent }) {
     if (gh) return openUrl(gh.url);
     show("exploits");
   };
-  show("overview");
+  // #/v/<id>?tab=patch opens a tab directly (links, bookmarks).
+  const wanted = query?.get("tab");
+  show(wanted && TABS[wanted] ? wanted : "overview");
 
   // live enrichment
   invoke("enrich", { id: c.id, force: false }).then((en) => {

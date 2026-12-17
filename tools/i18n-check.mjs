@@ -57,6 +57,27 @@ report("src/i18n/tr.primers.json", [
   ...Object.keys(primers).filter((s) => !primerSlugs.has(s)).map((s) => `unknown primer: ${s}`),
 ]);
 if (bad) process.exit(1);
+// Remediation steps and tool hints (playbook.rs, before the primers): every
+// step title/detail, tool "why", and upgrade description; keys must still
+// exist in the source (a "{}" stands for a formatted value).
+const pbSrc = pb.slice(0, pb.indexOf("pub fn class_primer"));
+const lit = String.raw`"((?:[^"\\]|\\.)*)"`;
+const unq = (s) => JSON.parse(`"${s}"`);
+const pbNeeded = new Set();
+for (const m of pbSrc.matchAll(new RegExp(String.raw`step\(\s*` + lit + String.raw`,\s*` + lit, "g"))) { pbNeeded.add(unq(m[1])); pbNeeded.add(unq(m[2])); }
+for (const m of pbSrc.matchAll(new RegExp(String.raw`\bth\(\s*` + [lit, lit, lit, lit, lit].join(String.raw`,\s*`), "g"))) pbNeeded.add(unq(m[5]));
+for (const m of pbSrc.matchAll(new RegExp(String.raw`why:\s*` + lit, "g"))) pbNeeded.add(unq(m[1]));
+for (const m of pbSrc.matchAll(new RegExp(lit + String.raw`\.to_string\(\),`, "g"))) if (/^[A-Z][a-z]+ .* /.test(unq(m[1]))) pbNeeded.add(unq(m[1]));
+for (const m of pbSrc.matchAll(new RegExp(String.raw`format!\(\s*` + lit, "g"))) if (/^(Upgrade|Raise|Pin) /.test(unq(m[1]))) pbNeeded.add(unq(m[1]));
+const pbCat = JSON.parse(readFileSync(join(root, "src/i18n/tr.playbook.json"), "utf8"));
+report("src/i18n/tr.playbook.json", [
+  ...[...pbNeeded].filter((s) => !pbCat[s]?.trim()).map((s) => `missing: ${JSON.stringify(s)}`),
+  // Phrases that playbook.rs passes into a "{}" slot count as values too.
+  ...Object.keys(pbCat).filter((k) => !k.replace(/a fixed release|the patched release/g, (p) => (pbSrc.includes(`"${p}"`) ? "{}" : p))
+    .split("{}").every((part) => pbSrc.includes(part.replace(/"/g, '\\"')))).map((k) => `not in playbook.rs: ${JSON.stringify(k)}`),
+  ...Object.entries(pbCat).filter(([k, v]) => (k.match(/\{\}/g) || []).length !== new Set(v.match(/\{\d\}/g) || []).size).map(([k]) => `placeholder count: ${JSON.stringify(k)}`),
+]);
+
 // Learn guides: every platform and tool, lists aligned by position (commands
 // stay in data/learn.json), inline `code` unchanged, vocabulary complete.
 const learn = JSON.parse(readFileSync(join(root, "src/data/learn.json"), "utf8"));
@@ -88,4 +109,4 @@ for (const k of Object.keys(tl.platforms || {})) if (!learn.platforms.some((p) =
 for (const k of Object.keys(tl.tools || {})) if (!learn.tools.some((x) => x.id === k)) lp.push(`unknown tool ${k}`);
 report("src/i18n/tr.learn.json", lp);
 if (bad) process.exit(1);
-console.log(`i18n: ${used.size} strings, ${slugs.size} categories, ${primerSlugs.size} primers, ${learn.platforms.length} platforms, ${learn.tools.length} tools, all translated`);
+console.log(`i18n: ${used.size} strings, ${slugs.size} categories, ${primerSlugs.size} primers, ${pbNeeded.size} remediation/tool texts, ${learn.platforms.length} platforms, ${learn.tools.length} tools, all translated`);

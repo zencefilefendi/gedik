@@ -259,7 +259,7 @@ fn cmd_show(args: &[String]) -> i32 {
         Ok(x) => x,
         Err(e) => return fail("show", e),
     };
-    if let Err(e) = check_known(&opts, &["json"]) {
+    if let Err(e) = check_known(&opts, &["json", "page-json"]) {
         return fail("show", e);
     }
     let Some(id) = pos.first().map(|s| s.trim().to_uppercase()) else {
@@ -277,6 +277,17 @@ fn cmd_show(args: &[String]) -> i32 {
         }
         Err(e) => return fail("show", e),
     };
+    // The exact data the app's vulnerability page renders (for tooling such
+    // as tools/ui-preview); not part of the documented interface.
+    if has(&opts, "page-json") {
+        return match crate::vuln_page(&conn, &id) {
+            Ok(v) => {
+                println!("{}", serde_json::to_string(&v).unwrap_or_default());
+                0
+            }
+            Err(e) => fail("show", e),
+        };
+    }
     let exploits = db::exploits_for(&conn, &id).unwrap_or_default();
     let packages = db::packages_for(&conn, &id).unwrap_or_default();
     if has(&opts, "json") {

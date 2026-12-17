@@ -12,13 +12,19 @@ let LANG = "en";
 let CATALOG = {};
 let CAT_NAMES = {}; // slug -> { name, tagline, description } in the UI language
 let PRIMERS = {}; // slug -> { root_cause, exploitation, detection, ctf_tips }
+let PLAYBOOK = {}; // English remediation/tool text -> UI language ({} = a value in the English)
 export async function initI18n(pref) {
   const sys = (navigator.language || "en").toLowerCase().startsWith("tr") ? "tr" : "en";
   LANG = LANGS.includes(pref) ? pref : sys;
   document.documentElement.lang = LANG;
   const load = (f) => fetch(`i18n/${f}`).then((r) => r.json()).catch(() => ({}));
-  [CATALOG, CAT_NAMES, PRIMERS] = LANG === "en" ? [{}, {}, {}]
-    : await Promise.all([load(`${LANG}.json`), load(`${LANG}.categories.json`), load(`${LANG}.primers.json`)]);
+  [CATALOG, CAT_NAMES, PRIMERS, PLAYBOOK] = LANG === "en" ? [{}, {}, {}, {}]
+    : await Promise.all([load(`${LANG}.json`), load(`${LANG}.categories.json`), load(`${LANG}.primers.json`), load(`${LANG}.playbook.json`)]);
+  PLAYBOOK_PATTERNS = Object.entries(PLAYBOOK)
+    .filter(([en]) => en.includes("{}"))
+    // most specific first: "Upgrade {} to a fixed release" before "Upgrade {} to {}"
+    .sort((a, b) => b[0].replace(/\{\}/g, "").length - a[0].replace(/\{\}/g, "").length)
+    .map(([en, tr]) => [new RegExp("^" + en.split("{}").map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)") + "$"), tr]);
 }
 export const lang = () => LANG;
 
@@ -143,6 +149,20 @@ export async function loadCategories() {
 export const cat = (slug) => store.catMap.get(slug);
 /** A category object with its name and tagline in the UI language. */
 export const localCat = (c) => (c && CAT_NAMES[c.slug] ? { ...c, ...CAT_NAMES[c.slug] } : c);
+let PLAYBOOK_PATTERNS = [];
+/** Remediation steps and tool hints come from playbook.rs in English: the
+ * exact sentence, or a pattern like "Upgrade {} to {}" whose values (package,
+ * version) are kept and themselves translated when they are phrases. */
+export function tPlaybook(s) {
+  if (!s || LANG === "en") return s;
+  if (PLAYBOOK[s]) return PLAYBOOK[s];
+  for (const [re, tr] of PLAYBOOK_PATTERNS) {
+    const m = s.match(re);
+    if (m) return tr.replace(/\{(\d)\}/g, (_, i) => PLAYBOOK[m[+i + 1]] || m[+i + 1]);
+  }
+  return s;
+}
+
 /** A bug-class primer in the UI language (the code example stays as it is). */
 export const localPrimer = (p) => (p && PRIMERS[p.slug] ? { ...p, ...PRIMERS[p.slug] } : p);
 

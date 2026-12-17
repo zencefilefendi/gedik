@@ -327,16 +327,23 @@ fn product_version(state: State<'_, AppState>, vendor: String, product: String, 
 #[tauri::command]
 fn vuln(state: State<'_, AppState>, id: String) -> Res<Value> {
     let conn = state.db.lock().map_err(err)?;
-    let Some(full) = db::vuln_full(&conn, &id).map_err(err)? else {
+    let page = vuln_page(&conn, &id)?;
+    let _ = db::touch_history(&conn, &id);
+    Ok(page)
+}
+
+/// Everything the vulnerability page shows, without side effects (the app
+/// also records history; `gedik show --page-json` does not).
+pub(crate) fn vuln_page(conn: &Connection, id: &str) -> Res<Value> {
+    let Some(full) = db::vuln_full(conn, id).map_err(err)? else {
         return Err(format!("{id} is not in the local database yet"));
     };
-    let _ = db::touch_history(&conn, &id);
-    let exploits = db::exploits_for(&conn, &id).map_err(err)?;
-    let packages = db::packages_for(&conn, &id).map_err(err)?;
+    let exploits = db::exploits_for(conn, id).map_err(err)?;
+    let packages = db::packages_for(conn, id).map_err(err)?;
     let mut cwes = Vec::new();
     for c in &full.cwes {
         if let Some(n) = c.strip_prefix("CWE-").and_then(|n| n.parse::<i64>().ok()) {
-            if let Some(row) = db::cwe(&conn, n, 4).map_err(err)? {
+            if let Some(row) = db::cwe(conn, n, 4).map_err(err)? {
                 cwes.push(row);
             }
         }
@@ -361,7 +368,7 @@ fn vuln(state: State<'_, AppState>, id: String) -> Res<Value> {
         .map(|p| (p.ecosystem.clone(), p.name.clone(), p.fixed.clone()))
         .collect();
     let pin = playbook::PlaybookInput {
-        cve: &id,
+        cve: id,
         slugs: &slugs,
         cwes: &full.cwes,
         has_msf: msf.as_deref(),
@@ -374,7 +381,7 @@ fn vuln(state: State<'_, AppState>, id: String) -> Res<Value> {
     let primers: Vec<playbook::ClassPrimer> = slugs.iter().filter_map(|s| playbook::class_primer(s)).take(4).collect();
     let related = if !full.card.product.is_empty() {
         db::cards(
-            &conn,
+            conn,
             "WHERE v.product = ?1 AND v.vendor = ?2 AND v.id <> ?3 ORDER BY v.heat DESC LIMIT 16",
             &[&full.card.product, &full.card.vendor, &id],
         )
@@ -384,7 +391,7 @@ fn vuln(state: State<'_, AppState>, id: String) -> Res<Value> {
     };
     let similar = match full.cwes.first() {
         Some(cwe) if cwe.starts_with("CWE-") => db::cards(
-            &conn,
+            conn,
             "WHERE (' ' || v.cwes || ' ') LIKE ?1 AND v.id <> ?2 AND (v.kev = 1 OR v.n_msf > 0 OR v.n_edb > 0)
              ORDER BY v.heat DESC LIMIT 16",
             &[&format!("% {cwe} %"), &id],
@@ -392,7 +399,7 @@ fn vuln(state: State<'_, AppState>, id: String) -> Res<Value> {
         .unwrap_or_default(),
         _ => vec![],
     };
-    let attack = db::attack_for(&conn, &id, &full.cwes).unwrap_or_default();
+    let attack = db::attack_for(conn, id, &full.cwes).unwrap_or_default();
     let cpe_products: Vec<Value> = conn
         .prepare_cached("SELECT DISTINCT vendor, product FROM cpe_match WHERE vuln_id = ?1 LIMIT 12")
         .and_then(|mut st| {
@@ -411,8 +418,8 @@ fn vuln(state: State<'_, AppState>, id: String) -> Res<Value> {
         "tools": tools,
         "fix": fix,
         "primers": primers,
-        "note": db::note(&conn, &id),
-        "saved": db::is_saved(&conn, &id),
+        "note": db::note(conn, id),
+        "saved": db::is_saved(conn, id),
         "related": related,
         "similar": similar,
     }))

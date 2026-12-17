@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Java projects**: Projects and `gedik scan` read `gradle.lockfile` and
+  `pom.xml` (properties, parent and dependencyManagement versions resolved;
+  BOM imports skipped; XML with a DTD refused).
+- **Fixes and tools in Turkish**: every remediation step, upgrade instruction
+  and tool explanation on a vulnerability page follows the interface language.
+- An upgrade step no longer suggests installing a version written as "> X"
+  when only the last affected release is known; it says "a release after X".
+- A vulnerability link can open a tab directly (`#/v/CVE-…?tab=patch`).
+
 ## 0.6.0 — 2026-12-17
 
 - **Türkçe, baştan sona**: all 129 category descriptions, the 53 bug-class
