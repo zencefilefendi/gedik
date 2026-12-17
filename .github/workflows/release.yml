@@ -134,8 +134,13 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" "$d.tar.gz" -R "$GITHUB_REPOSITORY" --clobber
 
   checksums:
-    # After every installer, CLI archive and the SBOM are attached: one SHA256SUMS file.
+    # After the installers, CLI archives and the SBOM are attached: one
+    # SHA256SUMS file. Also when one platform build failed or never got a
+    # runner (macOS capacity): the GitHub Action needs SHA256SUMS to verify
+    # the CLI. Re-running the failed build re-runs this job too, which then
+    # covers the late asset.
     needs: [build, sbom, cli]
+    if: ${{ !cancelled() && needs.cli.result == 'success' && needs.sbom.result == 'success' }}
     runs-on: ubuntu-22.04
     steps:
       - name: SHA256SUMS
