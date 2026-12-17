@@ -34,6 +34,7 @@ for v in home browse settings; do shot "$v" "$v"; done
 shot home home-light light; shot settings settings-light light
 shot stacks projects; shot stacks/1 project; shot stacks/1 project-light light
 WIN=1440,1700 shot stacks/1 project-full
+shot v/CVE-2021-44228 vuln
 sed -i.bak 's/"ui_lang": "en"/"ui_lang": "tr"/' "$WORK/stubdata.js"; shot home home-tr; shot c/sqli category-tr; shot learn/t/nmap tool-tr; shot learn/p/tryhackme platform-tr
 WIN=1440,1500 shot v/CVE-2021-44228 vuln-tr; WIN=1440,1400 shot "v/CVE-2021-44228?tab=patch" vuln-patch-tr; shot "v/CVE-2021-44228?tab=tools" vuln-tools-tr
 ls -1 "$OUT"

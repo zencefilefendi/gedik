@@ -23,9 +23,11 @@
 <tr><td align="center"><sub>129 categories: CTF domains, bug classes, languages</sub></td><td align="center"><sub>English and Turkish interface</sub></td></tr>
 <tr><td><img src="assets/screenshots/project.png" alt="Project report"></td><td><img src="assets/screenshots/home-light.png" alt="Light theme"></td></tr>
 <tr><td align="center"><sub>Projects: which dependencies are hit, and the upgrade that fixes them</sub></td><td align="center"><sub>Light theme, or follow the system</sub></td></tr>
+<tr><td><img src="assets/screenshots/vuln.png" alt="A vulnerability page"></td><td><img src="assets/screenshots/settings.png" alt="Settings"></td></tr>
+<tr><td align="center"><sub>Every vulnerability: exploits, patch, tools, labs, timeline</sub></td><td align="center"><sub>Sources, ecosystems and the library, offline</sub></td></tr>
 </table>
 
-Gedik downloads the world's public vulnerability intelligence into a local SQLite database (~1.5 GB, 420 000+ vulnerabilities since 1999), cross-links it, and lets you browse it like a music app. Shelves of new and trending bugs scroll on the home page. Each category has its own page. Each vulnerability has a full page covering what it is, how it is exploited, how it is patched, the tools to test it and a lab to practise on. A built-in Claude assistant answers questions by querying that library.
+Gedik downloads the world's public vulnerability intelligence into a local SQLite database (~1.8 GB, 430 000+ vulnerabilities since 1999), cross-links it, and lets you browse it like a music app. Shelves of new and trending bugs scroll on the home page. Each category has its own page. Each vulnerability has a full page covering what it is, how it is exploited, how it is patched, the tools to test it and a lab to practise on. A built-in Claude assistant answers questions by querying that library.
 
 > **For education, CTFs and authorized testing only.**
 
