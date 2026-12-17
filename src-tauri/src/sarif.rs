@@ -96,12 +96,20 @@ fn message(f: &Finding) -> String {
     m
 }
 
-/// `file` is the manifest path as given on the command line; `content` its
-/// text (for line numbers). Paths are reported relative, with '/'.
-pub fn report(file: &str, content: &str, report: &Report) -> Value {
-    let uri = file.trim_start_matches("./").replace('\\', "/");
+/// One scanned manifest: its path as given on the command line, its text
+/// (for line numbers) and the report.
+pub struct Scanned<'a> {
+    pub file: &'a str,
+    pub content: &'a str,
+    pub report: &'a Report,
+}
+
+/// All manifests of one `gedik scan` in a single SARIF run (GitHub rejects
+/// several runs of the same tool in one upload). Paths are reported
+/// relative, with '/'. `last_sync` is the library's, for freshness.
+pub fn report(scans: &[Scanned], last_sync: &str) -> Value {
     let mut rules: BTreeMap<&str, Value> = BTreeMap::new();
-    for f in &report.findings {
+    for f in scans.iter().flat_map(|s| &s.report.findings) {
         rules.entry(&f.vuln.id).or_insert_with(|| {
             let mut props = json!({
                 "tags": ["security", if f.is_notice() { "maintenance" } else { "vulnerability" }, f.dep.ecosystem.clone()],
@@ -122,12 +130,13 @@ pub fn report(file: &str, content: &str, report: &Report) -> Value {
         });
     }
     let index: BTreeMap<&str, usize> = rules.keys().enumerate().map(|(i, k)| (*k, i)).collect();
-    let results: Vec<Value> = report
-        .findings
+    let results: Vec<Value> = scans
         .iter()
-        .map(|f| {
+        .flat_map(|s| s.report.findings.iter().map(move |f| (s, f)))
+        .map(|(s, f)| {
+            let uri = s.file.trim_start_matches("./").replace('\\', "/");
             let mut loc = json!({ "physicalLocation": { "artifactLocation": { "uri": uri } } });
-            if let Some(line) = locate(content, &f.dep.name, &f.dep.version) {
+            if let Some(line) = locate(s.content, &f.dep.name, &f.dep.version) {
                 loc["physicalLocation"]["region"] = json!({ "startLine": line });
             }
             json!({
@@ -137,7 +146,7 @@ pub fn report(file: &str, content: &str, report: &Report) -> Value {
                 "message": { "text": message(f) },
                 "locations": [loc],
                 "partialFingerprints": {
-                    "gedik/dependency/v1": format!("{}:{}:{}:{}", f.dep.ecosystem, f.dep.name, f.dep.version, f.vuln.id),
+                    "gedik/dependency/v1": format!("{uri}:{}:{}:{}:{}", f.dep.ecosystem, f.dep.name, f.dep.version, f.vuln.id),
                 },
                 "properties": {
                     "package": f.dep.name, "version": f.dep.version, "ecosystem": f.dep.ecosystem,
@@ -159,7 +168,10 @@ pub fn report(file: &str, content: &str, report: &Report) -> Value {
                 "rules": rules.into_values().collect::<Vec<_>>(),
             }},
             "results": results,
-            "properties": { "summary": report.summary },
+            "properties": {
+                "libraryLastSync": last_sync,
+                "manifests": scans.iter().map(|s| json!({ "file": s.file, "summary": s.report.summary })).collect::<Vec<_>>(),
+            },
         }],
     })
 }

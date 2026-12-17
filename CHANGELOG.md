@@ -7,6 +7,10 @@
   `security-severity`, a result per affected dependency on the manifest line
   that names it, a stable fingerprint, the fixed version in the message.
   Maintenance notices and advisories without version data come as notes.
+- `gedik scan` takes several manifests at once (`gedik scan */go.sum
+  package-lock.json`); `--sarif` puts them in one run, `--json` gives an
+  array (one file still gives the same object as before), `--fail-on` trips
+  on any of them. Reports now say when the library was last synced.
 - **A command-line build without the app**: `cargo build
   --no-default-features` makes a `gedik` with search, show, scan, sync and
   the rest but no window and no GUI libraries (no WebKit/GTK on Linux), for

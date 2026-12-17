@@ -1099,7 +1099,9 @@ mod tests {
         assert!(fails(&rep, "kev") && fails(&rep, "high") && fails(&rep, "any"));
         // SARIF: one rule per vulnerability, one result per finding, GitHub severity
         let manifest = "org.apache.logging.log4j:log4j-core:2.14.1\ndjango==4.2.1\n";
-        let sarif = crate::sarif::report("./build/deps.txt", manifest, &rep);
+        let sarif = crate::sarif::report(&[crate::sarif::Scanned { file: "./build/deps.txt", content: manifest, report: &rep }], "2026-12-17T10:00:00Z");
+        assert_eq!(sarif["runs"].as_array().unwrap().len(), 1);
+        assert_eq!(sarif["runs"][0]["properties"]["libraryLastSync"], "2026-12-17T10:00:00Z");
         let run = &sarif["runs"][0];
         assert_eq!(run["results"].as_array().unwrap().len(), rep.findings.len());
         let r0 = &run["results"][0];

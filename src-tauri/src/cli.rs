@@ -33,8 +33,8 @@ USAGE
                                           recent CISA KEV additions (h, d or w)
   gedik product <vendor> <product> [version] [--json]
                                           versions of a product and what hits them
-  gedik scan <file> [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]
-                                          check a lockfile or SBOM against the library
+  gedik scan <file>... [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]
+                                          check lockfiles or SBOMs against the library
   gedik scan-db <out.db>                  write the small library `scan` needs (for CI)
   gedik sync [--full]                     download the feeds (headless)
   gedik reindex                           rebuild categories, ranking and search
@@ -578,62 +578,85 @@ fn cmd_scan(args: &[String]) -> i32 {
     if !["", "kev", "critical", "high", "any"].contains(&fail_on) {
         return fail("scan", "--fail-on takes kev, critical, high or any");
     }
-    let Some(file) = pos.first() else {
-        return fail("scan", "usage: gedik scan <lockfile|sbom.json> [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]");
-    };
-    let content = match std::fs::read_to_string(file) {
-        Ok(c) => c,
-        Err(e) => return fail("scan", format!("{file}: {e}")),
-    };
-    let (kind, deps) = match scan::parse(file, &content) {
-        Ok(x) => x,
-        Err(e) => return fail("scan", e),
-    };
+    if pos.is_empty() {
+        return fail("scan", "usage: gedik scan <lockfile|sbom.json>... [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]");
+    }
+    // Read and parse every manifest first: a bad one fails the whole run.
+    let mut inputs = Vec::new();
+    for file in &pos {
+        let content = match std::fs::read_to_string(file) {
+            Ok(c) => c,
+            Err(e) => return fail("scan", format!("{file}: {e}")),
+        };
+        let (kind, deps) = match scan::parse(file, &content) {
+            Ok(x) => x,
+            Err(e) => return fail("scan", e),
+        };
+        inputs.push((file.to_string(), content, kind, deps));
+    }
     let lib = opt(&opts, "library").map(std::path::PathBuf::from).unwrap_or_else(library_path);
     let conn = match open_library_at(&lib) {
         Ok(c) => c,
         Err(e) => return fail("scan", e),
     };
-    let report = match scan::scan(&conn, &deps) {
-        Ok(r) => r,
-        Err(e) => return fail("scan", e),
-    };
-    if has(&opts, "json") {
-        println!("{}", serde_json::to_string_pretty(&json!({ "file": file, "kind": kind, "report": report })).unwrap_or_default());
-    } else if has(&opts, "sarif") {
-        println!("{}", serde_json::to_string_pretty(&crate::sarif::report(file, &content, &report)).unwrap_or_default());
-    } else {
-        let st = Style::new();
-        let s = &report.summary;
-        println!("{file} ({kind}): {} dependencies, {} affected by {} vulnerabilities", s.deps, s.affected_deps, s.vulns);
-        println!(
-            "  critical {} · high {} · medium {} · low {} · exploited in the wild {} · public exploit {} · fix available {}",
-            s.critical, s.high, s.medium, s.low, s.kev, s.with_exploit, s.fixable
-        );
-        for f in report.findings.iter().filter(|f| f.counted()) {
-            println!(
-                "  {} {:<20} {}@{}{}{}{}",
-                st.sev(&f.vuln.severity),
-                f.vuln.id,
-                f.dep.name,
-                f.dep.version,
-                f.fix.as_ref().map(|x| format!("  → {x}")).unwrap_or_default(),
-                if f.vuln.kev { st.paint("1;31", "  [KEV]") } else { String::new() },
-                f.notice.as_ref().map(|n| format!("  [{n}]")).unwrap_or_default(),
-            );
-        }
-        if s.notices > 0 {
-            let names: std::collections::BTreeSet<String> = report.findings.iter().filter(|f| f.is_notice() && !f.unconfirmed).map(|f| format!("{}@{}", f.dep.name, f.dep.version)).collect();
-            println!("  {} maintenance notices (unmaintained, not counted): {}", s.notices, names.into_iter().collect::<Vec<_>>().join(", "));
-        }
-        if s.unconfirmed > 0 {
-            println!("  {} advisories name a dependency without version data (not counted)", s.unconfirmed);
-        }
-        if !report.missing_ecosystems.is_empty() {
-            println!("  note: no advisories imported for {} (Settings → Package ecosystems)", report.missing_ecosystems.join(", "));
+    let mut reports = Vec::new();
+    for (_, _, _, deps) in &inputs {
+        match scan::scan(&conn, deps) {
+            Ok(r) => reports.push(r),
+            Err(e) => return fail("scan", e),
         }
     }
-    if scan::fails(&report, fail_on) { 3 } else { 0 }
+    let last_sync = db::get_setting(&conn, "last_sync");
+    if has(&opts, "json") {
+        let one = |i: usize| json!({ "file": inputs[i].0, "kind": inputs[i].2, "report": reports[i], "library": { "last_sync": last_sync } });
+        // one file: the object as before; several: an array of them
+        let out = if inputs.len() == 1 { one(0) } else { serde_json::Value::Array((0..inputs.len()).map(one).collect()) };
+        println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
+    } else if has(&opts, "sarif") {
+        let scans: Vec<crate::sarif::Scanned> = inputs
+            .iter()
+            .zip(&reports)
+            .map(|((file, content, _, _), report)| crate::sarif::Scanned { file, content, report })
+            .collect();
+        println!("{}", serde_json::to_string_pretty(&crate::sarif::report(&scans, &last_sync)).unwrap_or_default());
+    } else {
+        let st = Style::new();
+        for ((file, _, kind, _), report) in inputs.iter().zip(&reports) {
+            print_scan(&st, file, kind, report);
+        }
+    }
+    if reports.iter().any(|r| scan::fails(r, fail_on)) { 3 } else { 0 }
+}
+
+fn print_scan(st: &Style, file: &str, kind: &str, report: &scan::Report) {
+    let s = &report.summary;
+    println!("{file} ({kind}): {} dependencies, {} affected by {} vulnerabilities", s.deps, s.affected_deps, s.vulns);
+    println!(
+        "  critical {} · high {} · medium {} · low {} · exploited in the wild {} · public exploit {} · fix available {}",
+        s.critical, s.high, s.medium, s.low, s.kev, s.with_exploit, s.fixable
+    );
+    for f in report.findings.iter().filter(|f| f.counted()) {
+        println!(
+            "  {} {:<20} {}@{}{}{}{}",
+            st.sev(&f.vuln.severity),
+            f.vuln.id,
+            f.dep.name,
+            f.dep.version,
+            f.fix.as_ref().map(|x| format!("  → {x}")).unwrap_or_default(),
+            if f.vuln.kev { st.paint("1;31", "  [KEV]") } else { String::new() },
+            f.notice.as_ref().map(|n| format!("  [{n}]")).unwrap_or_default(),
+        );
+    }
+    if s.notices > 0 {
+        let names: std::collections::BTreeSet<String> = report.findings.iter().filter(|f| f.is_notice() && !f.unconfirmed).map(|f| format!("{}@{}", f.dep.name, f.dep.version)).collect();
+        println!("  {} maintenance notices (unmaintained, not counted): {}", s.notices, names.into_iter().collect::<Vec<_>>().join(", "));
+    }
+    if s.unconfirmed > 0 {
+        println!("  {} advisories name a dependency without version data (not counted)", s.unconfirmed);
+    }
+    if !report.missing_ecosystems.is_empty() {
+        println!("  note: no advisories imported for {} (Settings → Package ecosystems)", report.missing_ecosystems.join(", "));
+    }
 }
 
 #[cfg(test)]
