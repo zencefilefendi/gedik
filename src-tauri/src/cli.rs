@@ -388,7 +388,7 @@ fn cmd_kev(args: &[String]) -> i32 {
         Ok(c) => c,
         Err(e) => return fail("kev", e),
     };
-    let cutoff = (chrono::Utc::now() - chrono::Duration::hours(hours)).format("%Y-%m-%d").to_string();
+    let cutoff = (time::OffsetDateTime::now_utc() - time::Duration::hours(hours)).date().to_string();
     let rows = match db::cards(&conn, "WHERE v.kev = 1 AND v.kev_added >= ?1 ORDER BY v.kev_added DESC, v.id LIMIT ?2", &[&cutoff, &limit]) {
         Ok(r) => r,
         Err(e) => return fail("kev", e),

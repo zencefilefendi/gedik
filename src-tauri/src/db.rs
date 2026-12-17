@@ -477,7 +477,8 @@ pub fn clear_feed_meta(conn: &Connection) -> Result<()> {
 }
 
 pub fn now() -> String {
-    chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string()
+    let f = time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]Z");
+    time::OffsetDateTime::now_utc().format(f).unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -1043,7 +1044,7 @@ pub fn enrich_get(conn: &Connection, id: &str, source: &str, max_age_s: i64) -> 
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .ok()?;
-    if chrono::Utc::now().timestamp() - fetched > max_age_s {
+    if time::OffsetDateTime::now_utc().unix_timestamp() - fetched > max_age_s {
         return None;
     }
     serde_json::from_str(&body).ok()
@@ -1052,7 +1053,7 @@ pub fn enrich_get(conn: &Connection, id: &str, source: &str, max_age_s: i64) -> 
 pub fn enrich_put(conn: &Connection, id: &str, source: &str, body: &Value) -> Result<()> {
     conn.execute(
         "INSERT OR REPLACE INTO enrich (vuln_id, source, fetched, body) VALUES (?1,?2,?3,?4)",
-        params![id, source, chrono::Utc::now().timestamp(), body.to_string()],
+        params![id, source, time::OffsetDateTime::now_utc().unix_timestamp(), body.to_string()],
     )?;
     Ok(())
 }
@@ -1181,6 +1182,15 @@ pub fn attack_for(conn: &Connection, id: &str, cwes: &[String]) -> Result<Vec<Va
 
 #[cfg(test)]
 mod search_tests {
+    #[test]
+    fn now_is_second_precision_utc() {
+        // stored timestamps (last_sync, saved items) keep the old chrono shape
+        let n = super::now();
+        assert_eq!(n.len(), 20, "{n}");
+        assert!(n.ends_with('Z') && n.as_bytes()[10] == b'T', "{n}");
+        assert!(time::OffsetDateTime::parse(&n, &time::format_description::well_known::Rfc3339).is_ok());
+    }
+
     #[test]
     fn nicknames_ignore_case_spaces_and_hyphens() {
         assert_eq!(super::nickname_ids("Log4Shell"), ["CVE-2021-44228", "CVE-2021-45046"]);

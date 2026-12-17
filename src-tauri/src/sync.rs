@@ -60,13 +60,13 @@ pub fn options_from_settings(conn: &Connection, force_full: bool) -> Options {
 /// Run a complete sync. `emit` is called on every progress change.
 /// Should the app start a sync on launch? `last_sync` is RFC 3339 (empty or
 /// unreadable = never synced); `hours` is the setting, 0 = never automatically.
-pub fn auto_sync_due(last_sync: &str, hours: i64, now: chrono::DateTime<chrono::Utc>) -> (bool, String) {
+pub fn auto_sync_due(last_sync: &str, hours: i64, now: time::OffsetDateTime) -> (bool, String) {
     if hours <= 0 {
         return (false, "automatic sync is off".into());
     }
-    match chrono::DateTime::parse_from_rfc3339(last_sync) {
+    match time::OffsetDateTime::parse(last_sync, &time::format_description::well_known::Rfc3339) {
         Ok(t) => {
-            let age = (now - t.with_timezone(&chrono::Utc)).num_hours();
+            let age = (now - t).whole_hours();
             (age >= hours, format!("last sync {age} h ago, threshold {hours} h"))
         }
         Err(_) => (true, format!("no usable last sync time ({last_sync:?})")),
@@ -580,7 +580,7 @@ mod auto_sync_tests {
 
     #[test]
     fn decides_from_age_and_setting() {
-        let now = chrono::DateTime::parse_from_rfc3339("2026-12-16T15:38:00Z").unwrap().with_timezone(&chrono::Utc);
+        let now = time::macros::datetime!(2026-12-16 15:38:00 UTC);
         assert!(!auto_sync_due("2026-12-16T13:27:50Z", 12, now).0);
         assert!(auto_sync_due("2026-12-16T03:27:50Z", 12, now).0);
         assert!(auto_sync_due("", 12, now).0);

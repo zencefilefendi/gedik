@@ -8,6 +8,11 @@
   JavaScript libraries and fonts. It is generated without third-party tools
   (`tools/sbom.py`, reproducible byte for byte), validated against the
   official schema, and covered by `SHA256SUMS`.
+- Dropped the `chrono` dependency (flagged unmaintained, RUSTSEC-2026-0543)
+  for `time`, which the app already contained through Tauri. The remaining
+  advisories on Gedik's own dependencies are "unmaintained" notices for
+  `zvariant` / `zbus_names`, pulled in by the keyring and notification
+  crates on Linux until they move to zbus 6.
 - **Backend messages in Turkish**: sync stages and progress lines, download
   and retry notes, sync warnings and error messages (AI providers, Projects,
   feeds) follow the interface language. `tools/i18n-check.mjs` extracts every

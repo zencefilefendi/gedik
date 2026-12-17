@@ -877,7 +877,7 @@ pub fn run() {
                 home_cache: Mutex::new(None),
             });
             // Background auto-sync: first run, or when the data is stale.
-            let (due, why) = sync::auto_sync_due(&last_sync, hours, chrono::Utc::now());
+            let (due, why) = sync::auto_sync_due(&last_sync, hours, time::OffsetDateTime::now_utc());
             eprintln!("gedik: automatic sync {}: {why}", if due { "starting" } else { "not needed" });
             if due {
                 let h = app.handle().clone();

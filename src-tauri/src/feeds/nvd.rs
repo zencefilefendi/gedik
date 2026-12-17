@@ -435,7 +435,7 @@ fn import_file(ctx: &Ctx, path: &std::path::Path, label: &str) -> Result<(usize,
 
 /// Import the full corpus (first run / rebuild) or just the recent changes.
 pub fn sync(ctx: &Ctx, full: bool) -> Result<usize> {
-    let this_year = chrono::Utc::now().format("%Y").to_string().parse::<i32>().unwrap_or(2026);
+    let this_year = time::OffsetDateTime::now_utc().year();
     let mut feeds: Vec<String> = Vec::new();
     if full {
         for y in 2002..=this_year {
