@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 — 2026-12-18
 
 - **Five more ecosystems in Projects and `gedik scan`**: Elixir `mix.lock`,
   Dart / Flutter `pubspec.lock`, Swift `Package.resolved` (formats 1-3),
@@ -16,6 +16,10 @@
   came from Homebrew. Nothing is downloaded or installed by itself; no
   token or library data is sent. Off switch and *Check now* under
   Settings → About.
+- Dependencies: roxmltree 0.21, directories 6 (same data folder), the
+  minor/patch crate group and GitHub Actions bumps from Dependabot.
+- The macOS build runs on a self-hosted Mac without the Finder step that
+  only an interactive session can do (it failed the first 0.11.0 build).
 
 ## 0.11.0 — 2026-12-18
 
