@@ -8,6 +8,11 @@
   vulnerabilities it fixes); one replaced by a local directory is left out;
   `old v1 => …` applies only to that version. `require` and `replace`
   blocks and single lines are both read.
+- Fixed false hits on dependencies that are not releases: a Composer branch
+  (`dev-main`, `7.4.x-dev`) was compared as a version and told to "upgrade"
+  to an old release; so were npm git, file, link and workspace sources. They
+  are now skipped like other unversioned dependencies. npm aliases
+  (`"x": "npm:lodash@4.17.20"`) are checked as the real package.
 
 ## 0.9.0 — 2026-12-17
 

@@ -36,6 +36,18 @@ impl Dep {
         if name.is_empty() || version.is_empty() {
             return None;
         }
+        // npm alias "npm:real-name@1.2.3": the package installed is real-name.
+        if ecosystem == "npm" {
+            if let Some((real, v)) = version.strip_prefix("npm:").and_then(|a| a.rsplit_once('@')) {
+                return Dep::new(ecosystem, real, v);
+            }
+        }
+        // A source instead of a release (git, a path, a URL, a workspace):
+        // there is no version to compare, so it cannot be matched.
+        const SOURCES: &[&str] = &["git+", "git:", "github:", "gitlab:", "bitbucket:", "file:", "link:", "portal:", "workspace:", "patch:", "http:", "https:", "npm:"];
+        if version.contains('/') || version.contains("://") || SOURCES.iter().any(|p| version.starts_with(p)) {
+            return None;
+        }
         Some(Dep { ecosystem: ecosystem.into(), name: name.into(), version: version.into() })
     }
 }
@@ -431,6 +443,11 @@ fn composer_lock(content: &str) -> Result<Vec<Dep>> {
     for section in ["packages", "packages-dev"] {
         for p in v[section].as_array().map(Vec::as_slice).unwrap_or(&[]) {
             let ver = p["version"].as_str().unwrap_or("");
+            // A branch (dev-main, 7.4.x-dev) is whatever commit was locked:
+            // no release to compare, like a git dependency elsewhere.
+            if ver.starts_with("dev-") || ver.ends_with("-dev") {
+                continue;
+            }
             out.extend(Dep::new("Packagist", p["name"].as_str().unwrap_or(""), ver.trim_start_matches(['v', 'V'])));
         }
     }
@@ -1236,5 +1253,26 @@ mod tests {
         .map(|(a, b)| (a.to_string(), b.to_string()))
         .collect();
         assert_eq!(got, want);
+    }
+
+    #[test]
+    fn composer_branches_are_not_versions() {
+        let lock = r#"{"packages":[{"name":"symfony/http-kernel","version":"dev-main"},{"name":"guzzlehttp/guzzle","version":"7.4.x-dev"},{"name":"twig/twig","version":"v3.4.2"}],"packages-dev":[{"name":"phpunit/phpunit","version":"9.6.0"}]}"#;
+        let got: Vec<(String, String)> = composer_lock(lock).unwrap().into_iter().map(|d| (d.name, d.version)).collect();
+        assert_eq!(got, [("twig/twig".to_string(), "3.4.2".to_string()), ("phpunit/phpunit".to_string(), "9.6.0".to_string())]);
+    }
+
+    #[test]
+    fn sources_are_not_versions() {
+        for v in ["git+ssh://git@github.com/a/b.git#abc", "file:../x", "link:../x", "github:a/b#main", "workspace:^1.0.0", "https://x/y.tgz", "../local"] {
+            assert!(Dep::new("npm", "x", v).is_none(), "{v}");
+        }
+        let a = Dep::new("npm", "lodash-old", "npm:lodash@4.17.20").unwrap();
+        assert_eq!((a.name.as_str(), a.version.as_str()), ("lodash", "4.17.20"));
+        let a = Dep::new("npm", "h", "npm:@scope/pkg@1.0.0").unwrap();
+        assert_eq!((a.name.as_str(), a.version.as_str()), ("@scope/pkg", "1.0.0"));
+        // Debian epochs and ordinary versions stay
+        assert_eq!(Dep::new("Debian", "libc6", "1:2.36-9").unwrap().version, "1:2.36-9");
+        assert_eq!(Dep::new("Go", "x", "v0.0.0-20230101000000-abcdef123456").unwrap().version, "v0.0.0-20230101000000-abcdef123456");
     }
 }
