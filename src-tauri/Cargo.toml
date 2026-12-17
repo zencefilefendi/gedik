@@ -1,6 +1,6 @@
 [package]
 name = "gedik"
-version = "0.6.0"
+version = "0.7.0"
 description = "Gedik: an offline-first desktop library of every public vulnerability, exploit and patch, for CTF players and pentesters."
 authors = ["zencefilefendi"]
 edition = "2021"
