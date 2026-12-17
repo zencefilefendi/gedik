@@ -123,6 +123,15 @@ mod tests {
         assert!(!is_newer("1.0.0", "v1.0.0-rc.1"));
     }
 
+    /// Network: `cargo test --lib live_latest_release -- --ignored`.
+    #[tokio::test]
+    #[ignore]
+    async fn live_latest_release() {
+        let (tag, url) = fetch().await.unwrap();
+        assert!(tag.starts_with('v'), "{tag}");
+        assert!(url.starts_with("https://github.com/zencefilefendi/gedik/releases/tag/"), "{url}");
+    }
+
     #[test]
     fn due_once_a_day_and_off_switch() {
         let conn = Connection::open_in_memory().unwrap();
