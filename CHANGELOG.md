@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `go.mod`: `replace` directives are applied as Go applies them. A module
+  replaced by another module@version is checked at the version that is
+  actually built (a `replace` to a patched release no longer reports the
+  vulnerabilities it fixes); one replaced by a local directory is left out;
+  `old v1 => …` applies only to that version. `require` and `replace`
+  blocks and single lines are both read.
+
 ## 0.9.0 — 2026-12-17
 
 - **SARIF output**: `gedik scan <file> --sarif` writes SARIF 2.1.0 for GitHub

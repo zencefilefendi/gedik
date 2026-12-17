@@ -311,23 +311,79 @@ fn pipfile_lock(content: &str) -> Result<Vec<Dep>> {
     Ok(out)
 }
 
+/// (old path, old version or None) -> Some((new path, new version)), or None
+/// for a local directory.
+type GoReplace = ((String, Option<String>), Option<(String, String)>);
+
+/// `require` lines, with `replace` applied as the Go toolchain does: a
+/// replacement by another module@version is what gets built, so that is what
+/// is checked; a replacement by a local directory has no version to check
+/// and is left out. `old v1 => …` applies only to that required version.
 fn go_mod(content: &str) -> Vec<Dep> {
-    let mut out = Vec::new();
-    let mut in_block = false;
+    let mut reqs: Vec<(String, String)> = Vec::new();
+    let mut repl: Vec<GoReplace> = Vec::new();
+    let mut block = "";
     for line in content.lines() {
         let t = line.split("//").next().unwrap_or("").trim();
-        if t.starts_with("require (") {
-            in_block = true;
+        if t.is_empty() {
             continue;
         }
-        if in_block && t == ")" {
-            in_block = false;
+        if block.is_empty() {
+            for kw in ["require", "replace", "exclude", "retract"] {
+                if let Some(r) = t.strip_prefix(kw) {
+                    if r.trim() == "(" {
+                        block = kw;
+                    }
+                }
+            }
+            if !block.is_empty() {
+                continue;
+            }
+        } else if t == ")" {
+            block = "";
             continue;
         }
-        let spec = if in_block { t } else if let Some(r) = t.strip_prefix("require ") { r } else { continue };
-        let mut it = spec.split_whitespace();
-        if let (Some(m), Some(v)) = (it.next(), it.next()) {
-            out.extend(Dep::new("Go", m, v));
+        let (kw, spec) = if !block.is_empty() {
+            (block, t)
+        } else if let Some((kw, rest)) = t.split_once(char::is_whitespace) {
+            (kw, rest.trim())
+        } else {
+            continue;
+        };
+        match kw {
+            "require" => {
+                let mut it = spec.split_whitespace();
+                if let (Some(m), Some(v)) = (it.next(), it.next()) {
+                    reqs.push((m.to_string(), v.to_string()));
+                }
+            }
+            "replace" => {
+                let Some((old, new)) = spec.split_once("=>") else { continue };
+                let old: Vec<&str> = old.split_whitespace().collect();
+                let new: Vec<&str> = new.split_whitespace().collect();
+                let Some(&op) = old.first() else { continue };
+                let key = (op.to_string(), old.get(1).map(|v| v.to_string()));
+                let to = match new.as_slice() {
+                    [np, nv] => Some((np.to_string(), nv.to_string())),
+                    [_dir] => None,
+                    _ => continue,
+                };
+                repl.push((key, to));
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    for (m, v) in reqs {
+        // a versioned replacement wins over one for every version
+        let hit = repl
+            .iter()
+            .find(|((p, ov), _)| *p == m && ov.as_deref() == Some(v.as_str()))
+            .or_else(|| repl.iter().find(|((p, ov), _)| *p == m && ov.is_none()));
+        match hit {
+            Some((_, Some((np, nv)))) => out.extend(Dep::new("Go", np, nv)),
+            Some((_, None)) => {}
+            None => out.extend(Dep::new("Go", &m, &v)),
         }
     }
     out
@@ -1163,5 +1219,22 @@ mod tests {
         c.execute("INSERT INTO vulns (id, title, source) VALUES ('PYSEC-1','a','osv'), ('PYSEC-2','b','osv')", []).unwrap();
         let py = scan(&c, &[Dep::new("PyPI", "beaker", "1.6.4").unwrap()]).unwrap();
         assert_eq!(py.upgrades[0].to.as_deref(), Some("1.6.5.post1"));
+    }
+
+    #[test]
+    fn go_mod_applies_replace() {
+        let m = "module example.com/app\n\ngo 1.22\n\nrequire (\n\tgolang.org/x/net v0.17.0\n\tgithub.com/a/b v1.0.0 // indirect\n\tgithub.com/c/d v2.1.0+incompatible\n\tgithub.com/e/f v1.4.0\n\tgithub.com/g/h v0.3.0\n)\n\nrequire github.com/single/line v1.2.3\n\nreplace golang.org/x/net => golang.org/x/net v0.23.0\n\nreplace (\n\tgithub.com/a/b => ../b\n\tgithub.com/e/f v1.3.0 => github.com/fork/f v1.3.1\n\tgithub.com/g/h v0.3.0 => github.com/fork/h v0.3.5\n)\n\nexclude github.com/x/y v1.0.0\n";
+        let got: Vec<(String, String)> = go_mod(m).into_iter().map(|d| (d.name, d.version)).collect();
+        let want: Vec<(String, String)> = [
+            ("golang.org/x/net", "v0.23.0"),
+            ("github.com/c/d", "v2.1.0+incompatible"),
+            ("github.com/e/f", "v1.4.0"),
+            ("github.com/fork/h", "v0.3.5"),
+            ("github.com/single/line", "v1.2.3"),
+        ]
+        .iter()
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+        assert_eq!(got, want);
     }
 }
