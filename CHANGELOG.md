@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 — 2026-12-17
 
 - Numbers follow the interface language everywhere: in Turkish decimals use
   a comma and percentages lead with the sign (`%12,5`, `1,9 B`, download
