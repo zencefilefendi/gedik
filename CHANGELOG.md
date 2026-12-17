@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 — 2026-12-17
 
 - **SARIF output**: `gedik scan <file> --sarif` writes SARIF 2.1.0 for GitHub
   code scanning and other CI dashboards: a rule per vulnerability with its
