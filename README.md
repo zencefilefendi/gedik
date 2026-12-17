@@ -49,7 +49,7 @@ Gedik downloads the world's public vulnerability intelligence into a local SQLit
 
 ## Install
 
-**Prebuilt installers** for each version (macOS universal `.dmg`, Windows `.exe`/`.msi`, Debian/Ubuntu/Kali `.deb`, Fedora `.rpm`, any distro `.AppImage`) are on the [Releases](https://github.com/zencefilefendi/gedik/releases) page. The macOS build is not notarized yet: on first launch right-click the app and choose **Open** (the Homebrew cask, `brew install --cask zencefilefendi/tap/gedik`, handles this for you). Every release has a `SHA256SUMS` file: `shasum -a 256 -c SHA256SUMS --ignore-missing` checks what you downloaded.
+**Prebuilt installers** for each version (macOS universal `.dmg`, Windows `.exe`/`.msi`, Debian/Ubuntu/Kali `.deb`, Fedora `.rpm`, any distro `.AppImage`) are on the [Releases](https://github.com/zencefilefendi/gedik/releases) page. The macOS build is not notarized yet: on first launch right-click the app and choose **Open** (the Homebrew cask, `brew install --cask zencefilefendi/tap/gedik`, handles this for you). Every release has a `SHA256SUMS` file: `shasum -a 256 -c SHA256SUMS --ignore-missing` checks what you downloaded. It also has `gedik-<version>.cdx.json`, a CycloneDX 1.5 SBOM listing every Rust crate (with its crates.io SHA-256 and licence) and every bundled JavaScript library and font in the app; `gedik scan gedik-<version>.cdx.json` checks Gedik itself against your library.
 
 **From source**
 

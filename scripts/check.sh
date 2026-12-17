@@ -37,6 +37,9 @@ if grep -nE '<script(\s[^>]*)?>' src/index.html | grep -v 'src='; then
   echo "inline <script> is blocked by the CSP; put it in a file under src/js" >&2; exit 1
 fi
 
+step "release: SBOM can be generated (tools/sbom.py)"
+python3 tools/sbom.py "${TMPDIR:-/tmp}/gedik-check.cdx.json"
+
 step "rust: clippy (warnings are errors)"
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 

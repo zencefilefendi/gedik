@@ -2,7 +2,8 @@ name: release
 
 # Push a tag like v0.3.0 to build macOS (universal .dmg), Windows (.msi, setup
 # .exe) and Linux (.deb, .rpm, .AppImage) installers and attach them to a
-# GitHub release. Tests run first; nothing is published if they fail.
+# GitHub release, with a CycloneDX SBOM and a SHA256SUMS file covering
+# everything. Tests run first; nothing is published if they fail.
 on:
   push:
     tags: ["v*"]
@@ -73,9 +74,31 @@ jobs:
           releaseDraft: false
           prerelease: false
 
+  sbom:
+    # CycloneDX 1.5 SBOM of every crate and vendored file that ships in the
+    # app (tools/sbom.py), validated against the official schema.
+    needs: test
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: dtolnay/rust-toolchain@stable
+      - name: SBOM
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          python3 tools/sbom.py "gedik-$v.cdx.json"
+          python3 -m pip install --quiet jsonschema referencing
+          python3 tools/sbom-validate.py "gedik-$v.cdx.json"
+          # the release normally exists already (scripts/release.sh); else wait for tauri-action to make it
+          for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
+          gh release upload "$GITHUB_REF_NAME" "gedik-$v.cdx.json" -R "$GITHUB_REPOSITORY" --clobber
+
   checksums:
-    # After every installer is attached: one SHA256SUMS file for all of them.
-    needs: build
+    # After every installer and the SBOM are attached: one SHA256SUMS file.
+    needs: [build, sbom]
     runs-on: ubuntu-22.04
     steps:
       - name: SHA256SUMS

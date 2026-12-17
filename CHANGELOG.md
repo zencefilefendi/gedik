@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **SBOM with every release**: `gedik-<version>.cdx.json` (CycloneDX 1.5)
+  lists the 445 Rust crates built into the app on any platform, with their
+  crates.io SHA-256, licence and dependency graph, plus the bundled
+  JavaScript libraries and fonts. It is generated without third-party tools
+  (`tools/sbom.py`, reproducible byte for byte), validated against the
+  official schema, and covered by `SHA256SUMS`.
 - **Backend messages in Turkish**: sync stages and progress lines, download
   and retry notes, sync warnings and error messages (AI providers, Projects,
   feeds) follow the interface language. `tools/i18n-check.mjs` extracts every

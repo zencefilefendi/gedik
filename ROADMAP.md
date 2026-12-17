@@ -88,5 +88,9 @@ records where it is going and why, phase by phase. Every phase ships only when
 
 ## Phase 6: release
 
-- Version 1.0, signed release artifacts with checksums; notarized macOS build
-  when an Apple Developer ID is available.
+- ✅ `SHA256SUMS` for every release asset (0.5.0).
+- ✅ CycloneDX 1.5 SBOM with every release (`tools/sbom.py`: crates per
+  release platform with crates.io hashes and licences, vendored JS and
+  fonts; schema-validated in the workflow by `tools/sbom-validate.py`).
+- Version 1.0; notarized macOS build when an Apple Developer ID is
+  available.
