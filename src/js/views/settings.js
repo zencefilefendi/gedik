@@ -1,4 +1,4 @@
-import { html, icon, invoke, $, $$, toast, fmtNum, fmtDate, ago, store, openUrl, t, N_, lang, themePref, setThemePref } from "../core.js";
+import { html, icon, invoke, $, $$, toast, fmtNum, fmtDate, ago, store, openUrl, t, tMsg, N_, lang, themePref, setThemePref, showUpdate, updateModal } from "../core.js";
 
 const T_version = () => window.__TAURI__.app.getVersion().catch(() => "");
 
@@ -64,12 +64,34 @@ export async function settings({ view }) {
           <dt>${t("Exploits")}</dt><dd>${fmtNum(st.edb)} Exploit-DB · ${fmtNum(st.msf)} Metasploit · ${fmtNum(st.nuclei)} nuclei · ${fmtNum(st.poc)} GitHub PoC</dd>
           <dt>${t("Packages")}</dt><dd>${t("{n} affected-package records", { n: fmtNum(st.packages) })}</dd>
           <dt>${t("Theme")}</dt><dd>${t("On Linux, follows your desktop theme (~/.config/themes/current.json) live.")}</dd></dl>
+          <div class="field" style="margin-top:14px"><label>${t("New versions")}</label>
+            <div style="display:flex;gap:8px"><select class="input" id="s-upd" style="flex:1;min-width:0"><option value="1" ${s.update_check ? "selected" : ""}>${t("On — asks GitHub once a day")}</option><option value="0" ${!s.update_check ? "selected" : ""}>${t("Off")}</option></select>
+            <button class="btn" id="s-updnow" style="white-space:nowrap">${icon("lucide:refresh-cw")}${t("Check now")}</button></div></div>
           <p class="faint" style="font-size:12px;margin-top:10px">${t("Data:")} NIST NVD, CISA KEV, FIRST EPSS, Exploit-DB (OffSec), Rapid7 Metasploit, ProjectDiscovery nuclei-templates, nomi-sec PoC-in-GitHub, OSV.dev / GitHub Advisory Database, MITRE CWE, CAPEC & ATT&CK, CTID mappings, Vulhub, cve.org.</p>
         </div>
       </div>
     </div>`);
   T_version().then((v) => { const el = $("#s-ver", view); if (el) el.textContent = v; });
   $("#s-theme", view).onchange = (e) => setThemePref(e.target.value);
+  $("#s-upd", view).onchange = async (e) => {
+    await invoke("set_setting", { key: "update_check", value: e.target.value });
+    showUpdate(await invoke("update_check", { force: false }).catch(() => null));
+    toast(t("Changes saved"));
+  };
+  $("#s-updnow", view).onclick = async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const u = await invoke("update_check", { force: true });
+      showUpdate(u);
+      if (u.newer) updateModal(u);
+      else toast(t("Gedik {v} is the latest version", { v: u.current }));
+    } catch (err) {
+      toast(tMsg(err));
+    } finally {
+      btn.disabled = false;
+    }
+  };
   $("#s-lang", view).onchange = async (e) => {
     await invoke("set_setting", { key: "ui_lang", value: e.target.value });
     location.reload();

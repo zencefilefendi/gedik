@@ -1,6 +1,6 @@
 // App shell: theme bridge, sidebar, top bar, sync "now playing" bar, routes, shortcuts.
 
-import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash, MOD, t, tMsg, initI18n, lang, applyColorScheme, themePref, toast } from "./core.js";
+import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash, MOD, t, tMsg, initI18n, lang, applyColorScheme, themePref, toast, showUpdate } from "./core.js";
 import { cover, gradient } from "./ui.js";
 import { home } from "./views/home.js";
 import { list, browse, category, search, library } from "./views/lists.js";
@@ -80,6 +80,7 @@ function shell() {
         <button class="round" id="fwd" title="${t("Forward")} (Alt+→)">${icon("lucide:chevron-right")}</button>
         <label class="search-box">${icon("lucide:search")}<input id="search" placeholder="${t("CVE id, product, vendor, bug class, language…")}" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
         <span class="grow"></span>
+        <button class="top-chip" id="top-update" hidden>${icon("lucide:download", "s")}<span></span></button>
         <button class="top-chip" id="top-sync" title="${t("Sync now")}">${icon("lucide:refresh-cw", "s")}<span>${t("Sync")}</span></button>
         <button class="top-chip ask-btn" id="top-ask" title="${t("Ask Gedik")} (${MOD}J)">${icon("lucide:sparkles", "s")}<span>${t("Ask")}</span></button>
       </div>
@@ -291,6 +292,8 @@ async function boot() {
     if (flag === "ask") toggleAsk(true);
   }
   await render();
+  // A newer release? Asked at most once a day; silent when offline.
+  invoke("update_check", { force: false }).then(showUpdate).catch(() => {});
 }
 
 boot();

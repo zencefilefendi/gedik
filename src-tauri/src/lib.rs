@@ -21,6 +21,7 @@ mod scandb;
 mod secrets;
 mod sync;
 mod taxonomy;
+mod update;
 mod versions;
 mod chat;
 mod cli;

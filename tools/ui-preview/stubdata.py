@@ -47,7 +47,7 @@ home = dict(stats=stats, ticker=cards("ORDER BY published DESC", 10), history=[]
     shelf("trending", "WHERE published > date('now', '-120 day') ORDER BY epss DESC"),
     shelf("classics", "WHERE published < date('now', '-2 year') ORDER BY heat DESC")])
 data = dict(
-    get_settings=dict(ui_lang="en", osv_all=["PyPI", "npm", "Maven", "Go", "crates.io", "NuGet", "Packagist", "RubyGems"], osv_ecosystems=["PyPI", "Maven", "Go", "crates.io"],
+    get_settings=dict(ui_lang="en", update_check=True, osv_all=["PyPI", "npm", "Maven", "Go", "crates.io", "NuGet", "Packagist", "RubyGems"], osv_ecosystems=["PyPI", "Maven", "Go", "crates.io"],
                       ai_provider="anthropic", ai_model="", ai_key_set=False, github_token_set=False, vt_key_set=False, cvedetails_key_set=False,
                       ai_auto=True, ai_auto_count=12, auto_sync_hours=12, data_dir="~/Library/Application Support/io.github.zencefilefendi.gedik"),
     categories=cats, stats=stats, home=home, sync_status=dict(running=False, log=[], errors=[]), library=dict(saved=[], notes=[], history=[]))

@@ -10,6 +10,12 @@
   or to a commit with its version in a comment (`@<sha> # v4.1.2`, as
   Dependabot writes it); `gedik scan <dir>` also searches
   `.github/workflows`.
+- **New-version notice**: once a day the app asks GitHub for the latest
+  release and, when a newer one exists, shows it in the top bar; the dialog
+  opens the release page, or gives `brew upgrade --cask gedik` when Gedik
+  came from Homebrew. Nothing is downloaded or installed by itself; no
+  token or library data is sent. Off switch and *Check now* under
+  Settings → About.
 
 ## 0.11.0 — 2026-12-18
 

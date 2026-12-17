@@ -146,7 +146,7 @@ Press `⌘J` (`Ctrl+J` on Linux and Windows), or click **Ask** / **Ask about it*
 
 ## Privacy
 
-Everything is stored locally: `~/Library/Application Support/io.github.zencefilefendi.gedik/` on macOS, `~/.local/share/io.github.zencefilefendi.gedik/` on Linux, `%APPDATA%\\io.github.zencefilefendi.gedik\\` on Windows. Only public feeds are downloaded. API keys and tokens are kept in the system credential store (macOS Keychain, Windows Credential Manager, Secret Service on Linux) and are sent only to their own service. Keys saved by older versions are moved there on first start; where no credential store is available (or with `GEDIK_NO_KEYCHAIN=1`) they stay in the local database. On Linux the app follows the desktop theme in `~/.config/themes/current.json`.
+Everything is stored locally: `~/Library/Application Support/io.github.zencefilefendi.gedik/` on macOS, `~/.local/share/io.github.zencefilefendi.gedik/` on Linux, `%APPDATA%\\io.github.zencefilefendi.gedik\\` on Windows. Only public feeds are downloaded. Once a day the app asks GitHub for the latest Gedik release (no token, nothing about you or your library is sent) and shows a button when a newer one exists; turn it off under Settings → About. Nothing is installed automatically. API keys and tokens are kept in the system credential store (macOS Keychain, Windows Credential Manager, Secret Service on Linux) and are sent only to their own service. Keys saved by older versions are moved there on first start; where no credential store is available (or with `GEDIK_NO_KEYCHAIN=1`) they stay in the local database. On Linux the app follows the desktop theme in `~/.config/themes/current.json`.
 
 ## Data sources and licences
 

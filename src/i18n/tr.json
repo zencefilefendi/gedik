@@ -553,5 +553,15 @@
  "fix pull request": "düzeltme PR'ı",
  "Likely vulnerable code": "Muhtemel zafiyetli kod",
  "Found from the advisory's references: the function at the line it points to, or the functions its fix changed. A fix can also touch code that was not vulnerable.": "Kaydın referanslarından bulundu: gösterdiği satırdaki fonksiyon ya da düzeltmesinin değiştirdiği fonksiyonlar. Bir düzeltme zafiyetli olmayan kodu da değiştirmiş olabilir.",
- "Changed in the fix": "Düzeltmede değişen"
+ "Changed in the fix": "Düzeltmede değişen",
+ "Gedik {v}": "Gedik {v}",
+ "A new version is available": "Yeni bir sürüm çıktı",
+ "Gedik {v} is available": "Gedik {v} çıktı",
+ "You have {current}. The release page lists what changed and has the installers for every system.": "Sizdeki sürüm {current}. Sürüm sayfasında nelerin değiştiği ve her sistem için kurulum dosyaları var.",
+ "Installed with Homebrew: update with": "Homebrew ile kurulmuş; güncellemek için:",
+ "Open the release page": "Sürüm sayfasını aç",
+ "New versions": "Yeni sürümler",
+ "On — asks GitHub once a day": "Açık — GitHub'a günde bir kez sorar",
+ "Check now": "Şimdi kontrol et",
+ "Gedik {v} is the latest version": "Gedik {v} en son sürüm"
 }

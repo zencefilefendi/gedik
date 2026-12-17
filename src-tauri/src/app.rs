@@ -2,7 +2,7 @@
 //! and theme bridge. The command line (cli.rs) works without it.
 
 use crate::db::{self, Card, Filters};
-use crate::{ai, chat, data_dir, enrich, err, feeds, news_lines, playbook, scan, secrets, sync, taxonomy, versions, vuln_page, Res};
+use crate::{ai, chat, data_dir, enrich, err, feeds, news_lines, playbook, scan, secrets, sync, taxonomy, update, versions, vuln_page, Res};
 #[cfg(target_os = "macos")]
 use crate::menu;
 use rusqlite::{params, Connection};
@@ -546,6 +546,7 @@ struct SettingsView {
     data_dir: String,
     /// "" (follow the system), "en" or "tr".
     ui_lang: String,
+    update_check: bool,
 }
 
 #[tauri::command]
@@ -569,12 +570,13 @@ fn get_settings(state: State<'_, AppState>) -> Res<SettingsView> {
         auto_sync_hours: db::get_setting(&conn, "auto_sync_hours").parse().unwrap_or(12),
         data_dir: state.db_path.parent().map(|p| p.display().to_string()).unwrap_or_default(),
         ui_lang: db::get_setting(&conn, "ui_lang"),
+        update_check: update::enabled(&conn),
     })
 }
 
 #[tauri::command]
 fn set_setting(state: State<'_, AppState>, key: String, value: String) -> Res<()> {
-    const KEYS: &[&str] = &["ai_provider", "ai_model", "ai_key", "github_token", "osv_ecosystems", "auto_sync_hours", "ai_auto", "ai_auto_count", "vt_key", "cvedetails_key", "ui_lang", "ui_lang_resolved"];
+    const KEYS: &[&str] = &["ai_provider", "ai_model", "ai_key", "github_token", "osv_ecosystems", "auto_sync_hours", "ai_auto", "ai_auto_count", "vt_key", "cvedetails_key", "ui_lang", "ui_lang_resolved", "update_check"];
     if !KEYS.contains(&key.as_str()) {
         return Err(format!("Unknown setting {key}"));
     }
@@ -718,6 +720,30 @@ fn stack_delete(state: State<'_, AppState>, id: i64) -> Res<()> {
     scan::delete_stack(&conn, id).map_err(err)
 }
 
+/// Is a newer Gedik released? Asks GitHub at most once a day (or now, with
+/// `force` from Settings); otherwise answers from the last check. A failed
+/// background check is silent: the app works offline.
+#[tauri::command]
+async fn update_check(state: State<'_, AppState>, force: bool) -> Res<update::Update> {
+    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let due = {
+        let conn = state.db.lock().map_err(err)?;
+        update::due(&conn, now, force)
+    };
+    if due {
+        match update::fetch().await {
+            Ok((tag, url)) => {
+                let conn = state.db.lock().map_err(err)?;
+                update::record(&conn, &tag, &url, now).map_err(err)?;
+            }
+            Err(e) if force => return Err(err(e)),
+            Err(e) => eprintln!("gedik: update check failed: {e:#}"),
+        }
+    }
+    let conn = state.db.lock().map_err(err)?;
+    Ok(update::cached(&conn, force))
+}
+
 #[tauri::command]
 fn open_url(url: String) -> Res<()> {
     if !(url.starts_with("http://") || url.starts_with("https://")) {
@@ -774,7 +800,7 @@ pub fn run_gui() {
             categories, home, list, category, search, vuln, products, product, product_version, enrich, source_code, save_note,
             toggle_saved, library, stats, sync_start, sync_cancel, sync_status, get_settings,
             set_setting, ai_explain, ai_cached, chat_turn, startup_route, desktop_theme, open_url,
-            stacks, stack_import, stack_report, stack_delete
+            stacks, stack_import, stack_report, stack_delete, update_check
         ])
         .run(tauri::generate_context!())
         .expect("error while running Gedik");

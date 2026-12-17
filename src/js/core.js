@@ -210,6 +210,31 @@ export async function copy(text, what) {
   try { await navigator.clipboard.writeText(text); toast(what || t("Copied to clipboard")); }
   catch { toast(t("Clipboard not available")); }
 }
+// ---------------------------------------------------------------- new release
+/** Show (or hide) the top-bar chip for a newer release; `u` is update_check's answer. */
+export function showUpdate(u) {
+  const b = $("#top-update");
+  if (!b) return;
+  b.hidden = !(u && u.newer);
+  if (b.hidden) return;
+  $("span", b).textContent = t("Gedik {v}", { v: u.latest });
+  b.title = t("A new version is available");
+  b.onclick = () => updateModal(u);
+}
+
+export function updateModal(u) {
+  const brew = "brew upgrade --cask gedik";
+  const m = modal(t("Gedik {v} is available", { v: u.latest }), html`<div style="padding:18px 22px;display:grid;gap:14px">
+      <p>${t("You have {current}. The release page lists what changed and has the installers for every system.", { current: u.current })}</p>
+      ${u.brew ? html`<div><p class="faint" style="font-size:12px;margin-bottom:6px">${t("Installed with Homebrew: update with")}</p>
+        <div style="display:flex;gap:8px;align-items:center"><code class="mono" style="flex:1">${brew}</code><button class="btn" data-copy>${icon("lucide:copy")}${t("Copy")}</button></div></div>` : ""}
+      <div><button class="btn primary" data-open>${icon("lucide:download")}${t("Open the release page")}</button></div>
+    </div>`, { wide: false });
+  const c = $("[data-copy]", m.body);
+  if (c) c.onclick = () => copy(brew);
+  $("[data-open]", m.body).onclick = () => { invoke("open_url", { url: u.url }).catch((e) => toast(tMsg(e))); m.close(); };
+}
+
 export function modal(title, body, { wide = true } = {}) {
   const bg = document.createElement("div");
   bg.className = "modal-bg";
