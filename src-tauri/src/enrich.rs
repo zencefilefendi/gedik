@@ -7,6 +7,7 @@
 //!   FIRST EPSS API          30-day exploitation-probability history
 //!   GitHub search           PoC / exploit / scanner repositories, by stars
 //!   OSV API                 the advisory record for non-CVE ids
+//!   GitHub commits          the functions the fix commit changed (fixfuncs)
 
 use anyhow::{anyhow, Result};
 use serde_json::{json, Value};
@@ -20,6 +21,7 @@ pub struct Sources {
     pub osv: Option<Value>,
     pub cvedetails: Option<Value>,
     pub virustotal: Option<Value>,
+    pub fixfn: Option<Value>,
 }
 
 /// Optional API keys for the sources that require one.
@@ -57,17 +59,19 @@ pub fn max_age(source: &str) -> i64 {
     match source {
         "github" => DAY / 2,
         "epss" => DAY,
+        "fixfn" => 30 * DAY, // a commit does not change
         _ => 3 * DAY,
     }
 }
 
 /// Fetch what is missing from the cache, concurrently.
-pub async fn fetch(id: &str, need: &[&str], keys: &Keys) -> (Sources, Vec<String>) {
+/// `ref_urls`: the vulnerability's reference URLs (fix commits are among them).
+pub async fn fetch(id: &str, need: &[&str], keys: &Keys, ref_urls: &[String]) -> (Sources, Vec<String>) {
     let mut errors = Vec::new();
     let github_token = keys.github.as_str();
     let c = match client() {
         Ok(c) => c,
-        Err(e) => return (Sources { cve: None, epss: None, github: None, osv: None, cvedetails: None, virustotal: None }, vec![e.to_string()]),
+        Err(e) => return (Sources { cve: None, epss: None, github: None, osv: None, cvedetails: None, virustotal: None, fixfn: None }, vec![e.to_string()]),
     };
     let is_cve = id.starts_with("CVE-");
     let want = |s: &str| need.contains(&s);
@@ -142,7 +146,14 @@ pub async fn fetch(id: &str, need: &[&str], keys: &Keys) -> (Sources, Vec<String
             None
         }
     };
-    let (a, b, g, o, cd, vt) = tokio::join!(cve_f, epss_f, gh_f, osv_f, cd_f, vt_f);
+    let fx_f = async {
+        if want("fixfn") {
+            Some(crate::fixfuncs::fetch(&c, ref_urls, github_token).await)
+        } else {
+            None
+        }
+    };
+    let (a, b, g, o, cd, vt, fx) = tokio::join!(cve_f, epss_f, gh_f, osv_f, cd_f, vt_f, fx_f);
     let mut take = |name: &str, r: Option<Result<Value>>| -> Option<Value> {
         match r {
             Some(Ok(v)) => Some(v),
@@ -160,6 +171,7 @@ pub async fn fetch(id: &str, need: &[&str], keys: &Keys) -> (Sources, Vec<String
         osv: take("OSV", o),
         cvedetails: take("CVE Details", cd),
         virustotal: take("VirusTotal", vt),
+        fixfn: take("GitHub commits", fx),
     };
     (s, errors)
 }

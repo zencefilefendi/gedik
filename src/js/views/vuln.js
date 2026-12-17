@@ -252,6 +252,19 @@ function avail(label, ic, n) {
   return html`<div class="${n ? "yes" : "no"}">${icon(n ? ic : "lucide:minus")}${t(label)}<b>${n || "—"}</b></div>`;
 }
 
+// Where the vulnerable code is, from the advisory's GitHub references
+// (fixfuncs.rs): the function around a line the advisory points at, or the
+// functions its fix commit / pull request changed. Always an estimate.
+const KIND = { line: N_("the advisory points here"), commit: N_("fix commit"), pull: N_("fix pull request") };
+function codeBox(fx) {
+  const commits = (fx?.commits || []).filter((c) => (c.files || []).some((f) => f.functions?.length));
+  if (!commits.length) return "";
+  return html`<div class="box"><h3>${icon("lucide:code")}${t("Likely vulnerable code")}<span class="right">GitHub</span></h3>
+    ${commits.map((c) => html`<div style="margin-bottom:12px"><div class="ref-list"><a href="#" data-u="${c.url}">${icon("lucide:external-link", "s")}<span class="u">${t(KIND[c.kind] || KIND.commit)}<span class="faint"> ${c.url.replace(/^https:\/\/github\.com\//, "").slice(0, 70)}</span></span></a></div>
+      ${(c.files || []).filter((f) => f.functions?.length).map((f) => html`<div style="margin:6px 0 0 4px"><span class="faint mono" style="font-size:12px">${f.path}</span><div class="mono" style="font-size:12.5px">${f.functions.slice(0, 12).join(", ")}${f.functions.length > 12 ? " " + t("+{n} more", { n: f.functions.length - 12 }) : ""}</div></div>`)}</div>`)}
+    <p class="faint" style="font-size:12px;margin:4px 0 0">${t("Found from the advisory's references: the function at the line it points to, or the functions its fix changed. A fix can also touch code that was not vulnerable.")}</p></div>`;
+}
+
 const TABS = {
   overview(s) {
     const { d, enrich: en } = s;
@@ -454,6 +467,7 @@ const TABS = {
         <table class="data-table"><thead><tr><th>${t("Ecosystem")}</th><th>${t("Package")}</th><th>${t("Affected from")}</th><th>${t("Fixed in")}</th></tr></thead><tbody>
         ${pk.map((p) => html`<tr><td>${p.ecosystem}</td><td class="mono">${p.name}</td><td class="bad-v">${p.introduced || "—"}</td><td>${p.fixed ? html`<span class="fixed-v">${p.fixed}</span>` : html`<span class="faint">${t("no fix yet")}</span>`}</td></tr>`)}
         </tbody></table></div>` : ""}
+      ${codeBox(en?.fixfn)}
       ${d.fix.length ? html`<div class="box"><h3>${icon("lucide:list-checks")}${t("Remediation plan")}</h3><div class="steps">${d.fix.map((f) => html`<div class="step"><div><b>${f.title}</b><p>${f.detail}</p>${f.command ? cmd(f.command) : ""}</div></div>`)}</div></div>` : ""}
       ${!pk.length && !d.fix.length && !patchy.length && !c.kev ? html`<div class="empty">${icon("lucide:shield-question")}<b>${t("No patch information published")}</b>${t("Check the references and the vendor's site.")}</div>` : ""}
     </div><div>

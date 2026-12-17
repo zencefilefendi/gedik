@@ -546,5 +546,11 @@
  "{n} maintenance notices": "{n} bakım uyarısı",
  "These packages are no longer maintained. That is not a vulnerability by itself, so they are not counted above, but nobody will fix the next one: plan a replacement.": "Bu paketlerin bakımı artık yapılmıyor. Bu tek başına bir zafiyet değil, o yüzden yukarıda sayılmadı; ama bir sonrakini düzelten olmayacak: yerine ne koyacağını planla.",
  "Vulnerable code": "Zafiyetli kod",
- "+{n} more": "+{n} tane daha"
+ "+{n} more": "+{n} tane daha",
+ "the advisory points here": "kayıt burayı gösteriyor",
+ "fix commit": "düzeltme commit'i",
+ "fix pull request": "düzeltme PR'ı",
+ "Likely vulnerable code": "Muhtemel zafiyetli kod",
+ "Found from the advisory's references: the function at the line it points to, or the functions its fix changed. A fix can also touch code that was not vulnerable.": "Kaydın referanslarından bulundu: gösterdiği satırdaki fonksiyon ya da düzeltmesinin değiştirdiği fonksiyonlar. Bir düzeltme zafiyetli olmayan kodu da değiştirmiş olabilir.",
+ "Changed in the fix": "Düzeltmede değişen"
 }

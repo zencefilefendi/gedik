@@ -88,11 +88,12 @@ export async function stacksHome({ view }) {
 // functions): if the code never calls them, the finding may not apply.
 // Go names lose their module path ("http2.Server.ServeConn"); hover for all.
 const symbols = (f) => {
-  const s = f.symbols || [];
+  const s = f.symbols?.length ? f.symbols : (f.fix_functions || []).map((x) => x.split(": ").pop());
   if (!s.length) return "";
+  const label = f.symbols?.length ? t("Vulnerable code") : t("Changed in the fix");
   const short = s.map((x) => x.slice(x.lastIndexOf("/") + 1));
   const more = s.length > 2 ? " " + t("+{n} more", { n: s.length - 2 }) : "";
-  return html`<div class="faint ell" style="font-size:11.5px;max-width:300px" title="${s.join("\n")}">${t("Vulnerable code")}: <span class="mono">${short.slice(0, 2).join(", ")}</span>${more}</div>`;
+  return html`<div class="faint ell" style="font-size:11.5px;max-width:300px" title="${s.join("\n")}">${label}: <span class="mono">${short.slice(0, 2).join(", ")}</span>${more}</div>`;
 };
 const isNotice = (f) => f.notice === "unmaintained" || f.notice === "notice";
 const NOTICE = { unmaintained: N_("unmaintained"), unsound: N_("unsound"), notice: N_("notice") };

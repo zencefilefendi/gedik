@@ -19,7 +19,8 @@ if [ -x "$BIN" ]; then
     "$BIN" scan "$WORK/Cargo.lock" --json > "$WORK/scan.json" || true
     export SCAN_JSON="$WORK/scan.json" SCAN_NAME="gedik 0.3.0"
   fi
-  "$BIN" show CVE-2021-44228 --page-json > "$WORK/vuln.json" 2>/dev/null || true
+  # VULN_ID=<id> (and ENRICH_JSON=<live sources>) to render another page
+  "$BIN" show "${VULN_ID:=CVE-2021-44228}" --page-json > "$WORK/vuln.json" 2>/dev/null || true
   export VULN_JSON="$WORK/vuln.json"
 fi
 python3 "$ROOT/tools/ui-preview/stubdata.py" "${GEDIK_DB:-$HOME/Library/Application Support/io.github.zencefilefendi.gedik/gedik.db}" "$WORK/stubdata.js"
@@ -34,7 +35,7 @@ for v in home browse settings; do shot "$v" "$v"; done
 shot home home-light light; shot settings settings-light light
 shot stacks projects; shot stacks/1 project; shot stacks/1 project-light light
 WIN=1440,1700 shot stacks/1 project-full
-shot v/CVE-2021-44228 vuln
+shot "v/$VULN_ID" vuln; WIN=1440,1400 shot "v/$VULN_ID?tab=patch" vuln-patch
 sed -i.bak 's/"ui_lang": "en"/"ui_lang": "tr"/' "$WORK/stubdata.js"; shot home home-tr; shot c/sqli category-tr; shot learn/t/nmap tool-tr; shot learn/p/tryhackme platform-tr
-WIN=1440,1500 shot v/CVE-2021-44228 vuln-tr; WIN=1440,1400 shot "v/CVE-2021-44228?tab=patch" vuln-patch-tr; shot "v/CVE-2021-44228?tab=tools" vuln-tools-tr
+WIN=1440,1500 shot "v/$VULN_ID" vuln-tr; WIN=1440,1400 shot "v/$VULN_ID?tab=patch" vuln-patch-tr; shot "v/$VULN_ID?tab=tools" vuln-tools-tr
 ls -1 "$OUT"

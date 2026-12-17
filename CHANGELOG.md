@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Likely vulnerable code for every ecosystem**: where an advisory names
+  no functions (PyPI, npm, most GitHub advisories), Gedik reads its GitHub
+  references when the vulnerability page is opened: the function around a
+  line the advisory points at (only at a commit or a release tag; a line on
+  a branch has moved since), or the functions its fix commit or pull
+  request changed in Python / JavaScript / TypeScript sources (tests,
+  benchmarks and scripts skipped). Shown on the *Patch & fix* tab, under
+  the package in Projects once looked up ("Changed in the fix"), and from
+  the command line: `gedik fix-functions <ID>` (asks GitHub; uses the token
+  from Settings or `GITHUB_TOKEN`). Always marked as an estimate. On ten
+  well-known Python and npm vulnerabilities it named the vulnerable function
+  in nine (requests `rebuild_proxies`, Flask `save_session`, lodash
+  `template`, semver `Range.parseRange`, tough-cookie `putCookie` …).
 - **`gedik scan <directory>`** finds every lockfile, manifest and SBOM under
   it (`gedik scan .`): dependency, build and hidden directories (`vendor`,
   `node_modules`, `target`, `.git` …) are skipped, symlinks are not

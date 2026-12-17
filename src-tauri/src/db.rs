@@ -477,6 +477,16 @@ pub fn upsert_package(conn: &Connection, vuln_id: &str, advisory: &str, p: &Pack
     Ok(())
 }
 
+/// A vulnerability's reference URLs, in order.
+pub fn ref_urls(conn: &Connection, id: &str) -> Vec<String> {
+    let refs: String = conn.query_row("SELECT refs FROM vulns WHERE id = ?1", params![id], |r| r.get(0)).unwrap_or_default();
+    serde_json::from_str::<Vec<Value>>(&refs)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|r| r["url"].as_str().map(str::to_string))
+        .collect()
+}
+
 pub fn feed_meta(conn: &Connection, url: &str) -> (String, String) {
     conn.query_row(
         "SELECT etag, last_modified FROM feeds_meta WHERE url = ?1",

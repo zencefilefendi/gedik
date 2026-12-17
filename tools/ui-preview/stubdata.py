@@ -68,6 +68,12 @@ vuln_json = os.environ.get("VULN_JSON")
 if vuln_json and os.path.exists(vuln_json) and os.path.getsize(vuln_json) > 0:
     data["vuln"] = json.load(open(vuln_json))
 
+# Live sources of that page (the `enrich` command): ENRICH_JSON, e.g.
+# {"fixfn": <gedik fix-functions <id> --json>, "errors": []}.
+enrich_json = os.environ.get("ENRICH_JSON")
+if enrich_json and os.path.exists(enrich_json):
+    data["enrich"] = json.load(open(enrich_json))
+
 # Optional demo project: SCAN_JSON is `gedik scan <file> --json` output.
 scan_json = os.environ.get("SCAN_JSON")
 if scan_json and os.path.exists(scan_json):

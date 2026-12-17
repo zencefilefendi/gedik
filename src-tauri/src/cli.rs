@@ -37,6 +37,8 @@ USAGE
                                           check lockfiles or SBOMs against the library;
                                           a directory means every one found under it
   gedik scan-db <out.db>                  write the small library `scan` needs (for CI)
+  gedik fix-functions <ID> [--json]       functions the fix commit changed (asks GitHub;
+                                          an estimate: fixes can also refactor)
   gedik sync [--full]                     download the feeds (headless)
   gedik reindex                           rebuild categories, ranking and search
   gedik help | version
@@ -88,6 +90,7 @@ pub fn dispatch(args: &[String]) -> Option<i32> {
         "reindex" => cmd_reindex(),
         "scan" => cmd_scan(rest),
         "scan-db" => cmd_scan_db(rest),
+        "fix-functions" => cmd_fix_functions(rest),
         "search" => cmd_search(rest),
         "show" => cmd_show(rest),
         "kev" => cmd_kev(rest),
@@ -194,6 +197,64 @@ fn open_library_at(path: &std::path::Path) -> Result<rusqlite::Connection, Strin
         });
     }
     db::open(path).map_err(|e| format!("cannot open the library: {e}"))
+}
+
+/// The functions a vulnerability's fix commit changed (fixfuncs): asks
+/// GitHub, so only on request. Uses the GitHub token from Settings, or
+/// GITHUB_TOKEN.
+fn cmd_fix_functions(args: &[String]) -> i32 {
+    let (pos, opts) = match parse_args(args, &[]) {
+        Ok(x) => x,
+        Err(e) => return fail("fix-functions", e),
+    };
+    if let Err(e) = check_known(&opts, &["json"]) {
+        return fail("fix-functions", e);
+    }
+    let Some(id) = pos.first() else {
+        return fail("fix-functions", "usage: gedik fix-functions <ID> [--json]");
+    };
+    let conn = match open_library_at(&library_path()) {
+        Ok(c) => c,
+        Err(e) => return fail("fix-functions", e),
+    };
+    let id = id.to_uppercase();
+    let urls = db::ref_urls(&conn, &id);
+    let mut token = crate::secrets::get(&conn, "github_token");
+    if token.is_empty() {
+        token = std::env::var("GITHUB_TOKEN").unwrap_or_default();
+    }
+    let run = || -> anyhow::Result<serde_json::Value> {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
+        let c = reqwest::Client::builder().user_agent(crate::feeds::UA).timeout(std::time::Duration::from_secs(25)).build()?;
+        rt.block_on(crate::fixfuncs::fetch(&c, &urls, &token))
+    };
+    let v = match run() {
+        Ok(v) => v,
+        Err(e) => return fail("fix-functions", e),
+    };
+    if has(&opts, "json") {
+        println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        return 0;
+    }
+    if v.is_null() {
+        println!("{id}: no GitHub commit, pull request or line link among the references");
+        return 0;
+    }
+    for c in v["commits"].as_array().into_iter().flatten() {
+        let kind = match c["kind"].as_str() {
+            Some("line") => "the advisory points at",
+            Some("pull") => "fix pull request",
+            _ => "fix commit",
+        };
+        println!("{kind}: {}", c["url"].as_str().unwrap_or(""));
+        for f in c["files"].as_array().into_iter().flatten() {
+            let funcs: Vec<&str> = f["functions"].as_array().into_iter().flatten().filter_map(|x| x.as_str()).collect();
+            let shown = if funcs.is_empty() { "(module level)".to_string() } else { funcs.join(", ") };
+            println!("  {}: {shown}", f["path"].as_str().unwrap_or(""));
+        }
+    }
+    println!("An estimate from the references: a fix can also touch code that was not vulnerable.");
+    0
 }
 
 fn cmd_scan_db(args: &[String]) -> i32 {

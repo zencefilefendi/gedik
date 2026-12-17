@@ -100,6 +100,7 @@ gedik scan .                                  # every lockfile, manifest and SBO
 gedik scan Cargo.lock --json                  # machine-readable report
 gedik scan go.sum --sarif > gedik.sarif        # SARIF 2.1.0 for GitHub code scanning
 gedik scan-db scan.db                          # the 8 MB (xz) slice of the library a scan needs, for CI
+gedik fix-functions CVE-2023-30861            # the code the fix changed (asks GitHub; an estimate)
 gedik scan Cargo.lock --library scan.db        # scan with it (or GEDIK_LIBRARY=scan.db)
 gedik scan sbom.cdx.json --fail-on high       # exit 3 on critical/high or anything exploited
 ```

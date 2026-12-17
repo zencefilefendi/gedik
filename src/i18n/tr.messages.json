@@ -111,5 +111,10 @@
  "Unknown stack": "Bilinmeyen proje",
  "no library at {}": "{0} konumunda kütüphane yok",
  "the library has no package advisories: sync with at least one OSV ecosystem first": "kütüphanede paket bülteni yok: önce en az bir OSV ekosistemiyle eşitle",
- "cannot open the library read-only": "kütüphane salt okunur açılamadı"
+ "cannot open the library read-only": "kütüphane salt okunur açılamadı",
+ "file too large": "dosya çok büyük",
+ "not a source file": "kaynak kod dosyası değil",
+ "pull request without a head commit": "son commit'i olmayan PR",
+ "no reference could be read": "hiçbir referans okunamadı",
+ "GitHub rate limit reached (add a GitHub token in Settings for more)": "GitHub istek sınırına ulaşıldı (daha fazlası için Ayarlar'a bir GitHub token'ı ekleyin)"
 }

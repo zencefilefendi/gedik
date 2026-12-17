@@ -318,8 +318,8 @@ fn vuln(state: State<'_, AppState>, id: String) -> Res<Value> {
 
 #[tauri::command]
 async fn enrich(state: State<'_, AppState>, id: String, force: bool) -> Res<Value> {
-    let sources = ["cve", "epss", "github", "osv", "cvedetails", "virustotal"];
-    let (mut have, need, keys): (serde_json::Map<String, Value>, Vec<&str>, enrich::Keys) = {
+    let sources = ["cve", "epss", "github", "osv", "cvedetails", "virustotal", "fixfn"];
+    let (mut have, need, keys, ref_urls): (serde_json::Map<String, Value>, Vec<&str>, enrich::Keys, Vec<String>) = {
         let conn = state.db.lock().map_err(err)?;
         let mut have = serde_json::Map::new();
         let mut need = Vec::new();
@@ -336,14 +336,14 @@ async fn enrich(state: State<'_, AppState>, id: String, force: bool) -> Res<Valu
             cvedetails: secrets::get(&conn, "cvedetails_key"),
             virustotal: secrets::get(&conn, "vt_key"),
         };
-        (have, need, keys)
+        (have, need, keys, db::ref_urls(&conn, &id))
     };
     let mut errors = Vec::new();
     if !need.is_empty() {
-        let (got, errs) = enrich::fetch(&id, &need, &keys).await;
+        let (got, errs) = enrich::fetch(&id, &need, &keys, &ref_urls).await;
         errors = errs;
         let conn = state.db.lock().map_err(err)?;
-        for (k, v) in [("cve", got.cve), ("epss", got.epss), ("github", got.github), ("osv", got.osv), ("cvedetails", got.cvedetails), ("virustotal", got.virustotal)] {
+        for (k, v) in [("cve", got.cve), ("epss", got.epss), ("github", got.github), ("osv", got.osv), ("cvedetails", got.cvedetails), ("virustotal", got.virustotal), ("fixfn", got.fixfn)] {
             if let Some(v) = v {
                 let _ = db::enrich_put(&conn, &id, k, &v);
                 have.insert(k.into(), v);
@@ -695,6 +695,20 @@ fn stack_report(state: State<'_, AppState>, id: i64) -> Res<Value> {
     let deps = scan::stack_deps(&conn, id).map_err(err)?;
     let report = scan::scan(&conn, &deps).map_err(err)?;
     scan::mark_seen(&conn, id, &report).map_err(err)?;
+    let mut report = serde_json::to_value(&report).map_err(err)?;
+    // Where the advisory names no functions, the ones its fix changed, if a
+    // vulnerability page has looked them up already (no network here).
+    for f in report["findings"].as_array_mut().into_iter().flatten() {
+        if f["symbols"].as_array().is_some_and(|s| !s.is_empty()) {
+            continue;
+        }
+        let Some(vid) = f["vuln"]["id"].as_str().map(str::to_string) else { continue };
+        if let Some(fx) = db::enrich_get(&conn, &vid, "fixfn", i64::MAX / 2) {
+            if fx["functions"].as_array().is_some_and(|a| !a.is_empty()) {
+                f["fix_functions"] = fx["functions"].clone();
+            }
+        }
+    }
     Ok(json!({ "stack": st, "report": report, "deps": deps }))
 }
 
