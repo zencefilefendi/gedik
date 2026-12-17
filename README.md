@@ -158,6 +158,4 @@ Wrong scan results, bugs, translations and code are welcome: see [CONTRIBUTING.m
 
 ## Credits
 
-Gedik started as a fork of [CVEDeck](https://github.com/HACKER2025998/cvedeck) by HACKER2025998, released under the MIT licence. The original copyright notice is kept in [LICENSE](LICENSE). Development: verify everything with `./scripts/check.sh` before committing. `tools/ui-preview/shoot.sh` renders the frontend in headless Chrome against your own library (the screenshots above were made with it).
-
 MIT licensed.
