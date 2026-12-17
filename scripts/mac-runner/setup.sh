@@ -28,7 +28,10 @@ cat > .env <<ENV
 ACTIONS_RUNNER_HOOK_JOB_STARTED=$D/job-started.sh
 CARGO_HOME=$D/_tools/cargo
 RUSTUP_HOME=$D/_tools/rustup
+CI=true
 ENV
+# CI=true makes the Tauri bundler skip the Finder AppleScript of the .dmg,
+# which a background service cannot run (AppleEvent timeout -1712).
 # A fixed PATH (config.sh would record the PATH of whatever shell ran it,
 # temporary directories included): Homebrew, then the system.
 printf '%s' "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" > .path.fixed

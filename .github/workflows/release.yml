@@ -76,6 +76,11 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The bundler skips the Finder AppleScript that lays out the .dmg
+          # window only when CI is exactly "true". The self-hosted Mac runner
+          # is a background service that Finder will not answer (AppleEvent
+          # timeout -1712), so say it outright instead of relying on the runner.
+          CI: "true"
         with:
           tauriScript: cargo tauri
           args: ${{ matrix.args }}
