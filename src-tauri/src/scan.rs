@@ -10,6 +10,7 @@
 //!   RubyGems   Gemfile.lock
 //!   Packagist  composer.lock
 //!   NuGet      packages.lock.json
+//!   Maven      gradle.lockfile, pom.xml (explicit and ${property} versions)
 //!   any        CycloneDX JSON and SPDX JSON SBOMs (package URLs)
 
 use crate::db::{self, Card};
@@ -85,6 +86,8 @@ pub fn parse(filename: &str, content: &str) -> Result<(String, Vec<Dep>)> {
         "gemfile.lock" => ("Gemfile.lock", gemfile_lock(content)),
         "composer.lock" => ("composer.lock", composer_lock(content)?),
         "packages.lock.json" => ("NuGet lockfile", nuget_lock(content)?),
+        "gradle.lockfile" | "buildscript-gradle.lockfile" => ("gradle.lockfile", gradle_lock(content)),
+        "pom.xml" => ("pom.xml", pom_xml(content)?),
         b if b.ends_with(".txt") && b.contains("requirements") => ("requirements.txt", requirements(content)),
         _ => {
             let v: Value = serde_json::from_str(content)
@@ -373,6 +376,79 @@ fn composer_lock(content: &str) -> Result<Vec<Dep>> {
         for p in v[section].as_array().map(Vec::as_slice).unwrap_or(&[]) {
             let ver = p["version"].as_str().unwrap_or("");
             out.extend(Dep::new("Packagist", p["name"].as_str().unwrap_or(""), ver.trim_start_matches(['v', 'V'])));
+        }
+    }
+    Ok(out)
+}
+
+/// `group:artifact:version=configurations` lines (Gradle dependency locking).
+fn gradle_lock(content: &str) -> Vec<Dep> {
+    content
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.starts_with("empty="))
+        .filter_map(|l| {
+            let coords = l.split('=').next()?;
+            let mut p = coords.split(':');
+            let (g, a, v) = (p.next()?, p.next()?, p.next()?);
+            Dep::new("Maven", &format!("{g}:{a}"), v)
+        })
+        .collect()
+}
+
+/// Dependencies of one pom.xml whose versions are explicit or come from this
+/// pom's own properties / dependencyManagement. Versions inherited from a
+/// parent pom or a BOM are not visible here and are skipped (a CycloneDX SBOM
+/// from the build covers those). roxmltree never resolves DTDs or external
+/// entities, so a hostile pom cannot read files (XXE).
+fn pom_xml(content: &str) -> Result<Vec<Dep>> {
+    let doc = roxmltree::Document::parse(content).map_err(|e| anyhow!("pom.xml: {e}"))?;
+    let root = doc.root_element();
+    fn child<'a, 'i>(n: roxmltree::Node<'a, 'i>, name: &str) -> Option<roxmltree::Node<'a, 'i>> {
+        n.children().find(|c| c.has_tag_name(name))
+    }
+    fn text(n: Option<roxmltree::Node>) -> String {
+        n.and_then(|x| x.text()).map(|t| t.trim().to_string()).unwrap_or_default()
+    }
+
+    let mut props: HashMap<String, String> = HashMap::new();
+    if let Some(ps) = child(root, "properties") {
+        for p in ps.children().filter(|c| c.is_element()) {
+            props.insert(p.tag_name().name().to_string(), text(Some(p)));
+        }
+    }
+    let parent = child(root, "parent");
+    let project_version = { let v = text(child(root, "version")); if v.is_empty() { text(parent.and_then(|p| child(p, "version"))) } else { v } };
+    props.insert("project.version".into(), project_version.clone());
+    props.insert("version".into(), project_version);
+    props.insert("project.parent.version".into(), text(parent.and_then(|p| child(p, "version"))));
+    let resolve = |v: &str| -> Option<String> {
+        let mut out = v.to_string();
+        for _ in 0..5 {
+            let Some(start) = out.find("${") else { break };
+            let end = out[start..].find('}')? + start;
+            let val = props.get(&out[start + 2..end])?.clone();
+            out.replace_range(start..=end, &val);
+        }
+        (!out.is_empty() && !out.contains("${") && !out.starts_with(['[', '('])).then_some(out)
+    };
+    let deps_of = |n: Option<roxmltree::Node>| -> Vec<(String, String)> {
+        n.and_then(|d| child(d, "dependencies"))
+            .map(|ds| {
+                ds.children()
+                    .filter(|c| c.has_tag_name("dependency"))
+                    // a BOM import (<scope>import</scope>) only supplies versions
+                    .filter(|d| text(child(*d, "scope")) != "import")
+                    .map(|d| (format!("{}:{}", text(child(d, "groupId")), text(child(d, "artifactId"))), text(child(d, "version"))))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let managed: HashMap<String, String> = deps_of(child(root, "dependencyManagement")).into_iter().collect();
+    let mut out = Vec::new();
+    for (ga, v) in deps_of(Some(root)).into_iter().chain(managed.clone()) {
+        let v = if v.is_empty() { managed.get(&ga).cloned().unwrap_or_default() } else { v };
+        if let Some(v) = resolve(&v) {
+            out.extend(Dep::new("Maven", &resolve(&ga).unwrap_or(ga), &v));
         }
     }
     Ok(out)
@@ -860,6 +936,33 @@ mod tests {
         assert_eq!(names(&parse("composer.lock", comp).unwrap().1), ["Packagist:guzzlehttp/guzzle@7.4.0", "Packagist:phpunit/phpunit@9.5.0"]);
         let nu = r#"{"version":1,"dependencies":{"net8.0":{"Newtonsoft.Json":{"type":"Direct","resolved":"12.0.1"}}}}"#;
         assert_eq!(names(&parse("packages.lock.json", nu).unwrap().1), ["NuGet:Newtonsoft.Json@12.0.1"]);
+    }
+
+    #[test]
+    fn java_build_files() {
+        let gl = "# This is a Gradle generated file\ncom.fasterxml.jackson.core:jackson-databind:2.13.0=compileClasspath,runtimeClasspath\norg.apache.logging.log4j:log4j-core:2.14.1=runtimeClasspath\nempty=annotationProcessor\n";
+        assert_eq!(names(&parse("gradle.lockfile", gl).unwrap().1), ["Maven:com.fasterxml.jackson.core:jackson-databind@2.13.0", "Maven:org.apache.logging.log4j:log4j-core@2.14.1"]);
+        let pom = r#"<?xml version="1.0"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>2.6.1</version></parent>
+  <version>1.0.0</version>
+  <properties><log4j.version>2.14.1</log4j.version><jackson.version>2.13.0</jackson.version></properties>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-dependencies</artifactId><version>2.6.1</version><type>pom</type><scope>import</scope></dependency>
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><version>${jackson.version}</version></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>org.apache.logging.log4j</groupId><artifactId>log4j-core</artifactId><version>${log4j.version}</version></dependency>
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+    <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>[4.0,5.0)</version></dependency>
+    <dependency><groupId>com.example</groupId><artifactId>self</artifactId><version>${project.version}</version></dependency>
+  </dependencies>
+</project>"#;
+        assert_eq!(names(&parse("pom.xml", pom).unwrap().1), ["Maven:com.example:self@1.0.0", "Maven:com.fasterxml.jackson.core:jackson-databind@2.13.0", "Maven:org.apache.logging.log4j:log4j-core@2.14.1"]);
+        // XXE: any DTD is refused outright, so an external entity is never resolved.
+        let xxe = r#"<?xml version="1.0"?><!DOCTYPE p [<!ENTITY x SYSTEM "file:///etc/passwd">]><project><dependencies><dependency><groupId>a</groupId><artifactId>&x;</artifactId><version>1</version></dependency></dependencies></project>"#;
+        assert!(parse("pom.xml", xxe).unwrap_err().to_string().contains("DTD"));
     }
 
     #[test]

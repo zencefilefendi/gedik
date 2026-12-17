@@ -13,6 +13,7 @@ const SUPPORTED = [
   ["Ruby", "Gemfile.lock"],
   ["PHP", "composer.lock"],
   [".NET", "packages.lock.json"],
+  ["Java", "gradle.lockfile · pom.xml"],
   [N_("Any stack"), N_("CycloneDX or SPDX JSON SBOM")],
 ];
 

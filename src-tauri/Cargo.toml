@@ -27,6 +27,7 @@ flate2 = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 csv = "1"
 keyring = "4"
+roxmltree = "0.20"
 tauri-plugin-notification = "2"
 
 
