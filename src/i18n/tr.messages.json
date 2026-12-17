@@ -82,6 +82,7 @@
  "Only http(s) URLs are allowed": "Yalnızca http(s) adreslerine izin verilir",
  "Failed": "Başarısız",
  "Unrecognised file {}: expected a lockfile or a CycloneDX / SPDX JSON SBOM": "Tanınmayan dosya {0}: bir kilit dosyası (lockfile) ya da CycloneDX / SPDX JSON SBOM bekleniyordu",
+ "Unrecognised file {}: a YAML file is read only as a GitHub Actions workflow or action.yml": "Tanınmayan dosya {0}: YAML dosyaları yalnızca GitHub Actions workflow'u ya da action.yml olarak okunur",
  "Unrecognised JSON in {}: expected a CycloneDX or SPDX SBOM": "{0} içindeki JSON tanınmadı: CycloneDX ya da SPDX SBOM bekleniyordu",
  "pom.xml: {}": "pom.xml: {0}",
  "credential store disabled by GEDIK_NO_KEYCHAIN": "kimlik bilgisi deposu GEDIK_NO_KEYCHAIN ile kapatılmış",

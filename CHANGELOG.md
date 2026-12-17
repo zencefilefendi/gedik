@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Five more ecosystems in Projects and `gedik scan`**: Elixir `mix.lock`,
+  Dart / Flutter `pubspec.lock`, Swift `Package.resolved` (formats 1-3),
+  Julia `Manifest.toml`, and GitHub Actions workflows and `action.yml`. The
+  library already held these advisories; now a project can be matched
+  against them. An action counts when pinned to a full version (`@v4.1.2`)
+  or to a commit with its version in a comment (`@<sha> # v4.1.2`, as
+  Dependabot writes it); `gedik scan <dir>` also searches
+  `.github/workflows`.
+
 ## 0.11.0 — 2026-12-18
 
 - **Likely vulnerable code for every ecosystem**: where an advisory names

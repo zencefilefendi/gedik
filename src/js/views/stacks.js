@@ -13,6 +13,11 @@ const SUPPORTED = [
   ["PHP", "composer.lock"],
   [".NET", "packages.lock.json"],
   ["Java", "gradle.lockfile · pom.xml"],
+  ["Elixir", "mix.lock"],
+  ["Dart / Flutter", "pubspec.lock"],
+  ["Swift", "Package.resolved"],
+  ["Julia", "Manifest.toml"],
+  ["GitHub Actions", N_("workflows · action.yml")],
   [N_("Any stack"), N_("CycloneDX or SPDX JSON SBOM")],
 ];
 

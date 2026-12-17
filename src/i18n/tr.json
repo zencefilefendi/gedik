@@ -109,6 +109,7 @@
  "cvedetails.com's API needs a token (free account, Settings → API). Adds its product, exploit and scoring data to each vulnerability.": "cvedetails.com API'si bir token ister (ücretsiz hesap, Settings → API). Her zafiyete kendi ürün, exploit ve puanlama verisini ekler.",
  "CVSS 9.0+ published in the last 30 days, hottest first": "Son 30 günde yayımlanan CVSS 9.0+, en sıcaktan başlayarak",
  "CycloneDX or SPDX JSON SBOM": "CycloneDX ya da SPDX JSON SBOM",
+ "workflows · action.yml": "workflow'lar · action.yml",
  "Daily exploitation probability for every CVE": "Her CVE için günlük istismar olasılığı",
  "Dark": "Koyu",
  "Data:": "Veri:",

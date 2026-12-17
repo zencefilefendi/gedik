@@ -11,6 +11,12 @@
 //!   Packagist  composer.lock
 //!   NuGet      packages.lock.json
 //!   Maven      gradle.lockfile, pom.xml (explicit and ${property} versions)
+//!   Hex        mix.lock
+//!   Pub        pubspec.lock
+//!   SwiftURL   Package.resolved
+//!   Julia      Manifest.toml
+//!   GitHub Actions  workflows and action.yml (`uses:` at a full version tag,
+//!              or at a commit with the tag in a comment)
 //!   any        CycloneDX JSON and SPDX JSON SBOMs (package URLs)
 
 use crate::db::{self, Card};
@@ -87,7 +93,8 @@ pub fn norm_name(ecosystem: &str, name: &str) -> String {
 const MANIFESTS: &[&str] = &[
     "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "cargo.lock", "poetry.lock",
     "uv.lock", "pipfile.lock", "go.mod", "go.sum", "gemfile.lock", "composer.lock", "packages.lock.json",
-    "gradle.lockfile", "buildscript-gradle.lockfile", "pom.xml",
+    "gradle.lockfile", "buildscript-gradle.lockfile", "pom.xml", "mix.lock", "pubspec.lock", "package.resolved",
+    "manifest.toml", "juliamanifest.toml", "action.yml", "action.yaml",
 ];
 const SBOM_SUFFIXES: &[&str] = &[".cdx.json", ".cyclonedx.json", ".spdx.json", ".sbom.json", "-sbom.json", "_sbom.json"];
 const SBOM_NAMES: &[&str] = &["bom.json", "sbom.json"];
@@ -97,7 +104,7 @@ const PY_LOCKS: &[&str] = &["poetry.lock", "uv.lock", "pipfile.lock"];
 
 fn is_manifest_name(base: &str) -> bool {
     let b = base.to_lowercase();
-    MANIFESTS.contains(&b.as_str()) || (b.ends_with(".txt") && b.contains("requirements")) || SBOM_SUFFIXES.iter().any(|s| b.ends_with(s)) || SBOM_NAMES.contains(&b.as_str())
+    MANIFESTS.contains(&b.as_str()) || is_julia_manifest(&b) || (b.ends_with(".txt") && b.contains("requirements")) || SBOM_SUFFIXES.iter().any(|s| b.ends_with(s)) || SBOM_NAMES.contains(&b.as_str())
 }
 
 /// Every lockfile, manifest or SBOM under `root`, for `gedik scan <dir>`.
@@ -110,15 +117,18 @@ pub fn find_manifests(root: &std::path::Path, limit: usize) -> Vec<std::path::Pa
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
         let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+        // .github/workflows/*.yml: the one hidden directory that is searched
+        let workflows = dir.file_name().is_some_and(|n| n == "workflows")
+            && dir.parent().and_then(|p| p.file_name()).is_some_and(|n| n == ".github");
         let mut files: Vec<(String, std::path::PathBuf)> = Vec::new();
         for e in rd.flatten() {
             let Ok(ft) = e.file_type() else { continue };
             let name = e.file_name().to_string_lossy().to_string();
             if ft.is_dir() {
-                if !name.starts_with('.') && !SKIP_DIRS.contains(&name.as_str()) {
+                if (name == ".github" || !name.starts_with('.')) && !SKIP_DIRS.contains(&name.as_str()) {
                     stack.push(e.path());
                 }
-            } else if ft.is_file() && is_manifest_name(&name) {
+            } else if ft.is_file() && (is_manifest_name(&name) || (workflows && is_yaml(&name.to_lowercase()))) {
                 files.push((name.to_lowercase(), e.path()));
             }
         }
@@ -155,7 +165,17 @@ pub fn parse(filename: &str, content: &str) -> Result<(String, Vec<Dep>)> {
         "packages.lock.json" => ("NuGet lockfile", nuget_lock(content)?),
         "gradle.lockfile" | "buildscript-gradle.lockfile" => ("gradle.lockfile", gradle_lock(content)),
         "pom.xml" => ("pom.xml", pom_xml(content)?),
+        "mix.lock" => ("mix.lock", mix_lock(content)),
+        "pubspec.lock" => ("pubspec.lock", pubspec_lock(content)),
+        "package.resolved" => ("Package.resolved", package_resolved(content)?),
+        b if is_julia_manifest(b) => ("Julia Manifest.toml", julia_manifest(content)),
         b if b.ends_with(".txt") && b.contains("requirements") => ("requirements.txt", requirements(content)),
+        b if is_yaml(b) => {
+            if !is_actions_yaml(content) {
+                bail!("Unrecognised file {filename}: a YAML file is read only as a GitHub Actions workflow or action.yml");
+            }
+            ("GitHub Actions", actions_uses(content))
+        }
         _ => {
             let v: Value = serde_json::from_str(content)
                 .map_err(|_| anyhow!("Unrecognised file {filename}: expected a lockfile or a CycloneDX / SPDX JSON SBOM"))?;
@@ -591,6 +611,174 @@ fn nuget_lock(content: &str) -> Result<Vec<Dep>> {
         }
     }
     Ok(out)
+}
+
+fn is_julia_manifest(b: &str) -> bool {
+    b == "manifest.toml" || b == "juliamanifest.toml" || (b.starts_with("manifest-v") && b.ends_with(".toml"))
+}
+
+fn is_yaml(b: &str) -> bool {
+    b.ends_with(".yml") || b.ends_with(".yaml")
+}
+
+/// A workflow (top-level `jobs:`) or an action (top-level `runs:`).
+fn is_actions_yaml(content: &str) -> bool {
+    content.lines().any(|l| l.trim_end() == "jobs:" || l.trim_end() == "runs:")
+}
+
+/// mix.lock: `"plug": {:hex, :plug, "1.14.0", "…", [:mix], […], "hexpm", "…"},`.
+/// The atom after :hex is the package as published (the key can be an alias);
+/// git and path dependencies have no release to compare.
+fn mix_lock(content: &str) -> Vec<Dep> {
+    let mut out = Vec::new();
+    for line in content.lines() {
+        let Some(i) = line.find("{:hex, :") else { continue };
+        let Some((name, rest)) = line[i + 8..].split_once(',') else { continue };
+        let Some(ver) = rest.trim_start().strip_prefix('"').and_then(|r| r.split('"').next()) else { continue };
+        out.extend(Dep::new("Hex", name.trim().trim_matches('"'), ver));
+    }
+    out
+}
+
+/// pubspec.lock: packages from pub.dev (`source: hosted`); sdk, git and path
+/// packages have no published release to compare.
+fn pubspec_lock(content: &str) -> Vec<Dep> {
+    let mut out = Vec::new();
+    let mut in_pkgs = false;
+    let (mut name, mut version, mut hosted) = (String::new(), String::new(), false);
+    let mut flush = |name: &mut String, version: &mut String, hosted: &mut bool| {
+        if *hosted {
+            out.extend(Dep::new("Pub", name, version));
+        }
+        name.clear();
+        version.clear();
+        *hosted = false;
+    };
+    for line in content.lines() {
+        if line.trim().is_empty() || line.trim_start().starts_with('#') {
+            continue;
+        }
+        if !line.starts_with(' ') {
+            flush(&mut name, &mut version, &mut hosted);
+            in_pkgs = line.trim_end() == "packages:";
+            continue;
+        }
+        if !in_pkgs {
+            continue;
+        }
+        let indent = line.len() - line.trim_start().len();
+        let t = line.trim();
+        if indent == 2 {
+            flush(&mut name, &mut version, &mut hosted);
+            name = t.trim_end_matches(':').trim_matches(['"', '\'']).to_string();
+        } else if indent == 4 {
+            let val = |k: &str| t.strip_prefix(k).map(|v| v.trim().trim_matches(['"', '\'']).to_string());
+            if let Some(v) = val("version:") {
+                version = v;
+            } else if let Some(v) = val("source:") {
+                hosted = v == "hosted";
+            }
+        }
+    }
+    flush(&mut name, &mut version, &mut hosted);
+    out
+}
+
+/// A Swift package's repository URL as OSV names it: `github.com/apple/swift-nio`
+/// for https://github.com/apple/swift-nio.git and git@github.com:apple/swift-nio.git.
+fn swift_url_name(url: &str) -> String {
+    let mut s = url.trim();
+    for p in ["https://", "http://", "ssh://", "git://"] {
+        s = s.strip_prefix(p).unwrap_or(s);
+    }
+    let s = s.rsplit_once('@').map_or(s, |(_, h)| h); // user@host
+    let s = s.trim_end_matches('/');
+    let s = s.strip_suffix(".git").unwrap_or(s);
+    // scp-like git@host:owner/repo
+    match s.split_once(':') {
+        Some((host, path)) if !path.starts_with(|c: char| c.is_ascii_digit()) => format!("{host}/{path}"),
+        _ => s.to_string(),
+    }
+}
+
+/// Package.resolved (SwiftPM, versions 1-3). Pins on a branch or a bare
+/// revision have no version to compare.
+fn package_resolved(content: &str) -> Result<Vec<Dep>> {
+    let v: Value = serde_json::from_str(content)?;
+    let pins = v["pins"].as_array().or_else(|| v["object"]["pins"].as_array());
+    let mut out = Vec::new();
+    for p in pins.into_iter().flatten() {
+        let url = p["location"].as_str().or_else(|| p["repositoryURL"].as_str()).unwrap_or("");
+        if let Some(ver) = p["state"]["version"].as_str() {
+            out.extend(Dep::new("SwiftURL", &swift_url_name(url), ver));
+        }
+    }
+    Ok(out)
+}
+
+/// Julia Manifest.toml: `[[deps.Name]]` (format 2) or `[[Name]]` (format 1)
+/// with `version = "…"`; standard libraries carry no version and are skipped.
+fn julia_manifest(content: &str) -> Vec<Dep> {
+    let mut out = Vec::new();
+    let (mut name, mut version) = (String::new(), String::new());
+    for line in content.lines() {
+        let t = line.trim();
+        if t.starts_with('[') {
+            out.extend(Dep::new("Julia", &name, &version));
+            version.clear();
+            name = match t.strip_prefix("[[").and_then(|r| r.strip_suffix("]]")) {
+                Some(h) => h.strip_prefix("deps.").unwrap_or(h).trim_matches('"').to_string(),
+                None => String::new(), // a sub-table such as [deps.X.extensions]
+            };
+            continue;
+        }
+        if !name.is_empty() && (t.starts_with("version ") || t.starts_with("version=")) {
+            version = t.split_once('=').map(|x| x.1).unwrap_or("").trim().trim_matches('"').to_string();
+        }
+    }
+    out.extend(Dep::new("Julia", &name, &version));
+    out
+}
+
+/// `uses: owner/repo[/path]@ref` in a workflow or action.yml. Only a full
+/// version can be compared: `@v4.1.2`, or a commit pinned the way Dependabot
+/// and pinning tools write it (`@<sha> # v4.1.2`). A moving tag like `@v4` or
+/// `@main` follows the latest release, so it is not reported. An action in a
+/// subdirectory is also checked as its repository (advisories name either).
+fn actions_uses(content: &str) -> Vec<Dep> {
+    let mut out = Vec::new();
+    for line in content.lines() {
+        let t = line.trim_start();
+        let t = t.strip_prefix("- ").map_or(t, str::trim_start);
+        let Some(v) = t.strip_prefix("uses:") else { continue };
+        let (val, comment) = v.split_once(" #").unwrap_or((v, ""));
+        let val = val.trim().trim_matches(['"', '\'']);
+        if val.starts_with("./") || val.starts_with("docker://") || val.contains("${{") {
+            continue;
+        }
+        let Some((path, r)) = val.rsplit_once('@') else { continue };
+        let is_sha = r.len() == 40 && r.chars().all(|c| c.is_ascii_hexdigit());
+        let tag = if is_sha {
+            comment.split_whitespace().next().unwrap_or("").trim_start_matches("tag=").to_string()
+        } else {
+            r.to_string()
+        };
+        let ver = tag.strip_prefix('v').unwrap_or(&tag);
+        let core = ver.split(['-', '+']).next().unwrap_or("");
+        let parts: Vec<&str> = core.split('.').collect();
+        if parts.len() < 3 || !parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit())) {
+            continue;
+        }
+        let segs: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+        if segs.len() < 2 {
+            continue;
+        }
+        out.extend(Dep::new("GitHub Actions", &segs.join("/"), ver));
+        if segs.len() > 2 {
+            out.extend(Dep::new("GitHub Actions", &segs[..2].join("/"), ver));
+        }
+    }
+    out
 }
 
 fn cyclonedx(v: &Value) -> Vec<Dep> {
@@ -1076,6 +1264,62 @@ mod tests {
         assert_eq!(check("Go", "2.0.13+incompatible", "0", "2.0.14+incompatible", ""), Affected);
         assert_eq!(check("Maven", "5.4.24.Final", "0", "5.4.24", ""), NotAffected);
         assert_eq!(check("Maven", "5.4.23.Final", "0", "5.4.24", ""), Affected);
+    }
+
+    #[test]
+    fn hex_pub_swift_julia() {
+        let mix = "%{\n  \"plug\": {:hex, :plug, \"1.14.0\", \"abc\", [:mix], [], \"hexpm\", \"def\"},\n  \"my_alias\": {:hex, :jason, \"1.4.1\", \"x\", [:mix], [], \"hexpm\", \"y\"},\n  \"dep\": {:git, \"https://github.com/a/b.git\", \"sha\", []},\n}\n";
+        assert_eq!(names(&parse("mix.lock", mix).unwrap().1), ["Hex:jason@1.4.1", "Hex:plug@1.14.0"]);
+
+        let pubspec = "# Generated by pub\npackages:\n  async:\n    dependency: transitive\n    description:\n      name: async\n      url: \"https://pub.dev\"\n    source: hosted\n    version: \"2.11.0\"\n  flutter:\n    dependency: \"direct main\"\n    description: flutter\n    source: sdk\n    version: \"0.0.0\"\n  local:\n    dependency: \"direct main\"\n    description:\n      path: \"../local\"\n    source: path\n    version: \"1.0.0\"\n  dio:\n    source: hosted\n    version: \"5.3.2\"\nsdks:\n  dart: \">=3.0.0 <4.0.0\"\n";
+        assert_eq!(names(&parse("pubspec.lock", pubspec).unwrap().1), ["Pub:async@2.11.0", "Pub:dio@5.3.2"]);
+
+        let v2 = r#"{"pins":[{"identity":"swift-nio","kind":"remoteSourceControl","location":"https://github.com/apple/swift-nio.git","state":{"revision":"a","version":"2.58.0"}},
+            {"identity":"x","location":"git@github.com:owner/x.git","state":{"revision":"b","version":"1.0.0"}},
+            {"identity":"br","location":"https://github.com/o/br","state":{"branch":"main","revision":"c"}}],"version":2}"#;
+        assert_eq!(names(&parse("Package.resolved", v2).unwrap().1), ["SwiftURL:github.com/apple/swift-nio@2.58.0", "SwiftURL:github.com/owner/x@1.0.0"]);
+        let v1 = r#"{"object":{"pins":[{"package":"Alamofire","repositoryURL":"https://github.com/Alamofire/Alamofire.git/","state":{"version":"5.8.0"}}]},"version":1}"#;
+        assert_eq!(names(&parse("Package.resolved", v1).unwrap().1), ["SwiftURL:github.com/Alamofire/Alamofire@5.8.0"]);
+
+        let jl = "julia_version = \"1.10.0\"\nmanifest_format = \"2.0\"\n\n[[deps.JSON]]\ndeps = [\"Dates\"]\nuuid = \"x\"\nversion = \"0.21.4\"\n\n[deps.JSON.extensions]\nFoo = \"Bar\"\n\n[[deps.Dates]]\nuuid = \"y\"\n\n[[deps.OpenSSL_jll]]\nversion = \"3.0.12+0\"\n";
+        assert_eq!(names(&parse("Manifest.toml", jl).unwrap().1), ["Julia:JSON@0.21.4", "Julia:OpenSSL_jll@3.0.12+0"]);
+        let v1jl = "[[HTTP]]\nversion = \"1.10.1\"\n";
+        assert_eq!(names(&parse("x/Manifest-v1.11.toml", v1jl).unwrap().1), ["Julia:HTTP@1.10.1"]);
+    }
+
+    #[test]
+    fn actions_workflow_uses() {
+        let wf = "name: ci\non: push\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/download-artifact@v4.1.2\n      - uses: \"tj-actions/changed-files@0123456789abcdef0123456789abcdef01234567\" # v41.0.0\n      - uses: github/codeql-action/init@v3.22.11\n      - uses: ./local-action\n      - uses: docker://alpine:3.19\n      - name: x\n        uses: some/action@main\n";
+        assert_eq!(
+            names(&parse("release.yml", wf).unwrap().1),
+            [
+                "GitHub Actions:actions/download-artifact@4.1.2",
+                "GitHub Actions:github/codeql-action@3.22.11",
+                "GitHub Actions:github/codeql-action/init@3.22.11",
+                "GitHub Actions:tj-actions/changed-files@41.0.0",
+            ]
+        );
+        let action = "name: a\nruns:\n  using: composite\n  steps:\n    - uses: actions/cache@v3.3.1\n";
+        assert_eq!(names(&parse("action.yml", action).unwrap().1), ["GitHub Actions:actions/cache@3.3.1"]);
+        assert!(parse("config.yml", "foo: bar\n").is_err());
+    }
+
+    #[test]
+    fn finds_workflows_but_no_other_hidden_dirs() {
+        let root = std::env::temp_dir().join(format!("gedik-find-hidden-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for d in [".github/workflows", ".git", "app"] {
+            std::fs::create_dir_all(root.join(d)).unwrap();
+        }
+        for f in [".github/workflows/ci.yml", ".github/dependabot.yml", ".git/x.yml", "app/mix.lock", "app/pubspec.lock", "app/notes.yml"] {
+            std::fs::write(root.join(f), "").unwrap();
+        }
+        let found: Vec<String> = find_manifests(&root, 100)
+            .iter()
+            .map(|p| p.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/"))
+            .collect();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(found, [".github/workflows/ci.yml", "app/mix.lock", "app/pubspec.lock"]);
     }
 
     #[test]

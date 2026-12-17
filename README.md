@@ -90,7 +90,7 @@ gedik help                            # everything else; add --json for machine-
 
 Drop a lockfile or SBOM on **Projects** and every dependency is matched, offline, against the OSV / GitHub advisory ranges in your library: what is affected, how badly (KEV, severity, EPSS, public exploits), and an upgrade plan with the version that clears every fixable finding. After each sync Gedik checks your projects again and sends a notification when something new hits them.
 
-Supported: `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `Cargo.lock`, `requirements*.txt`, `poetry.lock`, `uv.lock`, `Pipfile.lock`, `go.mod`, `go.sum`, `Gemfile.lock`, `composer.lock`, NuGet `packages.lock.json`, Java `gradle.lockfile` and `pom.xml` (explicit and `${property}` versions; inherited ones need an SBOM), and CycloneDX / SPDX JSON SBOMs (any ecosystem with a package URL).
+Supported: `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `Cargo.lock`, `requirements*.txt`, `poetry.lock`, `uv.lock`, `Pipfile.lock`, `go.mod`, `go.sum`, `Gemfile.lock`, `composer.lock`, NuGet `packages.lock.json`, Java `gradle.lockfile` and `pom.xml` (explicit and `${property}` versions; inherited ones need an SBOM), Elixir `mix.lock`, Dart / Flutter `pubspec.lock`, Swift `Package.resolved`, Julia `Manifest.toml`, GitHub Actions workflows and `action.yml` (actions pinned to a full version, `@v4.1.2`, or to a commit with the version in a comment, `@<sha> # v4.1.2`; a moving tag like `@v4` follows the latest release and is not checked), and CycloneDX / SPDX JSON SBOMs (any ecosystem with a package URL).
 
 The same check runs in a terminal or CI:
 
