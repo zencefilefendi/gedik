@@ -46,8 +46,8 @@ jobs:
           g=src-tauri/target/release/gedik
           "$g" scan-db gedik-scan.db
           # the export must find real advisories in a lockfile we know
-          git show 1ffbc10:src-tauri/Cargo.lock > old-Cargo.lock
-          "$g" scan old-Cargo.lock --library gedik-scan.db --json > check.json
+          mkdir -p old && git show 1ffbc10:src-tauri/Cargo.lock > old/Cargo.lock
+          "$g" scan old/Cargo.lock --library gedik-scan.db --json > check.json
           python3 - <<'PY'
           import json
           r = json.load(open("check.json"))["report"]
