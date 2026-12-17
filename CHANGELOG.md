@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 — 2026-12-18
 
 - **Likely vulnerable code for every ecosystem**: where an advisory names
   no functions (PyPI, npm, most GitHub advisories), Gedik reads its GitHub
