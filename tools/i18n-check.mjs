@@ -1,6 +1,6 @@
 // Checks src/i18n/tr.json against the strings the code asks to translate:
 // every t("…") / N_("…") literal in src/js, plus the static home-shelf titles in
-// src-tauri/src/lib.rs. Fails on missing keys, unused keys, and translations
+// src-tauri/src/app.rs. Fails on missing keys, unused keys, and translations
 // whose {placeholders} differ from the English.
 //   node tools/i18n-check.mjs            check (used by scripts/check.sh)
 //   node tools/i18n-check.mjs --missing  print missing keys as JSON to fill in
@@ -16,8 +16,8 @@ for (const f of files(join(root, "src/js")).filter((f) => f.endsWith(".js"))) {
   const s = readFileSync(f, "utf8");
   for (const m of s.matchAll(/\b(?:t|N_)\(\s*"((?:[^"\\]|\\.)*)"/g)) add(JSON.parse(`"${m[1]}"`), f.slice(root.length));
 }
-const lib = readFileSync(join(root, "src-tauri/src/lib.rs"), "utf8");
-for (const m of lib.matchAll(/shelf\(\s*conn,\s*"[a-z]+",\s*"([^"]+)",\s*"([^"]+)"/g)) { add(m[1], "lib.rs"); add(m[2], "lib.rs"); }
+const lib = readFileSync(join(root, "src-tauri/src/app.rs"), "utf8");
+for (const m of lib.matchAll(/shelf\(\s*conn,\s*"[a-z]+",\s*"([^"]+)",\s*"([^"]+)"/g)) { add(m[1], "app.rs"); add(m[2], "app.rs"); }
 
 const cat = JSON.parse(readFileSync(join(root, "src/i18n/tr.json"), "utf8"));
 

@@ -7,6 +7,10 @@
   `security-severity`, a result per affected dependency on the manifest line
   that names it, a stable fingerprint, the fixed version in the message.
   Maintenance notices and advisories without version data come as notes.
+- **A command-line build without the app**: `cargo build
+  --no-default-features` makes a `gedik` with search, show, scan, sync and
+  the rest but no window and no GUI libraries (no WebKit/GTK on Linux), for
+  CI runners and servers. CI builds and runs it on a bare Ubuntu runner.
 
 ## 0.8.0 — 2026-12-17
 

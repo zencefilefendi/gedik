@@ -39,7 +39,7 @@ counts = {s: (n, k or 0) for s, n, k in c.execute("SELECT vc.slug, count(*), sum
 tax = (ROOT / "src-tauri/src/taxonomy.rs").read_text()
 cats = [dict(slug=s, name=n, group=g, tagline=tg, icon=i, hue=int(h), description="", count=counts.get(s, (0, 0))[0], kev=counts.get(s, (0, 0))[1])
         for s, n, g, tg, i, h in re.findall(r'cat!\(\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*(\d+)', tax)]
-lib = (ROOT / "src-tauri/src/lib.rs").read_text()
+lib = (ROOT / "src-tauri/src/app.rs").read_text()
 titles = {k: (t, s) for k, t, s in re.findall(r'shelf\(\s*conn,\s*"([a-z]+)",\s*"([^"]+)",\s*"([^"]+)"', lib)}
 shelf = lambda key, where: dict(key=key, title=titles[key][0], subtitle=titles[key][1], style="cards", filters={}, items=cards(where))
 home = dict(stats=stats, ticker=cards("ORDER BY published DESC", 10), history=[], shelves=[

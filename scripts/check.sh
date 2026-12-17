@@ -43,6 +43,9 @@ python3 tools/sbom.py "${TMPDIR:-/tmp}/gedik-check.cdx.json"
 step "rust: clippy (warnings are errors)"
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 
+step "rust: command-line build without the app (no gui feature)"
+cargo clippy --manifest-path src-tauri/Cargo.toml --no-default-features --all-targets --target-dir src-tauri/target/cli -- -D warnings
+
 step "rust: tests (debug)"
 cargo test --manifest-path src-tauri/Cargo.toml
 

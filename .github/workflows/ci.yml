@@ -31,3 +31,29 @@ jobs:
         with:
           node-version: 22
       - run: ./scripts/check.sh
+
+  cli-only:
+    # The command-line build must compile and run on a bare runner: no
+    # webkit/gtk packages are installed here on purpose.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: cli-only
+      - name: clippy (no gui)
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --no-default-features --all-targets --locked -- -D warnings
+      - name: tests (no gui)
+        run: cargo test --manifest-path src-tauri/Cargo.toml --no-default-features --locked
+      - name: build and run
+        run: |
+          cargo build --manifest-path src-tauri/Cargo.toml --no-default-features --release --locked
+          b=src-tauri/target/release/gedik
+          ldd "$b"
+          if ldd "$b" | grep -Ei 'webkit|gtk|gdk|soup|appindicator'; then echo "CLI build links GUI libraries" >&2; exit 1; fi
+          "$b" --version
+          ls -la "$b"
