@@ -1,0 +1,76 @@
+name: action-test
+
+# Runs the GitHub Action in this repository (action.yml) the way users do:
+# downloads the latest CLI and the scan library, scans manifests with known
+# findings, and checks the outputs, the SARIF and the --fail-on behaviour.
+# After the release workflow has attached the CLI archives (release.sh
+# publishes the release before they exist).
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  action:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Manifests with known findings
+        run: |
+          mkdir -p t/a t/b
+          git show 1ffbc10:src-tauri/Cargo.lock > t/a/Cargo.lock
+          printf 'beaker==1.6.5\ndjango==3.2.0\n' > t/b/requirements.txt
+      - id: gedik
+        uses: ./
+        with:
+          files: |
+            t/**/Cargo.lock
+            t/b/requirements.txt
+          sarif: out/gedik.sarif
+      - name: Check outputs and SARIF
+        env:
+          VULNS: ${{ steps.gedik.outputs.vulnerabilities }}
+          SARIF: ${{ steps.gedik.outputs.sarif }}
+          SYNCED: ${{ steps.gedik.outputs.library-date }}
+        run: |
+          echo "vulnerabilities=$VULNS synced=$SYNCED sarif=$SARIF"
+          [ "$VULNS" -ge 5 ]
+          [ -n "$SYNCED" ]
+          python3 - "$SARIF" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          assert len(d["runs"]) == 1
+          uris = {r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] for r in d["runs"][0]["results"]}
+          assert uris == {"t/a/Cargo.lock", "t/b/requirements.txt"}, uris
+          assert any(r["ruleId"] == "CVE-2012-3458" for r in d["runs"][0]["results"])
+          print(len(d["runs"][0]["results"]), "results")
+          PY
+      - name: fail-on must fail the step
+        id: strict
+        continue-on-error: true
+        uses: ./
+        with:
+          files: t/b/requirements.txt
+          fail-on: any
+          sarif: out/strict.sarif
+      - name: Check fail-on
+        run: '[ "${{ steps.strict.outcome }}" = failure ]'
+      - name: A pattern that matches nothing is an error
+        id: nomatch
+        continue-on-error: true
+        uses: ./
+        with:
+          files: does/not/exist.lock
+      - name: Check no-match
+        run: '[ "${{ steps.nomatch.outcome }}" = failure ]'

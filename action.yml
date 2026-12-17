@@ -1,0 +1,111 @@
+name: Gedik scan
+description: Check lockfiles and SBOMs against Gedik's offline vulnerability library; writes SARIF for code scanning.
+author: zencefilefendi
+branding:
+  icon: shield
+  color: red
+
+inputs:
+  files:
+    description: Lockfiles, manifests or SBOMs to scan, separated by spaces or newlines; shell globs are expanded (for example "**/go.sum").
+    required: true
+  fail-on:
+    description: Fail the step on kev, critical, high or any finding. Empty (the default) never fails.
+    required: false
+    default: ""
+  sarif:
+    description: Where to write the SARIF file.
+    required: false
+    default: gedik.sarif
+  version:
+    description: Gedik command-line version to use (for example 0.9.0), or latest.
+    required: false
+    default: latest
+  token:
+    description: Token used to download the release assets.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  sarif:
+    description: Path of the SARIF file.
+    value: ${{ steps.scan.outputs.sarif }}
+  vulnerabilities:
+    description: Vulnerabilities found across all files (maintenance notices and version-less advisories not counted).
+    value: ${{ steps.scan.outputs.vulnerabilities }}
+  library-date:
+    description: When the scan library was last synced.
+    value: ${{ steps.scan.outputs.library-date }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Gedik and the scan library
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GEDIK_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        [ "$RUNNER_OS" = Linux ] || { echo "::error::the Gedik action runs on Linux runners"; exit 1; }
+        case "$RUNNER_ARCH" in X64) arch=x86_64 ;; ARM64) arch=aarch64 ;; *) echo "::error::unsupported runner arch $RUNNER_ARCH"; exit 1 ;; esac
+        repo=zencefilefendi/gedik
+        dir="$RUNNER_TEMP/gedik"; rm -rf "$dir"; mkdir -p "$dir/rel" "$dir/db"
+        tag=""
+        [ "$GEDIK_VERSION" = latest ] || tag="v${GEDIK_VERSION#v}"
+        gh release download $tag -R "$repo" -D "$dir/rel" -p "gedik-cli-*-$arch-linux.tar.gz" -p SHA256SUMS
+        (cd "$dir/rel" && sha256sum -c SHA256SUMS --ignore-missing --strict)
+        tar -xzf "$dir"/rel/gedik-cli-*-"$arch"-linux.tar.gz -C "$dir" --strip-components=1
+        gh release download scan-db -R "$repo" -D "$dir/db" -p gedik-scan.db.xz -p gedik-scan.db.xz.sha256
+        (cd "$dir/db" && sha256sum -c gedik-scan.db.xz.sha256 --strict)
+        xz -d "$dir/db/gedik-scan.db.xz"
+        echo "$dir" >> "$GITHUB_PATH"
+        echo "GEDIK_LIBRARY=$dir/db/gedik-scan.db" >> "$GITHUB_ENV"
+        "$dir/gedik" --version
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        FILES: ${{ inputs.files }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        SARIF: ${{ inputs.sarif }}
+      run: |
+        set -uo pipefail
+        shopt -s globstar nullglob
+        set -f; pats=( $FILES ); set +f
+        files=()
+        for pat in "${pats[@]}"; do
+          matched=( $pat )
+          [ ${#matched[@]} -gt 0 ] || { echo "::error::no file matches $pat"; exit 1; }
+          files+=( "${matched[@]}" )
+        done
+        gedik scan "${files[@]}" --sarif > "$SARIF" || { echo "::error::gedik scan failed"; exit 1; }
+        gedik scan "${files[@]}" --json > "$RUNNER_TEMP/gedik.json" || exit 1
+        python3 - "$RUNNER_TEMP/gedik.json" <<'PY'
+        import json, os, sys
+        data = json.load(open(sys.argv[1]))
+        scans = data if isinstance(data, list) else [data]
+        total = sum(s["report"]["summary"]["vulns"] for s in scans)
+        synced = scans[0]["library"]["last_sync"] if scans else ""
+        lines = ["### Gedik scan", "", f"Library synced {synced}.", "",
+                 "| File | Dependencies | Vulnerabilities | Critical | High | Exploited (KEV) | Fixable |", "|---|---:|---:|---:|---:|---:|---:|"]
+        for s in scans:
+            m = s["report"]["summary"]
+            lines.append(f"| `{s['file']}` | {m['deps']} | {m['vulns']} | {m['critical']} | {m['high']} | {m['kev']} | {m['fixable']} |")
+        for s in scans:
+            for u in s["report"]["upgrades"][:20]:
+                to = u["to"] or "no fix yet"
+                lines.append(f"- `{s['file']}`: {u['dep']['name']} {u['dep']['version']} → {to}{' (exploited)' if u['kev'] else ''}")
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+            f.write("\n".join(lines) + "\n")
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"vulnerabilities={total}\nlibrary-date={synced}\n")
+        PY
+        echo "sarif=$SARIF" >> "$GITHUB_OUTPUT"
+        if [ -n "$FAIL_ON" ]; then
+          gedik scan "${files[@]}" --fail-on "$FAIL_ON" > /dev/null
+          code=$?
+          if [ $code = 3 ]; then echo "::error::Gedik found vulnerabilities at or above '$FAIL_ON'"; exit 1; fi
+          [ $code = 0 ] || exit 1
+        fi

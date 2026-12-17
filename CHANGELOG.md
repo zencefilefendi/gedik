@@ -11,6 +11,11 @@
   package-lock.json`); `--sarif` puts them in one run, `--json` gives an
   array (one file still gives the same object as before), `--fail-on` trips
   on any of them. Reports now say when the library was last synced.
+- **GitHub Action** (`uses: zencefilefendi/gedik@v0.9.0`): downloads the
+  command-line build and a scan library rebuilt daily from every source
+  (both SHA-256 checked), scans the given files (globs allowed), writes
+  SARIF and a summary table with the upgrade plan, and can fail the job.
+  Releases now include `gedik-cli-<version>-{x86_64,aarch64}-linux.tar.gz`.
 - **A command-line build without the app**: `cargo build
   --no-default-features` makes a `gedik` with search, show, scan, sync and
   the rest but no window and no GUI libraries (no WebKit/GTK on Linux), for

@@ -103,6 +103,32 @@ gedik scan sbom.cdx.json --fail-on high       # exit 3 on critical/high or anyth
 
 `--fail-on` takes `kev`, `critical`, `high` or `any`. Advisories that name a package without any version data are listed separately and never counted as hits. `--sarif` writes one rule per vulnerability and one result per affected dependency, pointing at the manifest line that names it, with GitHub's `security-severity` from the CVSS score; upload it with `github/codeql-action/upload-sarif`.
 
+### In GitHub Actions
+
+The action downloads the command-line build (no GUI libraries) and the scan library, rebuilt every day from all sources by [`scan-db.yml`](.github/workflows/scan-db.yml) and published on the [`scan-db`](https://github.com/zencefilefendi/gedik/releases/tag/scan-db) pre-release (both checked against their SHA-256), scans, writes SARIF and a summary table, and can fail the job:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write   # for the SARIF upload
+steps:
+  - uses: actions/checkout@v5
+  - id: gedik
+    uses: zencefilefendi/gedik@v0.9.0
+    with:
+      files: |
+        **/package-lock.json
+        **/go.sum
+      fail-on: high          # optional: kev, critical, high or any
+  - uses: github/codeql-action/upload-sarif@v4
+    if: always()
+    with:
+      sarif_file: ${{ steps.gedik.outputs.sarif }}
+      category: gedik
+```
+
+Outputs: `sarif`, `vulnerabilities`, `library-date`. Linux runners (x86_64 and arm64).
+
 ## Languages
 
 The interface is in English and Turkish. It follows the system language; pick one in Settings → Language. AI write-ups and the assistant answer in the same language. Vulnerability data itself (descriptions, advisories) comes from the sources in English.
