@@ -1,4 +1,4 @@
-import { html, icon, invoke, $, t, N_ } from "../core.js";
+import { html, icon, invoke, $, t, tMsg, esc, N_ } from "../core.js";
 
 const SOURCES = [
   ["MITRE CWE / CAPEC", N_("Weakness and attack-pattern catalogs — the explanations")],
@@ -36,6 +36,6 @@ export function welcome(view) {
       el.classList.toggle("done", s.running ? passed && !cur : !!s.finished);
     }
     const b = $("#w-start");
-    if (b) { b.disabled = s.running; b.innerHTML = s.running ? `<span class="loader"></span> ${t("Syncing")} — ${s.stage}` : b.innerHTML; }
+    if (b) { b.disabled = s.running; b.innerHTML = s.running ? `<span class="loader"></span> ${esc(t("Syncing"))} — ${esc(tMsg(s.stage))}` : b.innerHTML; }
   });
 }

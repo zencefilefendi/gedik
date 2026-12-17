@@ -1,6 +1,6 @@
 // "Ask Gedik": Claude-powered assistant that answers from the local library.
 
-import { html, icon, invoke, listen, $, $$, go, openUrl, parseHash, MOD, md, t } from "./core.js";
+import { html, icon, invoke, listen, $, $$, go, openUrl, parseHash, MOD, md, t, tMsg } from "./core.js";
 
 const KEY = "gedik-chat";
 let msgs = JSON.parse(sessionStorage.getItem(KEY) || "[]");
@@ -68,7 +68,7 @@ async function send(text) {
     const answer = await invoke("chat_turn", { history: msgs.filter((m) => !m.error).map(({ role, content }) => ({ role, content })) });
     msgs.push({ role: "assistant", content: answer });
   } catch (e) {
-    msgs.push({ role: "assistant", content: String(e), error: true });
+    msgs.push({ role: "assistant", content: tMsg(e), error: true });
   }
   busy = false; save(); render();
 }

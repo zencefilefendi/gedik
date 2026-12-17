@@ -13,19 +13,23 @@ let CATALOG = {};
 let CAT_NAMES = {}; // slug -> { name, tagline, description } in the UI language
 let PRIMERS = {}; // slug -> { root_cause, exploitation, detection, ctf_tips }
 let PLAYBOOK = {}; // English remediation/tool text -> UI language ({} = a value in the English)
+let MESSAGES = {}; // backend errors and sync progress, same {} convention
 export async function initI18n(pref) {
   const sys = (navigator.language || "en").toLowerCase().startsWith("tr") ? "tr" : "en";
   LANG = LANGS.includes(pref) ? pref : sys;
   document.documentElement.lang = LANG;
   const load = (f) => fetch(`i18n/${f}`).then((r) => r.json()).catch(() => ({}));
-  [CATALOG, CAT_NAMES, PRIMERS, PLAYBOOK] = LANG === "en" ? [{}, {}, {}, {}]
-    : await Promise.all([load(`${LANG}.json`), load(`${LANG}.categories.json`), load(`${LANG}.primers.json`), load(`${LANG}.playbook.json`)]);
-  PLAYBOOK_PATTERNS = Object.entries(PLAYBOOK)
-    .filter(([en]) => en.includes("{}"))
-    // most specific first: "Upgrade {} to a fixed release" before "Upgrade {} to {}"
-    .sort((a, b) => b[0].replace(/\{\}/g, "").length - a[0].replace(/\{\}/g, "").length)
-    .map(([en, tr]) => [new RegExp("^" + en.split("{}").map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)") + "$"), tr]);
+  [CATALOG, CAT_NAMES, PRIMERS, PLAYBOOK, MESSAGES] = LANG === "en" ? [{}, {}, {}, {}, {}]
+    : await Promise.all([load(`${LANG}.json`), load(`${LANG}.categories.json`), load(`${LANG}.primers.json`), load(`${LANG}.playbook.json`), load(`${LANG}.messages.json`)]);
+  PLAYBOOK_PATTERNS = patterns(PLAYBOOK);
+  MESSAGE_PATTERNS = patterns(MESSAGES);
 }
+// "{}" entries as regexes, most specific first ("Upgrade {} to a fixed
+// release" before "Upgrade {} to {}").
+const patterns = (cat) => Object.entries(cat)
+  .filter(([en]) => en.includes("{}"))
+  .sort((a, b) => b[0].replace(/\{\}/g, "").length - a[0].replace(/\{\}/g, "").length)
+  .map(([en, tr]) => [new RegExp("^" + en.split("{}").map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)") + "$", "s"), tr]);
 export const lang = () => LANG;
 
 // ---------------------------------------------------------------- theme
@@ -163,6 +167,23 @@ export function tPlaybook(s) {
   return s;
 }
 
+let MESSAGE_PATTERNS = [];
+/** A message from the backend (an error, a sync step) in the UI language: the
+ * exact text, a "{}" pattern whose values are translated in turn ("Vulhub
+ * labs: 3 records"), or "context: message" translated part by part. */
+export function tMsg(s, depth = 0) {
+  s = String(s ?? "");
+  if (!s || LANG === "en" || depth > 4) return s;
+  if (MESSAGES[s]) return MESSAGES[s];
+  for (const [re, tr] of MESSAGE_PATTERNS) {
+    const m = s.match(re);
+    if (m) return tr.replace(/\{(\d)\}/g, (_, i) => tMsg(m[+i + 1], depth + 1));
+  }
+  const i = s.indexOf(": ");
+  if (i > 0) return `${tMsg(s.slice(0, i), depth + 1)}: ${tMsg(s.slice(i + 2), depth + 1)}`;
+  return s;
+}
+
 /** A bug-class primer in the UI language (the code example stays as it is). */
 export const localPrimer = (p) => (p && PRIMERS[p.slug] ? { ...p, ...PRIMERS[p.slug] } : p);
 
@@ -193,7 +214,7 @@ export function modal(title, body, { wide = true } = {}) {
   document.body.append(bg);
   return { el: bg, close, body: $(".mb", bg) };
 }
-export const openUrl = (url) => invoke("open_url", { url }).catch((e) => toast(String(e)));
+export const openUrl = (url) => invoke("open_url", { url }).catch((e) => toast(tMsg(e)));
 
 // ---------------------------------------------------------------- router
 // Routes: #/home  #/browse  #/c/<slug>  #/v/<id>  #/search?q=  #/list?f=<json>  #/library  #/settings
@@ -222,7 +243,7 @@ export async function render() {
         await r.handler({ params: m.slice(1).map(decodeURIComponent), query, view, isCurrent: () => seq === renderSeq });
       } catch (e) {
         console.error(e);
-        if (seq === renderSeq) view.innerHTML = html`<div class="empty">${icon("lucide:triangle-alert")}<b>${t("Something went wrong")}</b>${String(e)}</div>`;
+        if (seq === renderSeq) view.innerHTML = html`<div class="empty">${icon("lucide:triangle-alert")}<b>${t("Something went wrong")}</b>${tMsg(e)}</div>`;
       }
       if (seq === renderSeq && !sessionStorage.getItem("keep-scroll")) scroller.scrollTop = 0;
       sessionStorage.removeItem("keep-scroll");

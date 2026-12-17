@@ -8,7 +8,7 @@ const topPct = (p) => {
 import { practiceBox } from "./learn.js";
 // The vulnerability page: everything known about one CVE / advisory.
 
-import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtDate, ago, pct, host, copy, modal, toast, openUrl, cat, store, md, mdWithImages, t, N_, localCat, localPrimer, tPlaybook } from "../core.js";
+import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtDate, ago, pct, host, copy, modal, toast, openUrl, cat, store, md, mdWithImages, t, N_, localCat, localPrimer, tPlaybook, tMsg } from "../core.js";
 import { cover, gradient, hueOf, sevBadge, sevName, primaryCat, shelf, wireRows, wireCards, SEV_COLOR } from "../ui.js";
 
 const MSF_RANK = { 600: N_("Excellent"), 500: N_("Great"), 400: N_("Good"), 300: N_("Normal"), 200: N_("Average"), 100: N_("Low"), 0: N_("Manual") };
@@ -33,7 +33,7 @@ export async function viewMarkdown(url, title, original) {
     for (const pre of $$("pre code", box)) window.hljs?.highlightElement(pre);
     for (const a of $$("a", box)) { const u = a.getAttribute("href"); a.onclick = (ev) => { ev.preventDefault(); if (u) openUrl(/^https?:/.test(u) ? u : (original || url)); }; }
   } catch (e) {
-    $(".md", m.el).textContent = t("Could not fetch: {e}", { e: String(e) });
+    $(".md", m.el).textContent = t("Could not fetch: {e}", { e: tMsg(e) });
   }
 }
 
@@ -106,7 +106,7 @@ export async function viewCode(url, title, original) {
     }
     $("[data-cp]", m.el).onclick = () => copy(text, t("Source copied"));
   } catch (e) {
-    $("code", m.el).textContent = t("Could not fetch the source: {e}", { e: String(e) });
+    $("code", m.el).textContent = t("Could not fetch the source: {e}", { e: tMsg(e) });
   }
   $("[data-open]", m.el).onclick = () => openUrl(original || url);
 }
@@ -685,7 +685,7 @@ function after(pane, s) {
         renderMd(text);
         $("#v-ai-meta", pane).textContent = t("Generated just now");
       } catch (err) {
-        out.innerHTML = String(html`<p style="color:var(--red)">${String(err)}</p>`);
+        out.innerHTML = String(html`<p style="color:var(--red)">${tMsg(err)}</p>`);
       }
       b.disabled = false;
       b.innerHTML = String(html`${icon("lucide:sparkles")}${t("Generate")}`);

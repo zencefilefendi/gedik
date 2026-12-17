@@ -1,7 +1,7 @@
 // Projects ("stacks"): import a lockfile or SBOM, see which dependencies the
 // library's advisories hit, and what to upgrade to.
 
-import { html, icon, invoke, go, $, $$, fmtNum, ago, toast, copy, t, N_ } from "../core.js";
+import { html, icon, invoke, go, $, $$, fmtNum, ago, toast, copy, t, tMsg, N_ } from "../core.js";
 import { sevBadge, exIcons, sevName } from "../ui.js";
 import { Ver } from "../version.js";
 
@@ -25,7 +25,7 @@ async function importFiles(files, id = null) {
       last = await invoke("stack_import", { name: id ? "" : f.name, filename: f.name, content, id });
       toast(t("{name} imported", { name: f.name }));
     } catch (e) {
-      toast(String(e));
+      toast(tMsg(e));
     }
   }
   return last;

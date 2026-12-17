@@ -156,7 +156,7 @@ pub fn run(
     // 2. The CVE corpus.
     match feeds::nvd::sync(&ctx, opts.full) {
         Ok(n) => {
-            log(format!("NVD: {n} CVE records imported{}", if opts.full { " (full history)" } else { "" }));
+            log(if opts.full { format!("NVD: {n} CVE records imported (full history)") } else { format!("NVD: {n} CVE records imported") });
             if opts.full && !ctx.cancelled() {
                 let _ = db::set_setting(&conn, "nvd_full_done", "1");
             }

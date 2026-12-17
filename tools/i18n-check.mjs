@@ -108,5 +108,49 @@ for (const tool of learn.tools) {
 for (const k of Object.keys(tl.platforms || {})) if (!learn.platforms.some((p) => p.id === k)) lp.push(`unknown platform ${k}`);
 for (const k of Object.keys(tl.tools || {})) if (!learn.tools.some((x) => x.id === k)) lp.push(`unknown tool ${k}`);
 report("src/i18n/tr.learn.json", lp);
+
+// Backend messages shown in the UI (errors, sync stages and progress lines):
+// the literals of bail!/anyhow!/Err/context, ctx.report, progress, log, fail
+// and stage assignments in src-tauri/src (not cli.rs, not tests). A "{}"
+// stands for any formatted value; keys made only of values are skipped, the
+// UI splits "context: message" by itself.
+const fmtArg = String.raw`(?:&?format!\(\s*)?`;
+const msgRes = [
+  String.raw`\b(?:bail|anyhow)!\(\s*` + lit,
+  String.raw`\bErr\(\s*` + fmtArg + lit,
+  String.raw`\.report\(\s*` + lit + String.raw`\s*,\s*` + fmtArg + lit,
+  String.raw`\.report\(\s*` + lit,
+  String.raw`progress\)?\(\s*(?:stage|` + lit + String.raw`)\s*,\s*` + fmtArg + lit,
+  String.raw`\blog\(\s*` + fmtArg + lit,
+  String.raw`\blog\(\s*if [^{]+\{\s*` + fmtArg + lit + String.raw`[^}]*\}\s*else\s*\{\s*` + fmtArg + lit,
+  String.raw`\bfail\(\s*` + lit,
+  String.raw`\bcontext\(\s*` + lit,
+  String.raw`with_context\(\|\|\s*` + fmtArg + lit,
+  String.raw`\bstage\s*=\s*` + lit,
+  String.raw`\bdetail\s*=\s*if [^{]+\{\s*` + fmtArg + lit + String.raw`[^}]*\}\s*else\s*\{\s*` + fmtArg + lit,
+  String.raw`\.fetch\([^,]+,\s*` + lit + String.raw`\s*,\s*` + fmtArg + lit,
+  String.raw`\bstage\s*=\s*if [^{]+\{\s*` + lit + String.raw`[^}]*\}\s*else\s*\{\s*` + lit,
+].map((r) => new RegExp(r, "g"));
+const msgNeeded = new Map();
+for (const f of files(join(root, "src-tauri/src")).filter((f) => f.endsWith(".rs") && !f.endsWith("cli.rs"))) {
+  let src = readFileSync(f, "utf8");
+  const cut = src.indexOf("#[cfg(test)]");
+  if (cut >= 0) src = src.slice(0, cut);
+  for (const re of msgRes) for (const m of src.matchAll(re)) for (const g of m.slice(1)) {
+    if (g === undefined) continue;
+    const k = unq(g).replace(/\{[^{}]*\}/g, "{}");
+    if (/[A-Za-z]{2}/.test(k.replace(/\{\}/g, "")) && !msgNeeded.has(k)) msgNeeded.set(k, f.slice(root.length));
+  }
+}
+const msgCat = JSON.parse(readFileSync(join(root, "src/i18n/tr.messages.json"), "utf8"));
+if (process.argv.includes("--messages-missing")) {
+  console.log(JSON.stringify(Object.fromEntries([...msgNeeded.keys()].filter((k) => !(k in msgCat)).map((k) => [k, ""])), null, 1));
+  process.exit(0);
+}
+report("src/i18n/tr.messages.json", [
+  ...[...msgNeeded].filter(([k]) => !msgCat[k]?.trim()).map(([k, f]) => `missing: ${JSON.stringify(k)}  (${f})`),
+  ...Object.keys(msgCat).filter((k) => !msgNeeded.has(k)).map((k) => `not in the backend: ${JSON.stringify(k)}`),
+  ...Object.entries(msgCat).filter(([k, v]) => (k.match(/\{\}/g) || []).length !== new Set(v.match(/\{\d\}/g) || []).size).map(([k]) => `placeholder count: ${JSON.stringify(k)}`),
+]);
 if (bad) process.exit(1);
-console.log(`i18n: ${used.size} strings, ${slugs.size} categories, ${primerSlugs.size} primers, ${pbNeeded.size} remediation/tool texts, ${learn.platforms.length} platforms, ${learn.tools.length} tools, all translated`);
+console.log(`i18n: ${used.size} strings, ${slugs.size} categories, ${primerSlugs.size} primers, ${pbNeeded.size} remediation/tool texts, ${msgNeeded.size} backend messages, ${learn.platforms.length} platforms, ${learn.tools.length} tools, all translated`);

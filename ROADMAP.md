@@ -41,8 +41,10 @@ records where it is going and why, phase by phase. Every phase ships only when
   `tools/icons-check.mjs` fails on icons missing from the sprite.
 - Since then also Turkish: all 129 category descriptions, the 53 bug-class
   primers, and the Learn guides (29 platforms, 58 tools; commands and
-  inline code verified identical). Still English: remediation-step and
-  tool-hint prose generated in playbook.rs, and backend error messages.
+  inline code verified identical), remediation steps and tool hints
+  (`tr.playbook.json`), and backend messages: errors, sync stages and
+  progress (`tr.messages.json`, 109 patterns extracted from the Rust
+  sources by the check). Errors raised inside libraries stay in English.
 
 ## Phase 3: macOS at home (mostly done)
 

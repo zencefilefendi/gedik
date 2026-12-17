@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Backend messages in Turkish**: sync stages and progress lines, download
+  and retry notes, sync warnings and error messages (AI providers, Projects,
+  feeds) follow the interface language. `tools/i18n-check.mjs` extracts every
+  such message from the Rust sources, so a new one cannot ship untranslated.
+
 ## 0.7.0 — 2026-12-17
 
 - **Java projects**: Projects and `gedik scan` read `gradle.lockfile` and
