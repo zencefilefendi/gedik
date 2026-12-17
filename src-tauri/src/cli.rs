@@ -49,7 +49,20 @@ EXIT CODES
 ";
 
 /// Run a CLI command, or None when the GUI should start.
+/// Rust ignores SIGPIPE, so `gedik search x | head` panicked on the first
+/// write after head exited. A command-line tool should just stop, like cat.
+fn default_sigpipe() {
+    #[cfg(unix)]
+    // SAFETY: called once before any output or thread; restores the default action.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
 pub fn dispatch(args: &[String]) -> Option<i32> {
+    // No argument: the app. Anything else is a command.
+    args.get(1)?;
+    default_sigpipe();
     let rest = args.get(2..).unwrap_or(&[]);
     // Flags kept from the upstream project, so old scripts still work.
     if args.iter().any(|a| a == "--sync") {

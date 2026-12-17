@@ -25,6 +25,8 @@
   54 MB, 8 MB with xz, instead of 1.8 GB. `gedik scan --library out.db` (or
   `GEDIK_LIBRARY=out.db` for every reading command) uses it; on five real
   projects it gives exactly the same report as the full library.
+- Fixed: a command piped into `head` (or any reader that stops early)
+  panicked with "failed printing to stdout: Broken pipe"; it now just stops.
 
 ## 0.8.0 — 2026-12-17
 

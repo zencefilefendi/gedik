@@ -30,6 +30,9 @@ keyring = "4"
 roxmltree = "0.20"
 tauri-plugin-notification = { version = "2", optional = true }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [features]
 # The desktop app. `cargo build --no-default-features` makes a command-line
 # only `gedik` (search, show, scan, sync…) that needs no GUI libraries: for
