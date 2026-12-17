@@ -1,7 +1,6 @@
 # Gedik roadmap
 
-Gedik began as a fork of CVEDeck 0.2.0 (tag `upstream-baseline`). This file
-records where it is going and why, phase by phase. Every phase ships only when
+This file records where it is going and why, phase by phase. Every phase ships only when
 `./scripts/check.sh` passes.
 
 ## Phase 0: become Gedik ✅ (0.3.0)

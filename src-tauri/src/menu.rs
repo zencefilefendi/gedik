@@ -30,7 +30,7 @@ pub fn install(app: &App, lang: &str) -> tauri::Result<()> {
     let about = AboutMetadata {
         name: Some("Gedik".into()),
         version: Some(env!("CARGO_PKG_VERSION").into()),
-        copyright: Some("© 2026 zencefilefendi · based on CVEDeck by HACKER2025998 (MIT)".into()),
+        copyright: Some("© 2026 zencefilefendi (MIT)".into()),
         ..Default::default()
     };
     let app_menu = SubmenuBuilder::new(app, "Gedik")

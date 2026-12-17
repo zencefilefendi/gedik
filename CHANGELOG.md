@@ -180,7 +180,7 @@
 
 ## 0.3.0 — 2026-12-16
 
-First Gedik release (based on CVEDeck 0.2.0 by HACKER2025998, MIT).
+First Gedik release.
 
 - macOS support: universal `.dmg`, `Gedik.app` via `install.sh`, native menu
   bar, ⌘ shortcuts, light theme that follows the system.

@@ -53,7 +53,7 @@
         "type": "downloadBootstrapper"
       }
     },
-    "copyright": "Copyright (c) 2026 zencefilefendi. Based on CVEDeck by HACKER2025998 (MIT).",
+    "copyright": "Copyright (c) 2026 zencefilefendi (MIT).",
     "macOS": {
       "minimumSystemVersion": "11.0"
     }

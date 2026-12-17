@@ -13,14 +13,14 @@ for f in src/data/*.json src-tauri/tauri.conf.json src-tauri/capabilities/*.json
   node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f"
 done
 
-step "frontend: no leftover upstream branding"
-# Attribution lines ("based on CVEDeck") are required by the MIT licence.
+step "no leftover upstream branding"
+# The MIT licence requires the original copyright line, so LICENSE keeps it;
+# the name appears nowhere else.
 leftover="$(grep -rIn -i 'cvedeck\|hacker2025998' --exclude-dir=vendor --exclude-dir=gen --exclude-dir=target \
-     --exclude-dir=.git --exclude=LICENSE --exclude=README.md --exclude=ROADMAP.md --exclude=Cargo.lock --exclude=check.sh \
-     --exclude=tauri.conf.json . | grep -vi 'based on cvedeck' || true)"
+     --exclude-dir=node_modules --exclude-dir=.git --exclude=LICENSE --exclude=check.sh . || true)"
 if [ -n "$leftover" ]; then
   echo "$leftover"
-  echo "upstream name found outside the attribution files" >&2; exit 1
+  echo "upstream name found outside LICENSE" >&2; exit 1
 fi
 
 step "frontend: translations (src/i18n)"

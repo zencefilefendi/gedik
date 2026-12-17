@@ -156,6 +156,6 @@ NIST NVD (public domain) · CISA KEV (public domain) · FIRST EPSS · Exploit-DB
 
 Wrong scan results, bugs, translations and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for building and the checks a pull request has to pass. Found a security problem in Gedik itself? Report it privately, as described in [SECURITY.md](SECURITY.md).
 
-## Credits
+## Licence
 
-MIT licensed.
+MIT licensed: see [LICENSE](LICENSE).
