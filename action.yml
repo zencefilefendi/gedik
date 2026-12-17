@@ -80,6 +80,7 @@ runs:
           [ ${#matched[@]} -gt 0 ] || { echo "::error::no file matches $pat"; exit 1; }
           files+=( "${matched[@]}" )
         done
+        mkdir -p "$(dirname "$SARIF")"
         gedik scan "${files[@]}" --sarif > "$SARIF" || { echo "::error::gedik scan failed"; exit 1; }
         gedik scan "${files[@]}" --json > "$RUNNER_TEMP/gedik.json" || exit 1
         python3 - "$RUNNER_TEMP/gedik.json" <<'PY'

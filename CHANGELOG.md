@@ -13,6 +13,8 @@
   to an old release; so were npm git, file, link and workspace sources. They
   are now skipped like other unversioned dependencies. npm aliases
   (`"x": "npm:lodash@4.17.20"`) are checked as the real package.
+- GitHub Action: a `sarif:` path in a directory that does not exist yet
+  (`out/gedik.sarif`) failed the scan; the directory is now created.
 
 ## 0.9.0 — 2026-12-17
 
