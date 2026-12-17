@@ -151,7 +151,8 @@ if (process.argv.includes("--messages-missing")) {
 report("src/i18n/tr.messages.json", [
   ...[...msgNeeded].filter(([k]) => !msgCat[k]?.trim()).map(([k, f]) => `missing: ${JSON.stringify(k)}  (${f})`),
   ...Object.keys(msgCat).filter((k) => !msgNeeded.has(k)).map((k) => `not in the backend: ${JSON.stringify(k)}`),
-  ...Object.entries(msgCat).filter(([k, v]) => (k.match(/\{\}/g) || []).length !== new Set(v.match(/\{\d\}/g) || []).size).map(([k]) => `placeholder count: ${JSON.stringify(k)}`),
+  // {0} or {0n} (a number, written with the Turkish decimal comma)
+  ...Object.entries(msgCat).filter(([k, v]) => (k.match(/\{\}/g) || []).length !== new Set((v.match(/\{\dn?\}/g) || []).map((p) => p.replace("n", ""))).size).map(([k]) => `placeholder count: ${JSON.stringify(k)}`),
 ]);
 if (bad) process.exit(1);
 console.log(`i18n: ${used.size} strings, ${slugs.size} categories, ${primerSlugs.size} primers, ${pbNeeded.size} remediation/tool texts, ${msgNeeded.size} backend messages, ${learn.platforms.length} platforms, ${learn.tools.length} tools, all translated`);

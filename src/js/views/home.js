@@ -1,4 +1,4 @@
-import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtCompact, cat, store, ago, t, N_ } from "../core.js";
+import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtCompact, cat, store, ago, pct, t, N_ } from "../core.js";
 import { shelf, wireRows, wireCards, cover, gradient, hueOf, sevBadge, primaryCat, SEV_COLOR } from "../ui.js";
 import { welcome } from "./welcome.js";
 
@@ -68,7 +68,7 @@ export async function home({ view, isCurrent }) {
             <div class="desc">${c.summary}</div>
             <div class="tags" style="margin-top:4px">
               <span class="tag mono">${c.id}</span>${sevBadge(c.severity, c.cvss)}
-              ${c.epss != null ? html`<span class="tag">EPSS ${(c.epss * 100).toFixed(1)}%</span>` : ""}
+              ${c.epss != null ? html`<span class="tag">EPSS ${pct(c.epss, 1)}</span>` : ""}
               ${c.n_msf ? html`<span class="tag">${icon("lucide:crosshair")}Metasploit</span>` : ""}
               ${c.n_poc ? html`<span class="tag">${icon("si:github")}${c.n_poc} PoC</span>` : ""}
             </div>

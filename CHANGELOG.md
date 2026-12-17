@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Numbers follow the interface language everywhere: in Turkish decimals use
+  a comma and percentages lead with the sign (`%12,5`, `1,9 B`, download
+  progress `12,3 / 220,5 MB`); English shows `12.5%`, `1.9K`. CVSS scores
+  stay `9.8`.
 - **Vulnerable functions**: when an advisory names the code that is
   vulnerable (Go's `imports`/`symbols`, RustSec's `affects.functions`),
   findings now say so: "Vulnerable code: http2.Server.ServeConn, …" under

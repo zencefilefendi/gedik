@@ -3,12 +3,12 @@ import { askAbout } from "../chat.js";
 /** "top 0.01%" style percentile label without rounding to zero. */
 const topPct = (p) => {
   const x = (1 - (p || 0)) * 100;
-  return t("top {p}%", { p: x >= 1 ? x.toFixed(0) : x >= 0.1 ? x.toFixed(1) : x > 0 ? x.toFixed(2) : "0.01" });
+  return t("top {p}%", { p: x >= 1 ? fmtDec(x, 0) : x >= 0.1 ? fmtDec(x, 1) : x > 0 ? fmtDec(x, 2) : fmtDec(0.01, 2) });
 };
 import { practiceBox } from "./learn.js";
 // The vulnerability page: everything known about one CVE / advisory.
 
-import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtDate, ago, pct, host, copy, modal, toast, openUrl, cat, store, md, mdWithImages, t, N_, localCat, localPrimer, tPlaybook, tMsg } from "../core.js";
+import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtDec, fmtDate, ago, pct, host, copy, modal, toast, openUrl, cat, store, md, mdWithImages, t, N_, localCat, localPrimer, tPlaybook, tMsg } from "../core.js";
 import { cover, gradient, hueOf, sevBadge, sevName, primaryCat, shelf, wireRows, wireCards, SEV_COLOR } from "../ui.js";
 
 const MSF_RANK = { 600: N_("Excellent"), 500: N_("Great"), 400: N_("Good"), 300: N_("Normal"), 200: N_("Average"), 100: N_("Low"), 0: N_("Manual") };

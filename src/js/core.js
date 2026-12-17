@@ -109,9 +109,16 @@ export async function loadSprite() {
 }
 
 // ---------------------------------------------------------------- formatting
-export const fmtNum = (n) => (n ?? 0).toLocaleString(LANG === "tr" ? "tr-TR" : "en-US");
+// Numbers follow the UI language: 437.208 / %12,5 / 1,9 B in Turkish,
+// 437,208 / 12.5% / 1.9K in English. CVSS scores stay "9.8" (a score
+// written the same everywhere, like a version).
+const numLocale = () => (LANG === "tr" ? "tr-TR" : "en-US");
+export const fmtNum = (n) => (n ?? 0).toLocaleString(numLocale());
+/** A decimal with exactly `d` fraction digits. */
+export const fmtDec = (x, d = 1) =>
+  Number(x ?? 0).toLocaleString(numLocale(), { minimumFractionDigits: d, maximumFractionDigits: d });
 export const fmtCompact = (n) =>
-  n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n ?? 0);
+  new Intl.NumberFormat(numLocale(), { notation: "compact", maximumFractionDigits: n >= 1e4 && n < 1e6 ? 0 : 1 }).format(n ?? 0);
 export const fmtDate = (s) => {
   if (!s) return "";
   const d = new Date(s.length <= 10 ? s + "T00:00:00Z" : s.endsWith("Z") ? s : s + "Z");
@@ -131,7 +138,8 @@ export const ago = (s) => {
   if (sec < 86400 * 365) return rtf.format(-Math.floor(sec / 86400 / 30), "month");
   return rtf.format(-Math.floor(sec / 86400 / 365), "year");
 };
-export const pct = (x, d = 1) => (x == null ? "—" : (x * 100).toFixed(d) + "%");
+export const pct = (x, d = 1) =>
+  x == null ? "—" : new Intl.NumberFormat(numLocale(), { style: "percent", minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
 export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
 export function hash(s) {
   let h = 2166136261;
@@ -177,7 +185,8 @@ export function tMsg(s, depth = 0) {
   if (MESSAGES[s]) return MESSAGES[s];
   for (const [re, tr] of MESSAGE_PATTERNS) {
     const m = s.match(re);
-    if (m) return tr.replace(/\{(\d)\}/g, (_, i) => tMsg(m[+i + 1], depth + 1));
+    // {1n}: the value is a number ("12.3" -> "12,3"); plain {1} is translated as text
+    if (m) return tr.replace(/\{(\d)(n?)\}/g, (_, i, n) => (n && /^\d+(\.\d+)?$/.test(m[+i + 1]) ? fmtDec(m[+i + 1], (m[+i + 1].split(".")[1] || "").length) : tMsg(m[+i + 1], depth + 1)));
   }
   const i = s.indexOf(": ");
   if (i > 0) return `${tMsg(s.slice(0, i), depth + 1)}: ${tMsg(s.slice(i + 2), depth + 1)}`;

@@ -21,7 +21,7 @@ export async function settings({ view }) {
         <div class="box"><h3>${icon("lucide:refresh-cw")}${t("Sync")}</h3>
           <dl class="kv"><dt>${t("Last sync")}</dt><dd>${st.last_sync ? `${fmtDate(st.last_sync)} · ${ago(st.last_sync)}` : t("never")}</dd>
             <dt>${t("Newest entry")}</dt><dd>${fmtDate(st.newest)}</dd>
-            <dt>${t("Database")}</dt><dd>${(st.db_bytes / 1048576).toFixed(0)} MB · <span class="mono" style="font-size:12px">${s.data_dir}</span></dd></dl>
+            <dt>${t("Database")}</dt><dd>${fmtNum(Math.round(st.db_bytes / 1048576))} MB · <span class="mono" style="font-size:12px">${s.data_dir}</span></dd></dl>
           <div class="field" style="margin-top:14px"><label>${t("Automatic sync when the data is older than")}</label>
             <select class="input" id="s-auto">${[[0, N_("Never (manual only)")], [3, N_("3 hours")], [6, N_("6 hours")], [12, N_("12 hours")], [24, N_("1 day")], [72, N_("3 days")]].map(([v, l]) => html`<option value="${v}" ${s.auto_sync_hours == v ? "selected" : ""}>${t(l)}</option>`)}</select></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
