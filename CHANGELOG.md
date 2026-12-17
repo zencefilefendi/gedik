@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-17
 
 - **SBOM with every release**: `gedik-<version>.cdx.json` (CycloneDX 1.5)
   lists the 445 Rust crates built into the app on any platform, with their
