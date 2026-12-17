@@ -45,14 +45,15 @@ This file records where it is going and why, phase by phase. Every phase ships o
   progress (`tr.messages.json`, 109 patterns extracted from the Rust
   sources by the check). Errors raised inside libraries stay in English.
 
-## Phase 3: macOS at home (mostly done)
+## Phase 3: macOS at home ✅
 
 - ✅ Light theme; Same as the system / Dark / Light in Settings, following
   macOS appearance changes live; the native title bar follows the choice.
 - ✅ Native menu bar in the UI language: About, Settings ⌘, , Sync ⌘R, Edit
   (with Find ⌘F), Go (⌘1–5, Back ⌘[, Forward ⌘], Ask ⌘J), Window.
-- Homebrew cask in `zencefilefendi/homebrew-tap`: waits for the first signed
-  release (phase 6), since a cask points at a published `.dmg`.
+- ✅ Homebrew cask in `zencefilefendi/homebrew-tap` since 0.5.0
+  (`brew install --cask zencefilefendi/tap/gedik`); it clears the quarantine
+  flag until releases are notarized, and `scripts/update-cask.sh` bumps it.
 
 ## Phase 4: from library to watchtower ✅
 
@@ -69,7 +70,10 @@ This file records where it is going and why, phase by phase. Every phase ships o
   after a sync when a project gets a new finding.
 - First real run found critical advisories in Gedik's own `zip` 2.6.1 and a
   SQLite advisory via `libsqlite3-sys`; upgraded to zip 9 and rusqlite 0.44.
-- Since then: Maven `pom.xml` and Gradle lockfiles; version order per
+- Since then: Maven `pom.xml` and Gradle lockfiles; Elixir `mix.lock`, Dart
+  `pubspec.lock`, Swift `Package.resolved`, Julia `Manifest.toml` and GitHub
+  Actions workflows (0.12.0: the library held those advisories already);
+  version order per
   ecosystem (semver pre-releases and Go pseudo-versions, PEP 440 epochs,
   pre/post/dev releases and local versions, Maven qualifiers, RubyGems
   pre-releases, OpenSSL/OpenSSH letters for NVD), measured on the real
@@ -85,11 +89,35 @@ This file records where it is going and why, phase by phase. Every phase ships o
 - Nickname search (log4shell, heartbleed, eternalblue, regreSSHion… 29 names)
   in the app and the CLI: NVD descriptions do not use those names.
 
-## Phase 6: release
+## Phase 6: in CI and in the code ✅ (0.8.0 – 0.11.0)
+
+- `gedik scan --sarif` (code scanning), several files or a whole directory
+  in one run (`gedik scan .` finds every lockfile, manifest, SBOM and
+  workflow), and a CLI-only build without WebKit (`--no-default-features`)
+  for Linux runners, released as `gedik-cli-*-linux.tar.gz`.
+- `gedik scan-db`: the package advisories alone (8 MB compressed), rebuilt
+  daily as the `scan-db` pre-release; the repository's `action.yml` downloads
+  both and scans a project in a few seconds, tested after every release.
+- Vulnerable functions: OSV/Go and RustSec symbols shown with each finding
+  (schema v6); for other ecosystems the likely vulnerable code is read from
+  the advisory's GitHub references on demand (fix commit, pull request or
+  the line it points at), cached and marked as a heuristic.
+- New-version notice: the latest release is looked up once a day (off
+  switch in Settings), nothing installs itself.
+
+## Phase 7: release
 
 - ✅ `SHA256SUMS` for every release asset (0.5.0).
 - ✅ CycloneDX 1.5 SBOM with every release (`tools/sbom.py`: crates per
   release platform with crates.io hashes and licences, vendored JS and
   fonts; schema-validated in the workflow by `tools/sbom-validate.py`).
-- Version 1.0; notarized macOS build when an Apple Developer ID is
-  available.
+- ✅ macOS releases build on the maintainer's Mac as a self-hosted runner
+  (release tags only; a hook outside the checkout refuses every other job,
+  so a fork's pull request cannot reach it). `-f macos_hosted=true` falls
+  back to GitHub's runners.
+- ✅ Contributor setup: CONTRIBUTING, SECURITY (private vulnerability
+  reporting), issue forms, Dependabot, protected `main`.
+- Version 1.0: notarized macOS build and signed Windows installers, which
+  need an Apple Developer ID and a code-signing certificate; with signed
+  builds the notice can become an in-app updater (Tauri updater with its
+  own signing key).
