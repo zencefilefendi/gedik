@@ -7,8 +7,9 @@ branding:
 
 inputs:
   files:
-    description: Lockfiles, manifests or SBOMs to scan, separated by spaces or newlines; shell globs are expanded (for example "**/go.sum").
-    required: true
+    description: Lockfiles, manifests, SBOMs or directories to scan, separated by spaces or newlines; shell globs are expanded (for example "**/go.sum"). A directory means every lockfile, manifest and SBOM under it (dependency, build and hidden directories skipped). Default "." scans the whole checkout.
+    required: false
+    default: "."
   fail-on:
     description: Fail the step on kev, critical, high or any finding. Empty (the default) never fails.
     required: false

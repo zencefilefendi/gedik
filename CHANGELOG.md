@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **`gedik scan <directory>`** finds every lockfile, manifest and SBOM under
+  it (`gedik scan .`): dependency, build and hidden directories (`vendor`,
+  `node_modules`, `target`, `.git` …) are skipped, symlinks are not
+  followed, and in one directory the precise file wins (`go.mod` over
+  `go.sum`, a Python lockfile over `requirements*.txt`). A file found this
+  way that does not parse is skipped with a warning. On a folder of real
+  projects: 90 manifests, 20 080 dependencies, 2 s.
+- GitHub Action: `files` is optional and defaults to `.`, the whole
+  checkout; directories can be listed too.
 - Releases: the macOS build runs on the maintainer's Mac (a self-hosted
   runner, `scripts/mac-runner`) instead of GitHub's hosted macOS runners,
   which often never started. A guard on the Mac accepts only `release.yml`

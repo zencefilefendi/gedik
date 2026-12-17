@@ -56,6 +56,24 @@ jobs:
           assert any(r["ruleId"] == "CVE-2012-3458" for r in d["runs"][0]["results"])
           print(len(d["runs"][0]["results"]), "results")
           PY
+      - name: Whole checkout, no files given
+        id: auto
+        uses: ./
+        with:
+          sarif: out/auto.sarif
+      - name: Check the automatic search
+        env:
+          VULNS: ${{ steps.auto.outputs.vulnerabilities }}
+        run: |
+          python3 - out/auto.sarif <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          uris = {r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] for r in d["runs"][0]["results"]}
+          # the two test manifests are found; the repository's own Cargo.lock is scanned too
+          assert {"t/a/Cargo.lock", "t/b/requirements.txt"} <= uris, uris
+          print(sorted(uris))
+          PY
+          [ "$VULNS" -ge 5 ]
       - name: fail-on must fail the step
         id: strict
         continue-on-error: true

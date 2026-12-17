@@ -96,6 +96,7 @@ The same check runs in a terminal or CI:
 
 ```bash
 gedik scan package-lock.json                  # table of findings
+gedik scan .                                  # every lockfile, manifest and SBOM under a directory
 gedik scan Cargo.lock --json                  # machine-readable report
 gedik scan go.sum --sarif > gedik.sarif        # SARIF 2.1.0 for GitHub code scanning
 gedik scan-db scan.db                          # the 8 MB (xz) slice of the library a scan needs, for CI
@@ -118,10 +119,9 @@ steps:
   - id: gedik
     uses: zencefilefendi/gedik@v0.9.0
     with:
-      files: |
-        **/package-lock.json
-        **/go.sum
       fail-on: high          # optional: kev, critical, high or any
+      # files: defaults to "." (every lockfile and SBOM in the repository);
+      # or list files, globs and directories, one per line
   - uses: github/codeql-action/upload-sarif@v4
     if: always()
     with:

@@ -33,8 +33,9 @@ USAGE
                                           recent CISA KEV additions (h, d or w)
   gedik product <vendor> <product> [version] [--json]
                                           versions of a product and what hits them
-  gedik scan <file>... [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]
-                                          check lockfiles or SBOMs against the library
+  gedik scan <file|dir>... [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]
+                                          check lockfiles or SBOMs against the library;
+                                          a directory means every one found under it
   gedik scan-db <out.db>                  write the small library `scan` needs (for CI)
   gedik sync [--full]                     download the feeds (headless)
   gedik reindex                           rebuild categories, ranking and search
@@ -592,20 +593,43 @@ fn cmd_scan(args: &[String]) -> i32 {
         return fail("scan", "--fail-on takes kev, critical, high or any");
     }
     if pos.is_empty() {
-        return fail("scan", "usage: gedik scan <lockfile|sbom.json>... [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]");
+        return fail("scan", "usage: gedik scan <lockfile|sbom.json|directory>... [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]");
+    }
+    // A directory stands for every manifest under it. Those are found by
+    // name, so one that turns out not to parse is skipped with a warning;
+    // a file named on the command line must parse.
+    let mut files: Vec<(String, bool)> = Vec::new();
+    for arg in &pos {
+        let path = std::path::Path::new(arg);
+        if path.is_dir() {
+            let found = scan::find_manifests(path, 500);
+            if found.is_empty() {
+                return fail("scan", format!("no lockfile, manifest or SBOM found under {arg}"));
+            }
+            if !has(&opts, "json") && !has(&opts, "sarif") {
+                eprintln!("{arg}: {} manifests", found.len());
+            }
+            files.extend(found.iter().map(|p| (p.to_string_lossy().to_string(), true)));
+        } else {
+            files.push((arg.to_string(), false));
+        }
     }
     // Read and parse every manifest first: a bad one fails the whole run.
     let mut inputs = Vec::new();
-    for file in &pos {
-        let content = match std::fs::read_to_string(file) {
-            Ok(c) => c,
-            Err(e) => return fail("scan", format!("{file}: {e}")),
-        };
-        let (kind, deps) = match scan::parse(file, &content) {
+    for (file, found) in &files {
+        let parsed = std::fs::read_to_string(file).map_err(|e| anyhow::anyhow!("{file}: {e}")).and_then(|c| scan::parse(file, &c).map(|p| (c, p)));
+        let (content, (kind, deps)) = match parsed {
             Ok(x) => x,
+            Err(e) if *found => {
+                eprintln!("gedik scan: skipped {file}: {e}");
+                continue;
+            }
             Err(e) => return fail("scan", e),
         };
         inputs.push((file.to_string(), content, kind, deps));
+    }
+    if inputs.is_empty() {
+        return fail("scan", "nothing to scan: every file found was skipped");
     }
     let lib = opt(&opts, "library").map(std::path::PathBuf::from).unwrap_or_else(library_path);
     let conn = match open_library_at(&lib) {

@@ -82,6 +82,61 @@ pub fn norm_name(ecosystem: &str, name: &str) -> String {
 
 /// Parse a manifest. `filename` picks the format (its last path component);
 /// JSON SBOMs are recognised by content. Returns (format label, deps).
+/// File names `parse` reads (lowercase). SBOMs are recognised by content,
+/// but when searching a directory only files named like one are taken.
+const MANIFESTS: &[&str] = &[
+    "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "cargo.lock", "poetry.lock",
+    "uv.lock", "pipfile.lock", "go.mod", "go.sum", "gemfile.lock", "composer.lock", "packages.lock.json",
+    "gradle.lockfile", "buildscript-gradle.lockfile", "pom.xml",
+];
+const SBOM_SUFFIXES: &[&str] = &[".cdx.json", ".cyclonedx.json", ".spdx.json", ".sbom.json", "-sbom.json", "_sbom.json"];
+const SBOM_NAMES: &[&str] = &["bom.json", "sbom.json"];
+/// Directories never searched: dependencies, build output, VCS, virtualenvs.
+const SKIP_DIRS: &[&str] = &["node_modules", "vendor", "target", "dist", "build", "venv", "env", "__pycache__", "bower_components", "Pods", "site-packages"];
+const PY_LOCKS: &[&str] = &["poetry.lock", "uv.lock", "pipfile.lock"];
+
+fn is_manifest_name(base: &str) -> bool {
+    let b = base.to_lowercase();
+    MANIFESTS.contains(&b.as_str()) || (b.ends_with(".txt") && b.contains("requirements")) || SBOM_SUFFIXES.iter().any(|s| b.ends_with(s)) || SBOM_NAMES.contains(&b.as_str())
+}
+
+/// Every lockfile, manifest or SBOM under `root`, for `gedik scan <dir>`.
+/// Symlinks are not followed; hidden directories and SKIP_DIRS are not
+/// entered. In one directory a lockfile wins over the looser file for the
+/// same project: go.mod over go.sum (which also lists versions that are not
+/// built), a Python lockfile over requirements*.txt. Sorted; at most `limit`.
+pub fn find_manifests(root: &std::path::Path, limit: usize) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+        let mut files: Vec<(String, std::path::PathBuf)> = Vec::new();
+        for e in rd.flatten() {
+            let Ok(ft) = e.file_type() else { continue };
+            let name = e.file_name().to_string_lossy().to_string();
+            if ft.is_dir() {
+                if !name.starts_with('.') && !SKIP_DIRS.contains(&name.as_str()) {
+                    stack.push(e.path());
+                }
+            } else if ft.is_file() && is_manifest_name(&name) {
+                files.push((name.to_lowercase(), e.path()));
+            }
+        }
+        let has = |n: &str| files.iter().any(|(b, _)| b == n);
+        let go_mod = has("go.mod");
+        let py_lock = PY_LOCKS.iter().any(|n| has(n));
+        for (b, p) in files {
+            if (b == "go.sum" && go_mod) || (py_lock && b.ends_with(".txt")) {
+                continue;
+            }
+            out.push(p);
+        }
+    }
+    out.sort();
+    out.truncate(limit);
+    out
+}
+
 pub fn parse(filename: &str, content: &str) -> Result<(String, Vec<Dep>)> {
     let base = filename.rsplit(['/', '\\']).next().unwrap_or(filename).to_lowercase();
     let (kind, mut deps) = match base.as_str() {
@@ -1307,5 +1362,32 @@ mod tests {
         let many: Vec<String> = (0..8).map(|i| format!("f{i}")).collect();
         assert_eq!(crate::sarif::symbol_list(&many, 3), "f0, f1, f2 and 5 more");
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn finds_manifests_in_a_tree() {
+        let root = std::env::temp_dir().join(format!("gedik-find-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let mk = |rel: &str| {
+            let p = root.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, "").unwrap();
+        };
+        for f in [
+            "web/package-lock.json", "web/package.json", "web/node_modules/x/package-lock.json",
+            "svc/go.mod", "svc/go.sum", "tools/go.sum",
+            "py/poetry.lock", "py/requirements.txt", "py2/requirements-dev.txt",
+            "Cargo.lock", "target/release/Cargo.lock", ".git/x/Cargo.lock", "vendor/a/composer.lock",
+            "out/gedik.cdx.json", "data/random.json", "docs/sbom.json", "java/pom.xml", "tests/b-26_utf8_bom.json", "rel/app-sbom.json",
+        ] {
+            mk(f);
+        }
+        let got: Vec<String> = find_manifests(&root, 100)
+            .iter()
+            .map(|p| p.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/"))
+            .collect();
+        assert_eq!(got, ["Cargo.lock", "docs/sbom.json", "java/pom.xml", "out/gedik.cdx.json", "py/poetry.lock", "py2/requirements-dev.txt", "rel/app-sbom.json", "svc/go.mod", "tools/go.sum", "web/package-lock.json"]);
+        assert_eq!(find_manifests(&root, 2).len(), 2);
+        std::fs::remove_dir_all(&root).ok();
     }
 }
