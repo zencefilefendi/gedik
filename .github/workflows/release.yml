@@ -90,7 +90,9 @@ jobs:
         run: |
           v="${GITHUB_REF_NAME#v}"
           python3 tools/sbom.py "gedik-$v.cdx.json"
-          python3 -m pip install --quiet jsonschema referencing
+          # ubuntu-22.04 ships python3-jsonschema 3.x, which pip leaves in place
+          # unless asked for a version with the registry API
+          python3 -m pip install --quiet --upgrade "jsonschema>=4.18" "referencing>=0.28"
           python3 tools/sbom-validate.py "gedik-$v.cdx.json"
           # the release normally exists already (scripts/release.sh); else wait for tauri-action to make it
           for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done

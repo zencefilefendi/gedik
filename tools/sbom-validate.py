@@ -3,9 +3,9 @@
 
     python3 tools/sbom-validate.py gedik-<version>.cdx.json
 
-Needs `pip install jsonschema referencing`. The schema files are fetched
-from CycloneDX/specification at a pinned commit and checked against their
-SHA-256 before use. Used by the release workflow after tools/sbom.py.
+Needs `pip install "jsonschema>=4.18" referencing` (the registry API). The
+schema files are fetched from CycloneDX/specification at a pinned commit and
+checked against their SHA-256 before use. Used by the release workflow after tools/sbom.py.
 """
 import hashlib
 import json
@@ -29,6 +29,11 @@ def fetch(name):
 
 
 def main():
+    from importlib.metadata import version
+
+    have = version("jsonschema")
+    if tuple(int(x) for x in have.split(".")[:2]) < (4, 18):
+        sys.exit(f"sbom-validate: jsonschema {have} is too old; pip install --upgrade 'jsonschema>=4.18' referencing")
     from jsonschema import Draft7Validator
     from referencing import Registry, Resource
 
