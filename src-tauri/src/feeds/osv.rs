@@ -159,20 +159,21 @@ fn import_entry(ctx: &Ctx, v: &Value, eco: &str) -> Result<usize> {
             if first_pkg.is_empty() {
                 first_pkg = pn.clone();
             }
+            let notice = a["database_specific"]["informational"].as_str().unwrap_or("").to_string();
             let before = pkgs.len();
             for r in a["ranges"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
                 if r["type"].as_str() == Some("GIT") {
                     continue; // commit hashes, not versions
                 }
                 for (intro, fixed) in segments(r["events"].as_array().map(Vec::as_slice).unwrap_or(&[])) {
-                    pkgs.push(Range { ecosystem: pe.clone(), name: pn.clone(), introduced: intro, fixed, versions: String::new() });
+                    pkgs.push(Range { ecosystem: pe.clone(), name: pn.clone(), introduced: intro, fixed, versions: String::new(), notice: notice.clone() });
                 }
             }
             if pkgs.len() == before {
                 // No usable range: keep the explicit version list when there is one
                 // (an empty list means "unknown", which the scanner reports as such).
                 let versions: Vec<&str> = a["versions"].as_array().map(|l| l.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
-                pkgs.push(Range { ecosystem: pe, name: pn, introduced: String::new(), fixed: String::new(), versions: versions.join(" ") });
+                pkgs.push(Range { ecosystem: pe, name: pn, introduced: String::new(), fixed: String::new(), versions: versions.join(" "), notice });
             }
         }
     }
@@ -231,7 +232,7 @@ fn import_entry(ctx: &Ctx, v: &Value, eco: &str) -> Result<usize> {
             db::upsert_vuln(ctx.conn, &vin)?;
         }
         for r in &pkgs {
-            let range = db::PackageRange { ecosystem: &r.ecosystem, name: &r.name, introduced: &r.introduced, fixed: &r.fixed, versions: &r.versions };
+            let range = db::PackageRange { ecosystem: &r.ecosystem, name: &r.name, introduced: &r.introduced, fixed: &r.fixed, versions: &r.versions, notice: &r.notice };
             db::upsert_package(ctx.conn, id, &osv_id, &range)?;
             written += 1;
         }
@@ -246,6 +247,8 @@ struct Range {
     introduced: String,
     fixed: String,
     versions: String,
+    /// RustSec "informational" kind: unmaintained, unsound or notice.
+    notice: String,
 }
 
 /// Split an OSV range's events into (introduced, fixed) segments. A segment

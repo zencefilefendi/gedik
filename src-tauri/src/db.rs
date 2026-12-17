@@ -26,7 +26,7 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
     Ok(conn)
 }
 
-const SCHEMA_VERSION: i64 = 4;
+const SCHEMA_VERSION: i64 = 5;
 
 pub fn init(conn: &Connection) -> Result<()> {
     let v: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -52,6 +52,15 @@ pub fn init(conn: &Connection) -> Result<()> {
         conn.execute_batch(
             "DROP TABLE IF EXISTS packages;
              DELETE FROM feeds_meta WHERE url LIKE '%osv-vulnerabilities%';",
+        )
+        .ok();
+    }
+    if v == 4 {
+        // v5 records RustSec "informational" advisories (unmaintained,
+        // unsound, notice) per range: add the column and re-read crates.io.
+        conn.execute_batch(
+            "ALTER TABLE packages ADD COLUMN notice TEXT NOT NULL DEFAULT '';
+             DELETE FROM feeds_meta WHERE url LIKE '%osv-vulnerabilities%crates.io%';",
         )
         .ok();
     }
@@ -137,6 +146,7 @@ pub fn init(conn: &Connection) -> Result<()> {
             advisory   TEXT NOT NULL DEFAULT '',
             versions   TEXT NOT NULL DEFAULT '',
             nname      TEXT NOT NULL DEFAULT '',
+            notice     TEXT NOT NULL DEFAULT '',
             PRIMARY KEY (vuln_id, ecosystem, name, advisory, introduced, fixed)
         ) WITHOUT ROWID;
         CREATE INDEX IF NOT EXISTS ix_pkg_match ON packages(ecosystem, nname);
@@ -432,12 +442,13 @@ pub struct PackageRange<'a> {
     pub introduced: &'a str,
     pub fixed: &'a str,
     pub versions: &'a str,
+    pub notice: &'a str,
 }
 
 pub fn upsert_package(conn: &Connection, vuln_id: &str, advisory: &str, p: &PackageRange) -> Result<()> {
     conn.prepare_cached(
-        "INSERT OR REPLACE INTO packages (vuln_id, ecosystem, name, introduced, fixed, advisory, versions, nname)
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+        "INSERT OR REPLACE INTO packages (vuln_id, ecosystem, name, introduced, fixed, advisory, versions, nname, notice)
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
     )?
     .execute(params![
         vuln_id,
@@ -447,7 +458,8 @@ pub fn upsert_package(conn: &Connection, vuln_id: &str, advisory: &str, p: &Pack
         p.fixed,
         advisory,
         p.versions,
-        crate::scan::norm_name(p.ecosystem, p.name)
+        crate::scan::norm_name(p.ecosystem, p.name),
+        p.notice
     ])?;
     Ok(())
 }

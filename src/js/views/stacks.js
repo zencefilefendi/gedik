@@ -3,7 +3,6 @@
 
 import { html, icon, invoke, go, $, $$, fmtNum, ago, toast, copy, t, tMsg, N_ } from "../core.js";
 import { sevBadge, exIcons, sevName } from "../ui.js";
-import { Ver } from "../version.js";
 
 const SUPPORTED = [
   ["npm", "package-lock.json · yarn.lock · pnpm-lock.yaml · bun.lock"],
@@ -83,20 +82,10 @@ export async function stacksHome({ view }) {
 }
 
 // ------------------------------------------------------------------ report
-/** For each affected dependency, the version that clears every fixable finding. */
-function upgradePlan(findings) {
-  const by = new Map();
-  for (const f of findings) {
-    if (f.unconfirmed) continue;
-    const k = `${f.dep.ecosystem}|${f.dep.name}|${f.dep.version}`;
-    const e = by.get(k) || { dep: f.dep, to: null, fixes: 0, open: 0, kev: false };
-    if (f.fix) { e.fixes++; if (!e.to || Ver.cmp(f.fix, e.to) > 0) e.to = f.fix; } else e.open++;
-    e.kev ||= f.vuln.kev;
-    by.set(k, e);
-  }
-  return [...by.values()].sort((a, b) => b.kev - a.kev || b.fixes + b.open - (a.fixes + a.open));
-}
-
+// RustSec "unmaintained" / "notice" advisories are maintenance notices, not
+// vulnerabilities (scan.rs Finding::is_notice); "unsound" stays a finding.
+const isNotice = (f) => f.notice === "unmaintained" || f.notice === "notice";
+const NOTICE = { unmaintained: N_("unmaintained"), unsound: N_("unsound"), notice: N_("notice") };
 export async function stackPage({ view, params, isCurrent }) {
   const id = Number(params[0]);
   const d = await invoke("stack_report", { id }).catch(() => null);
@@ -105,16 +94,17 @@ export async function stackPage({ view, params, isCurrent }) {
   if (!d) { view.innerHTML = String(html`<div class="empty">${icon("lucide:circle-help")}<b>${t("Unknown project")}</b></div>`); return; }
   const { stack: st, report: r } = d;
   const s = r.summary;
-  const confirmed = r.findings.filter((f) => !f.unconfirmed);
+  const confirmed = r.findings.filter((f) => !f.unconfirmed && !isNotice(f));
   const vague = r.findings.filter((f) => f.unconfirmed);
-  const plan = upgradePlan(r.findings);
+  const notices = r.findings.filter((f) => !f.unconfirmed && isNotice(f));
+  const plan = r.upgrades || []; // computed by scan.rs with the ecosystem's version order
   const filt = { kev: false, fix: false };
   const rows = () => confirmed.filter((f) => (!filt.kev || f.vuln.kev) && (!filt.fix || f.fix));
   const table = (list) => list.length ? html`<table class="data-table findings"><thead><tr>
       <th>${t("Severity")}</th><th>${t("Vulnerability")}</th><th>${t("Package")}</th><th>${t("Fixed in")}</th><th>${t("Exploitation")}</th></tr></thead><tbody>
       ${list.map((f) => html`<tr data-vid="${f.vuln.id}">
         <td>${sevBadge(f.vuln.severity, f.vuln.cvss)}</td>
-        <td><b class="mono">${f.vuln.id}</b><div class="muted ell" style="max-width:420px">${f.vuln.title}</div></td>
+        <td><b class="mono">${f.vuln.id}</b>${f.notice ? html` <span class="tag">${t(NOTICE[f.notice] || f.notice)}</span>` : ""}<div class="muted ell" style="max-width:420px">${f.vuln.title}</div></td>
         <td><span class="mono">${f.dep.name}</span> <span class="bad-v mono">${f.dep.version}</span><div class="faint" style="font-size:11.5px">${f.dep.ecosystem}</div></td>
         <td>${f.fix ? html`<span class="fixed-v mono">${f.fix}</span>` : html`<span class="faint">${t("no fix yet")}</span>`}</td>
         <td>${exIcons(f.vuln)}</td></tr>`)}
@@ -152,7 +142,10 @@ export async function stackPage({ view, params, isCurrent }) {
     <div id="sp-t">${table(rows())}</div>
     ${vague.length ? html`<details class="box" style="margin-top:18px"><summary>${t("{n} advisories name a dependency without version data", { n: vague.length })}</summary>
       <p class="faint" style="font-size:12.5px">${t("These advisories do not say which versions are affected, so they are not counted above. Check them by hand.")}</p>
-      ${table(vague)}</details>` : ""}`);
+      ${table(vague)}</details>` : ""}
+    ${notices.length ? html`<details class="box" style="margin-top:18px"><summary>${t("{n} maintenance notices", { n: notices.length })}</summary>
+      <p class="faint" style="font-size:12.5px">${t("These packages are no longer maintained. That is not a vulnerability by itself, so they are not counted above, but nobody will fix the next one: plan a replacement.")}</p>
+      ${table(notices)}</details>` : ""}`);
 
   view.addEventListener("click", (e) => {
     const tr = e.target.closest("tr[data-vid]"); if (tr) go("/v/" + tr.dataset.vid);

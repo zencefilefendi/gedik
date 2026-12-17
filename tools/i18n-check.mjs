@@ -124,6 +124,7 @@ const msgRes = [
   String.raw`\blog\(\s*` + fmtArg + lit,
   String.raw`\blog\(\s*if [^{]+\{\s*` + fmtArg + lit + String.raw`[^}]*\}\s*else\s*\{\s*` + fmtArg + lit,
   String.raw`\bfail\(\s*` + lit,
+  String.raw`\.ok_or(?:_else\(\|\|)?\(?\s*` + fmtArg + lit,
   String.raw`\bcontext\(\s*` + lit,
   String.raw`with_context\(\|\|\s*` + fmtArg + lit,
   String.raw`\bstage\s*=\s*` + lit,

@@ -22,7 +22,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// A dependency as found in a manifest.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct Dep {
     pub ecosystem: String,
     pub name: String,
@@ -584,6 +584,23 @@ pub struct Finding {
     /// True when the advisory lists the package without version data.
     pub unconfirmed: bool,
     pub advisories: Vec<String>,
+    /// RustSec informational advisory: "unmaintained", "unsound" or
+    /// "notice" (only when every matching range says so).
+    pub notice: Option<String>,
+}
+
+impl Finding {
+    /// A maintenance notice, not a vulnerability: listed apart, not counted,
+    /// never a reason to fail a build or notify. "unsound" (possible memory
+    /// unsafety) stays a vulnerability.
+    pub fn is_notice(&self) -> bool {
+        matches!(self.notice.as_deref(), Some("unmaintained" | "notice"))
+    }
+
+    /// Counted in the summary, the CLI list, `--fail-on` and notifications.
+    pub fn counted(&self) -> bool {
+        !self.unconfirmed && !self.is_notice()
+    }
 }
 
 #[derive(Serialize, Default)]
@@ -598,13 +615,28 @@ pub struct Summary {
     pub kev: usize,
     pub with_exploit: usize,
     pub unconfirmed: usize,
+    /// Maintenance notices (unmaintained / notice), not counted as vulnerabilities.
+    pub notices: usize,
     pub fixable: usize,
+}
+
+/// One line of the upgrade plan: the version of `dep` that clears every
+/// fixable finding on it (ordered by the ecosystem's version rules).
+#[derive(Serialize, Clone, Debug)]
+pub struct Upgrade {
+    pub dep: Dep,
+    pub to: Option<String>,
+    pub fixes: usize,
+    pub open: usize,
+    pub kev: bool,
 }
 
 #[derive(Serialize)]
 pub struct Report {
     pub summary: Summary,
     pub findings: Vec<Finding>,
+    /// Exploited first, then the packages with the most findings.
+    pub upgrades: Vec<Upgrade>,
     /// Ecosystems used by the deps that have no advisories in the library
     /// (not imported, see Settings → Package ecosystems).
     pub missing_ecosystems: Vec<String>,
@@ -612,27 +644,31 @@ pub struct Report {
 
 /// Per (dependency index, vulnerability id): any confirmed range hit, the
 /// fixed versions of the hit ranges (None once a hit range has no fix), the
-/// advisories involved.
-type HitAcc = (bool, Option<BTreeSet<String>>, BTreeSet<String>);
+/// advisories involved, the informational kind shared by every hit range.
+type HitAcc = (bool, Option<BTreeSet<String>>, BTreeSet<String>, Option<String>);
 
 /// Match deps against the library. Findings are sorted most urgent first:
 /// exploited (KEV), then by severity, EPSS and CVSS.
 pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
     let mut q = conn.prepare_cached(
-        "SELECT vuln_id, introduced, fixed, versions, advisory FROM packages WHERE ecosystem = ?1 AND nname = ?2",
+        "SELECT vuln_id, introduced, fixed, versions, advisory, notice FROM packages WHERE ecosystem = ?1 AND nname = ?2",
     )?;
     let mut hits: BTreeMap<(usize, String), HitAcc> = BTreeMap::new();
     for (i, d) in deps.iter().enumerate() {
         let rows = q.query_map(params![d.ecosystem, norm_name(&d.ecosystem, &d.name)], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?))
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?, r.get::<_, String>(5)?))
         })?;
         for row in rows {
-            let (vid, intro, fixed, versions, adv) = row?;
+            let (vid, intro, fixed, versions, adv, notice) = row?;
             let hit = check(&d.ecosystem, &d.version, &intro, &fixed, &versions);
             if hit == Hit::NotAffected {
                 continue;
             }
-            let e = hits.entry((i, vid)).or_insert((false, Some(BTreeSet::new()), BTreeSet::new()));
+            let notice = (!notice.is_empty()).then_some(notice);
+            let e = hits.entry((i, vid)).or_insert_with(|| (false, Some(BTreeSet::new()), BTreeSet::new(), notice.clone()));
+            if e.3 != notice {
+                e.3 = None; // a plain advisory for the same vulnerability wins
+            }
             e.0 |= hit == Hit::Affected;
             if hit == Hit::Affected {
                 if fixed.is_empty() || fixed.starts_with('>') || !versions.is_empty() {
@@ -649,7 +685,7 @@ pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
 
     let mut cards: HashMap<String, Option<Card>> = HashMap::new();
     let mut findings = Vec::new();
-    for ((i, vid), (confirmed, fixes, advs)) in hits {
+    for ((i, vid), (confirmed, fixes, advs, notice)) in hits {
         let card = match cards.get(&vid) {
             Some(c) => c.clone(),
             None => {
@@ -660,7 +696,7 @@ pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
         };
         let Some(vuln) = card else { continue };
         let fix = fixes.and_then(|f| f.into_iter().map(|f| (Ver::parse_in(&deps[i].ecosystem, &f), f)).max_by(|a, b| a.0.cmp(&b.0)).map(|x| x.1));
-        findings.push(Finding { dep: deps[i].clone(), vuln, fix, unconfirmed: !confirmed, advisories: advs.into_iter().collect() });
+        findings.push(Finding { dep: deps[i].clone(), vuln, fix, unconfirmed: !confirmed, advisories: advs.into_iter().collect(), notice });
     }
     findings.sort_by(|a, b| urgency(b).partial_cmp(&urgency(a)).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.dep.cmp(&b.dep)));
 
@@ -670,6 +706,10 @@ pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
     for f in &findings {
         if f.unconfirmed {
             s.unconfirmed += 1;
+            continue;
+        }
+        if f.is_notice() {
+            s.notices += 1;
             continue;
         }
         affected.insert(&f.dep);
@@ -698,7 +738,33 @@ pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
             missing.push(e.to_string());
         }
     }
-    Ok(Report { summary: s, findings, missing_ecosystems: missing })
+    let upgrades = upgrade_plan(&findings);
+    Ok(Report { summary: s, findings, upgrades, missing_ecosystems: missing })
+}
+
+fn upgrade_plan(findings: &[Finding]) -> Vec<Upgrade> {
+    let mut out: Vec<Upgrade> = Vec::new();
+    let mut at: HashMap<&Dep, usize> = HashMap::new();
+    for f in findings.iter().filter(|f| f.counted()) {
+        let i = *at.entry(&f.dep).or_insert_with(|| {
+            out.push(Upgrade { dep: f.dep.clone(), to: None, fixes: 0, open: 0, kev: false });
+            out.len() - 1
+        });
+        let u = &mut out[i];
+        match &f.fix {
+            Some(x) => {
+                u.fixes += 1;
+                let eco = &f.dep.ecosystem;
+                if u.to.as_ref().is_none_or(|cur| Ver::parse_in(eco, x) > Ver::parse_in(eco, cur)) {
+                    u.to = Some(x.clone());
+                }
+            }
+            None => u.open += 1,
+        }
+        u.kev |= f.vuln.kev;
+    }
+    out.sort_by(|a, b| b.kev.cmp(&a.kev).then((b.fixes + b.open).cmp(&(a.fixes + a.open))));
+    out
 }
 
 fn urgency(f: &Finding) -> f64 {
@@ -709,7 +775,7 @@ fn urgency(f: &Finding) -> f64 {
         "LOW" => 1.0,
         _ => 1.5,
     };
-    (!f.unconfirmed as u8 as f64) * 100.0 + (f.vuln.kev as u8 as f64) * 20.0 + sev * 4.0 + f.vuln.epss.unwrap_or(0.0) * 3.0 + f.vuln.cvss.unwrap_or(0.0) / 10.0
+    (f.counted() as u8 as f64) * 100.0 + (f.vuln.kev as u8 as f64) * 20.0 + sev * 4.0 + f.vuln.epss.unwrap_or(0.0) * 3.0 + f.vuln.cvss.unwrap_or(0.0) / 10.0
 }
 
 /// Exit-code policy for `gedik scan --fail-on`.
@@ -816,7 +882,7 @@ pub fn new_findings(conn: &Connection) -> Result<Vec<(String, Finding)>> {
     let mut out = Vec::new();
     for s in stacks(conn)? {
         let report = scan(conn, &stack_deps(conn, s.id)?)?;
-        for f in report.findings.into_iter().filter(|f| !f.unconfirmed) {
+        for f in report.findings.into_iter().filter(|f| f.counted()) {
             let fresh = conn.execute(
                 "INSERT OR IGNORE INTO stack_seen (stack_id, vuln_id, name) VALUES (?1,?2,?3)",
                 params![s.id, f.vuln.id, f.dep.name],
@@ -833,7 +899,7 @@ pub fn new_findings(conn: &Connection) -> Result<Vec<(String, Finding)>> {
 /// notifications only report what appears later.
 pub fn mark_seen(conn: &Connection, id: i64, report: &Report) -> Result<()> {
     let mut ins = conn.prepare_cached("INSERT OR IGNORE INTO stack_seen (stack_id, vuln_id, name) VALUES (?1,?2,?3)")?;
-    for f in report.findings.iter().filter(|f| !f.unconfirmed) {
+    for f in report.findings.iter().filter(|f| f.counted()) {
         ins.execute(params![id, f.vuln.id, f.dep.name])?;
     }
     Ok(())
@@ -1000,7 +1066,7 @@ mod tests {
         c.execute("INSERT INTO vulns (id, title, severity, cvss, kev, source) VALUES ('CVE-1','log4shell','CRITICAL',10.0,1,'nvd')", []).unwrap();
         c.execute("INSERT INTO vulns (id, title, severity, cvss, source) VALUES ('CVE-2','other','MEDIUM',5.0,'nvd')", []).unwrap();
         c.execute("INSERT INTO vulns (id, title, severity, source) VALUES ('CVE-3','vague','HIGH','osv')", []).unwrap();
-        let r = |id, eco, name, i, f, v| db::upsert_package(&c, id, "GHSA-x", &db::PackageRange { ecosystem: eco, name, introduced: i, fixed: f, versions: v }).unwrap();
+        let r = |id, eco, name, i, f, v| db::upsert_package(&c, id, "GHSA-x", &db::PackageRange { ecosystem: eco, name, introduced: i, fixed: f, versions: v, notice: "" }).unwrap();
         // log4j-style: several ranges; 2.14.1 sits in two of them -> the fix must
         // leave both, so the highest fixed version wins
         r("CVE-1", "Maven", "org.apache.logging.log4j:log4j-core", "2.0", "2.12.2", "");
@@ -1010,7 +1076,7 @@ mod tests {
         // advisories disagree (python-jose style): one fixed, one "last affected" -> no promised fix
         c.execute("INSERT INTO vulns (id, title, severity, source) VALUES ('CVE-4','jose','HIGH','nvd')", []).unwrap();
         r("CVE-4", "PyPI", "python-jose", "0", "3.4.0", "");
-        db::upsert_package(&c, "CVE-4", "PYSEC-y", &db::PackageRange { ecosystem: "PyPI", name: "python_jose", introduced: "0", fixed: "> 3.5.0", versions: "" }).unwrap();
+        db::upsert_package(&c, "CVE-4", "PYSEC-y", &db::PackageRange { ecosystem: "PyPI", name: "python_jose", introduced: "0", fixed: "> 3.5.0", versions: "", notice: "" }).unwrap();
         r("CVE-3", "PyPI", "django", "", "", "");
         let deps = vec![
             Dep::new("Maven", "org.apache.logging.log4j:log4j-core", "2.14.1").unwrap(),
@@ -1027,6 +1093,9 @@ mod tests {
         assert_eq!(jose.fix, None);
         assert_eq!(jose.advisories, ["GHSA-x", "PYSEC-y"]);
         assert_eq!(rep.missing_ecosystems, ["npm"]);
+        // upgrade plan: exploited package first, highest fix by ecosystem order
+        let up: Vec<_> = rep.upgrades.iter().map(|u| (u.dep.name.as_str(), u.to.as_deref(), u.fixes, u.open, u.kev)).collect();
+        assert_eq!(up, [("org.apache.logging.log4j:log4j-core", Some("2.16.0"), 1, 0, true), ("Python-Jose", None, 0, 1, false), ("django", Some("4.2.2"), 1, 0, false)]);
         assert!(fails(&rep, "kev") && fails(&rep, "high") && fails(&rep, "any"));
 
         // stacks + "new since last time"
@@ -1041,5 +1110,42 @@ mod tests {
         assert!(new_findings(&c).unwrap().is_empty());
         delete_stack(&c, id).unwrap();
         assert!(stacks(&c).unwrap().is_empty());
+    }
+
+    #[test]
+    fn maintenance_notices_are_listed_apart() {
+        let dir = std::env::temp_dir().join(format!("gedik-notice-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("t.db");
+        let _ = std::fs::remove_file(&p);
+        let c = db::open(&p).unwrap();
+        let rng = |id: &str, name: &str, notice: &str| {
+            c.execute("INSERT OR IGNORE INTO vulns (id, title, source) VALUES (?1, ?1, 'osv')", [id]).unwrap();
+            db::upsert_package(&c, id, id, &db::PackageRange { ecosystem: "crates.io", name, introduced: "0.0.0-0", fixed: "", versions: "", notice }).unwrap();
+        };
+        rng("RUSTSEC-1", "chrono", "unmaintained");
+        rng("RUSTSEC-2", "lru", "unsound");
+        rng("RUSTSEC-3", "zvariant", "unmaintained");
+        // the same id also reached through a plain advisory: a vulnerability after all
+        rng("RUSTSEC-3", "zvariant", "");
+        let deps = ["chrono", "lru", "zvariant"].map(|n| Dep::new("crates.io", n, "1.0.0").unwrap());
+        let rep = scan(&c, &deps).unwrap();
+        let by = |id: &str| rep.findings.iter().find(|f| f.vuln.id == id).unwrap();
+        assert!(by("RUSTSEC-1").is_notice() && !by("RUSTSEC-1").counted());
+        assert_eq!(by("RUSTSEC-2").notice.as_deref(), Some("unsound"));
+        assert!(by("RUSTSEC-2").counted());
+        assert_eq!(by("RUSTSEC-3").notice, None);
+        let s = &rep.summary;
+        assert_eq!((s.vulns, s.notices, s.affected_deps), (2, 1, 2));
+        assert_eq!(rep.findings.last().unwrap().vuln.id, "RUSTSEC-1"); // notices sort last
+        let only_notice = scan(&c, &[Dep::new("crates.io", "chrono", "0.4.45").unwrap()]).unwrap();
+        assert!(!fails(&only_notice, "any"));
+        assert!(only_notice.upgrades.is_empty());
+        // the plan picks the higher fix the ecosystem's way: 1.0.post1 > 1.0
+        db::upsert_package(&c, "PYSEC-1", "PYSEC-1", &db::PackageRange { ecosystem: "PyPI", name: "beaker", introduced: "0", fixed: "1.6.5", versions: "", notice: "" }).unwrap();
+        db::upsert_package(&c, "PYSEC-2", "PYSEC-2", &db::PackageRange { ecosystem: "PyPI", name: "beaker", introduced: "0", fixed: "1.6.5.post1", versions: "", notice: "" }).unwrap();
+        c.execute("INSERT INTO vulns (id, title, source) VALUES ('PYSEC-1','a','osv'), ('PYSEC-2','b','osv')", []).unwrap();
+        let py = scan(&c, &[Dep::new("PyPI", "beaker", "1.6.4").unwrap()]).unwrap();
+        assert_eq!(py.upgrades[0].to.as_deref(), Some("1.6.5.post1"));
     }
 }

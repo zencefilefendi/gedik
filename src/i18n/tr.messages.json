@@ -107,5 +107,6 @@
  "OSV": "OSV",
  "Indexing": "İndeksleme",
  "Done": "Bitti",
- "Finished with warnings": "Uyarılarla bitti"
+ "Finished with warnings": "Uyarılarla bitti",
+ "Unknown stack": "Bilinmeyen proje"
 }

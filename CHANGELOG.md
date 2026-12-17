@@ -13,6 +13,14 @@
   advisories on Gedik's own dependencies are "unmaintained" notices for
   `zvariant` / `zbus_names`, pulled in by the keyring and notification
   crates on Linux until they move to zbus 6.
+- **Maintenance notices apart from vulnerabilities**: RustSec advisories that
+  only say a crate is unmaintained (or a notice) are no longer counted as
+  vulnerabilities in Projects and `gedik scan`; they are listed in their own
+  section, never fail `--fail-on`, and never trigger a notification.
+  "Unsound" advisories still count, with a tag. The library re-reads the
+  crates.io advisories once to learn which are which (schema 5).
+- The upgrade plan is computed with the same per-ecosystem version order as
+  the scan (it used an older copy of the rules in the interface).
 - **Backend messages in Turkish**: sync stages and progress lines, download
   and retry notes, sync warnings and error messages (AI providers, Projects,
   feeds) follow the interface language. `tools/i18n-check.mjs` extracts every

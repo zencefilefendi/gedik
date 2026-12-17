@@ -563,16 +563,21 @@ fn cmd_scan(args: &[String]) -> i32 {
             "  critical {} · high {} · medium {} · low {} · exploited in the wild {} · public exploit {} · fix available {}",
             s.critical, s.high, s.medium, s.low, s.kev, s.with_exploit, s.fixable
         );
-        for f in report.findings.iter().filter(|f| !f.unconfirmed) {
+        for f in report.findings.iter().filter(|f| f.counted()) {
             println!(
-                "  {} {:<20} {}@{}{}{}",
+                "  {} {:<20} {}@{}{}{}{}",
                 st.sev(&f.vuln.severity),
                 f.vuln.id,
                 f.dep.name,
                 f.dep.version,
                 f.fix.as_ref().map(|x| format!("  → {x}")).unwrap_or_default(),
                 if f.vuln.kev { st.paint("1;31", "  [KEV]") } else { String::new() },
+                f.notice.as_ref().map(|n| format!("  [{n}]")).unwrap_or_default(),
             );
+        }
+        if s.notices > 0 {
+            let names: std::collections::BTreeSet<String> = report.findings.iter().filter(|f| f.is_notice() && !f.unconfirmed).map(|f| format!("{}@{}", f.dep.name, f.dep.version)).collect();
+            println!("  {} maintenance notices (unmaintained, not counted): {}", s.notices, names.into_iter().collect::<Vec<_>>().join(", "));
         }
         if s.unconfirmed > 0 {
             println!("  {} advisories name a dependency without version data (not counted)", s.unconfirmed);
