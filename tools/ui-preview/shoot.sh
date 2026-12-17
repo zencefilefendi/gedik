@@ -29,5 +29,5 @@ for v in home browse settings; do shot "$v" "$v"; done
 shot home home-light light; shot settings settings-light light
 shot stacks projects; shot stacks/1 project; shot stacks/1 project-light light
 WIN=1440,1700 shot stacks/1 project-full
-sed -i.bak 's/"ui_lang": "en"/"ui_lang": "tr"/' "$WORK/stubdata.js"; shot home home-tr; shot c/web category-tr
+sed -i.bak 's/"ui_lang": "en"/"ui_lang": "tr"/' "$WORK/stubdata.js"; shot home home-tr; shot c/sqli category-tr
 ls -1 "$OUT"

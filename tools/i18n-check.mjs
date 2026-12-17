@@ -46,5 +46,15 @@ report("unused in src/i18n/tr.json", unused.map((k) => JSON.stringify(k)));
 report("placeholder mismatch", badPh.map(([k, v]) => `${JSON.stringify(k)} -> ${JSON.stringify(v)}`));
 report("empty translation", empty.map((k) => JSON.stringify(k)));
 report("src/i18n/tr.categories.json", catProblems);
+
+// Bug-class primers: every class_primer slug, all four prose fields.
+const pb = readFileSync(join(root, "src-tauri/src/playbook.rs"), "utf8");
+const primerSlugs = new Set([...pb.matchAll(/primer!\(\s*"([^"]+)"/g)].map((m) => m[1]));
+const primers = JSON.parse(readFileSync(join(root, "src/i18n/tr.primers.json"), "utf8"));
+const fields = ["root_cause", "exploitation", "detection", "ctf_tips"];
+report("src/i18n/tr.primers.json", [
+  ...[...primerSlugs].filter((s) => fields.some((f) => !primers[s]?.[f]?.trim())).map((s) => `missing or incomplete primer: ${s}`),
+  ...Object.keys(primers).filter((s) => !primerSlugs.has(s)).map((s) => `unknown primer: ${s}`),
+]);
 if (bad) process.exit(1);
-console.log(`i18n: ${used.size} strings and ${slugs.size} categories, all translated`);
+console.log(`i18n: ${used.size} strings, ${slugs.size} categories, ${primerSlugs.size} primers, all translated`);

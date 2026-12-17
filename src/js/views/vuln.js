@@ -8,7 +8,7 @@ const topPct = (p) => {
 import { practiceBox } from "./learn.js";
 // The vulnerability page: everything known about one CVE / advisory.
 
-import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtDate, ago, pct, host, copy, modal, toast, openUrl, cat, store, md, mdWithImages, t, N_, localCat } from "../core.js";
+import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtDate, ago, pct, host, copy, modal, toast, openUrl, cat, store, md, mdWithImages, t, N_, localCat, localPrimer } from "../core.js";
 import { cover, gradient, hueOf, sevBadge, sevName, primaryCat, shelf, wireRows, wireCards, SEV_COLOR } from "../ui.js";
 
 const MSF_RANK = { 600: N_("Excellent"), 500: N_("Great"), 400: N_("Good"), 300: N_("Normal"), 200: N_("Average"), 100: N_("Low"), 0: N_("Manual") };
@@ -127,6 +127,7 @@ export async function vuln({ view, params, isCurrent }) {
   }
   if (!isCurrent()) return;
   d.categories = d.categories.map(localCat);
+  d.primers = d.primers.map(localPrimer);
   const v = d.vuln, c = v.card;
   const k = primaryCat(c);
   const hue = hueOf(c);

@@ -1,0 +1,320 @@
+{
+ "active-directory": {
+  "root_cause": "Active Directory saldırıları; Kerberos'u, NTLM'i, yetki devrini, AD CS'i ve güven ilişkilerini kötüye kullanarak bir etki alanı dayanak noktasından Domain Admin'e yükselir. Kök neden, protokol tasarımı ile geniş bir güven yüzeyine yayılmış yanlış yapılandırmalardır.",
+  "exploitation": "Saldırgan etki alanını BloodHound ile numaralandırır, ardından ilgili tekniği uygular: SPN'lerde Kerberoasting, AS-REP roasting, NTLM relay (PetitPotam/PrinterBug ile coercion), kısıtsız/kısıtlı/RBCD yetki devri kötüye kullanımı ve AD CS ESC1-ESC16 sertifika kötüye kullanımı. Ardından DCSync tüm etki alanı özetlerini çıkarır.",
+  "detection": "SharpHound/bloodhound-python ile topla ve yolları analiz et; NetExec ile parola dene ve numaralandır; Certipy AD CS'i denetler; Impacket her ilkeli doğrular.",
+  "ctf_tips": "Gerçekçi AD lab'larının ve görevlerinin çekirdeği. Grafiği haritala, en kısa yolu bul (roast edilebilir hesap, relay, yetki devri ya da ESC), DA'ya yüksel ve KRBTGT'yi ya da hedef bayrağı DCSync'le."
+ },
+ "ai-ml": {
+  "root_cause": "Yapay zekâ/ML güvenliği LLM tabanlı uygulamaları ve ML hatlarını kapsar: prompt enjeksiyonu, güvensiz model serileştirme çözme, ajan araçlarının kötüye kullanımı ve eğitim/çıkarım verisinin ifşası. Kök neden, model girdilerini, çıktılarını ve dosyalarını güvenilir saymaktır.",
+  "exploitation": "Saldırgan sistem istemini geçersiz kılmak, bağlamı sızdırmak ya da bağlı araçları kötüye kullanmak için talimat enjekte eder (doğrudan ya da getirilen içerik üzerinden); yüklenirken kod çalıştıran zararlı bir pickle/Keras modeli yükletir ya da dosya erişimi ve RCE için güvensiz bir çıkarım sunucusunu (MLflow/Ray/Gradio) kötüye kullanır. Korkuluklar gizleme ve dolaylı enjeksiyonla atlatılır.",
+  "detection": "Modeli/ajanı enjeksiyon, jailbreak ve sızıntı için garak ve promptfoo ile kırmızı takım testinden geçir; model dosyalarını ve çıkarım sunucularını güvensiz serileştirme çözme ve açıkta kalan uç noktalar için tara.",
+  "ctf_tips": "Hızla büyüyen bir kategori: gizli bir bayrağı açığa çıkarması için sohbet botunu jailbreak et, bir istem filtresini atlat ya da bir ML servisinin güvensiz model yüklemesini istismar et. Getirilen belgeler üzerinden dolaylı prompt enjeksiyonu yaygın bir sürprizdir."
+ },
+ "auth-bypass": {
+  "root_cause": "Kimlik doğrulama mekanizması; mantık hataları, eksik kontroller, varsayılan hesaplar ya da zayıf token'lar yoluyla geçerli kimlik bilgileri olmadan karşılanabilir, atlanabilir ya da sahtelenebilir. Kök neden eksik ya da kusurlu bir güven kararıdır.",
+  "exploitation": "Vektörler arasında SQL enjeksiyonlu girişler, JWT algoritma karışıklığı (alg=none, HS/RS karışıklığı), tahmin edilebilir oturum token'ları, girişi zorla geçme, yanıtı kurcalama (success:false'u true yapmak) ve varsayılan kimlik bilgileri var. Sonuç, korunan işlevlere kimlik doğrulama öncesi erişimdir.",
+  "detection": "Token işlemeyi test et (algoritma, imza, süre), oturumsuz erişilebilen uç noktaları ara ve üreticinin varsayılan kimlik bilgilerini dene. jwt_tool JWT zayıflıklarını yoklar.",
+  "ctf_tips": "Giriş kapısı olan web görevlerinde sıktır. JWT yanlış kullanımı ve mantık kusurları baskındır; bayrak, kimliği sahteleyerek ulaştığın yalnızca-admin bir sayfanın arkasındadır."
+ },
+ "blockchain": {
+  "root_cause": "Blokzincir güvenliği akıllı sözleşmeleri, zincirleri ve cüzdanları hedefler: yeniden giriş, erişim kontrolü ve aritmetik kusurları, oracle manipülasyonu ve anahtar yönetimi. Kök neden, zincir üstü kodun herkese açık, değiştirilemez olması ve doğrudan değer taşımasıdır.",
+  "exploitation": "Saldırgan sözleşmeyi bir kusur için inceler, ardından onu istismar eden işlemler hazırlar: bakiye güncellenmeden önce bir para çekmeye yeniden girmek, korumasız yetkili bir fonksiyonu çağırmak, flash-loan saldırısı için bir fiyat oracle'ını manipüle etmek ya da kontrol edilmeyen dış çağrıları kötüye kullanmak. Exploit betiklenir ve çatallanmış (fork) ya da canlı bir zincire karşı çalıştırılır.",
+  "detection": "Slither ile statik analiz yap ve Mythril ile sembolik olarak yürüt; durumu çatallayıp boşaltmayı doğrulayan Foundry testleri yaz; değişmezleri Echidna ile fuzz'la.",
+  "ctf_tips": "Görevler zafiyetli bir sözleşme yayınlar ve bir kazanma koşulu tanımlar (bakiyeyi boşalt, sahibi ol). Solidity'yi oku, kusuru bul ve exploit işlemini Foundry'de betikle."
+ },
+ "browser": {
+  "root_cause": "Tarayıcı istismarı motorun iç yapısını, başta JavaScript JIT'ini (V8, SpiderMonkey, JavaScriptCore) ve DOM ile render motorunu hedefler. Kök neden, betiklenebilir girdiyle sürülen, yüksek derecede optimize edilmiş yerel bir kod tabanındaki bellek bozulmasıdır (tür karışıklığı, UAF).",
+  "exploitation": "Saldırgan hatayı JavaScript'ten tetikleyip tipli bir dizide ya da nesnede sınır dışı erişim elde eder, bunu addrof/fakeobj ilkellerine dönüştürür, keyfi okuma/yazma kurar ve ardından shellcode çalıştırır (çoğu zaman JIT ile derlenmiş bir bölge ya da WebAssembly üzerinden); bunu daha geniş sisteme bir sandbox kaçışı izler.",
+  "detection": "Motoru sanitizer'lar altında fuzz'la (farksal ve kapsam güdümlü); eklenen hatanın yerini bulmak için yamayı/farkı incele ve nesne düzeni üzerine akıl yürüt.",
+  "ctf_tips": "Üst düzey pwn: dikilmiş bir hataya sahip yamalı bir motor ve bir d8/js kabuğu. İlkel merdivenini kur (OOB -> addrof/fakeobj -> R/W -> kod çalıştırma); bayraklar yürütme elde edildikten sonra okunur."
+ },
+ "buffer-overflow": {
+  "root_cause": "Bir yazma işlemi arabelleğin sınırlarını aşar ve komşu belleği ezer. Yığında kaydedilmiş dönüş adresini bozar; heap'te komşu nesneleri ya da bellek ayırıcı meta verisini bozar. Kök neden, yerel koddaki eksik ya da yanlış bir uzunluk kontrolüdür.",
+  "exploitation": "Klasik bir yığın taşmasında saldırgan kaydedilmiş RIP/EIP'ye olan ofseti bulur, yığın kanaryasını aşar (sızdırma ya da kaba kuvvet) ve yürütmeyi yönlendirir: NX varsa, gadget'lardan kurulan bir ROP zinciri system'i ya da mprotect+shellcode'u çağırır; PIE, ASLR'yi aşmak için bir sızıntı gerektirir. Heap taşmaları keyfi yazmaya doğru blok başlıklarını ya da komşu işaretçileri bozar.",
+  "detection": "Büyüyen döngüsel kalıplarla fuzz'la ve kalıbın komut işaretçisine düştüğü bir çökmeyi gözle. ASan ve bir hata ayıklayıcı taşmanın yerini kesin olarak gösterir.",
+  "ctf_tips": "Klasik pwn görevi: bir ikili dosya ve nc host port. checksec çalıştır, ofseti bul (cyclic), libc'yi sızdır, ardından ROP ile kabuğa geç ve bayrağı oku."
+ },
+ "cert-validation": {
+  "root_cause": "TLS/X.509 doğrulaması kapalı ya da hatalıdır: zincir, geçerlilik süresi ya da ana makine adı kontrol edilmez veya kendinden imzalı sertifikalar kabul edilir. Kök neden, çoğu zaman geliştirmede kolaylık için güven kararını atlamak ya da zayıflatmaktır.",
+  "exploitation": "Ağ yolundaki bir saldırgan kendi sertifikasını sunar; istemci onu doğrulamadığı için TLS oturumu saldırganla kurulur ve saldırgan şifreli sanılan trafiği okur ve değiştirir (ortadaki adam). Bu, aktarım sırasındaki kimlik bilgilerini, token'ları ve API verisini açığa çıkarır.",
+  "detection": "İstemci kodunda kapatılmış doğrulama bayraklarını ve tüm sertifikaları kabul eden özel güven yöneticilerini denetle. Ağ üzerinde kendinden imzalı bir sertifikanın kabul edilip edilmediğini test et.",
+  "ctf_tips": "Tek başına bir CTF sınıfından çok bir pentest/mobil bulgusudur; mobil görevlerde pinning/doğrulamayı atlatmak ya da istismar etmek API trafiğini yakalayıp kurcalamanı sağlar."
+ },
+ "cloud": {
+  "root_cause": "Bulut güvenliği AWS/Azure/GCP ve SaaS'ın yanlış yapılandırılmasını ve kötüye kullanımını kapsar: aşırı yetkili IAM, açıkta kalan depolama, meta veri SSRF'i ve sızan token'lar. Kök neden, amaçlanandan fazlasını veren kimlik ve kaynak politikalarıdır.",
+  "exploitation": "Tek bir kimlik bilgisinden ya da SSRF ile sızan bir rolden saldırgan izinleri numaralandırır, ardından geçiş yapar: rolleri üstlenmek, sırları okumak, fonksiyonları çağırmak ve politika boşluklarıyla yükselmek. Herkese açık kovalar ve fazla geniş güven politikaları bir dayanak noktasını hesap çapında erişime çevirir.",
+  "detection": "Açıkta kalan depolama ve zayıf IAM için ScoutSuite/Prowler ile denetle; ele geçirilen bir kimlik bilgisinin haklarını numaralandır ve yetki yükseltme yollarını ara. Pacu AWS'te geçişi otomatikleştirir.",
+  "ctf_tips": "Bulut görevleri sızmış bir anahtardan ya da meta veri uç noktasına bir SSRF'ten başlar. IAM'i numaralandır, aşırı yetkili işlemi bul ve bayrağı tutan kaynağa geç."
+ },
+ "code-injection": {
+  "root_cause": "Güvenilmeyen girdi bir dil yorumlayıcısı ya da ifade motoru tarafından değerlendirilir (eval, OGNL, SpEL, EL, JNDI tabanlı aramalar) ve işletim sistemi kabuğunda değil uygulamanın çalışma ortamında çalışır. Kök neden, saldırgan verisinin dinamik olarak değerlendirilmesidir.",
+  "exploitation": "Saldırgan, motorun değerlendirdiği bir ifade verir ve komut çalıştırma ya da sınıf yükleme için çalışma ortamı API'lerine ulaşır. Struts OGNL ve Spring SpEL Runtime.exec'i açığa çıkarır; Log4Shell uzak bir sınıfı yüklemek için bir JNDI aramasını kötüye kullanır. Payload genellikle hemen işletim sistemi komutu çalıştırmaya geçer.",
+  "detection": "Bir collaborator'a işaret eden ifade dili yoklamaları ve JNDI/${} işaretleyicileri gönder. Geri çağrıları ya da yanıttaki aritmetik değerlendirmeyi izle.",
+  "ctf_tips": "Java ağırlıklı görevler (Struts, Spring, Log4j). İmza ${...} / %{...} sözdizimidir; bir JNDI exploit kiti ve bir LDAP sunucusu genellikle zinciri tamamlar."
+ },
+ "command-injection": {
+  "root_cause": "Girdi, kabuk metakarakterleri etkisizleştirilmeden bir komut dizgesi üzerinden işletim sistemi kabuğuna ulaşır; saldırgan komut ekler ya da değiştirir. Kök neden, güvenilmeyen veriyi bir kabuk yorumlayıcısına geçirmektir.",
+  "exploitation": "Saldırgan kendi komutunu çalıştırmak için ayırıcılar (;, |, &&, yeni satır), komut yerine koyma ($(...), ters tırnaklar) ya da argüman enjeksiyonu kullanır. Kör durumlar zaman gecikmeleriyle (sleep) ya da bant dışı DNS/HTTP geri çağrılarıyla doğrulanır, ardından bir ters kabuğa (reverse shell) yükseltilir. Filtre atlatmalarında değişken genişletme, joker karakterler ve tırnak hileleri kullanılır.",
+  "detection": "Ayırıcılarla birlikte bir sleep ya da collaborator'a ping enjekte et; süreleri/geri çağrıları izle. commix keşfi otomatikleştirir ve bir kabuk verir.",
+  "ctf_tips": "Web ve IoT görevlerinde çok yaygındır (ping/traceroute/ağ araçları sayfaları). Bayrak bir dosyadır; ${IFS}, süslü parantez genişletmesi ya da hex ile aşacağın karakter kara listeleri bekle."
+ },
+ "containers": {
+  "root_cause": "Konteyner güvenliği çalışma ortamlarını (Docker, containerd, runc) ve orkestrasyonu (Kubernetes) ilgilendirir: bir konteynerden ana makineye kaçmak ya da bir kümede yatay hareket etmek. Kök neden zayıflatılmış bir yalıtım sınırı (capabilities, bağlamalar, soketler) ya da bir çalışma ortamı hatasıdır.",
+  "exploitation": "Saldırgan konteynerin yetkilerini numaralandırır, ardından bağlanmış bir Docker soketi, --privileged yetkileri, bir ana makine yolu bağlaması ya da bir runc/çekirdek hatası üzerinden kaçar; Kubernetes'te sırlara ve diğer pod'lara ulaşmak için aşırı yetkili bir servis hesabını kötüye kullanır. Geçiş, düğümde kod çalıştırmayla ya da kümenin kontrolüyle sonuçlanır.",
+  "detection": "deepce çalıştır; capabilities'i, bağlamaları ve Docker soketini kontrol et; k8s'te kubectl auth can-i --list çalıştır ve servis hesabı token'ını incele. trivy imajları tarar.",
+  "ctf_tips": "Konteyner kaçışı görevleri sana bir konteynerin içinde kabuk verir; bayrak ana makinededir ya da başka bir pod'dadır. Önce yetkileri numaralandır: bağlanmış bir soket ya da privileged kip olağan kaçış yoludur."
+ },
+ "crypto": {
+  "root_cause": "Kripto görevleri kusurlu ilkelleri ve bunların yanlış kullanımını hedefler: zayıf parametreler, kötü rastgelelik, oracle'lar ve ev yapımı şemalar. Kök neden, bir güvenlik özelliğini bozan matematiksel ya da uygulama kaynaklı bir zayıflıktır.",
+  "exploitation": "Saldırgan şemayı ve belirli kusuru tanır, ardından eşleşen saldırıyı uygular: RSA (küçük e, Wiener, ortak modül, Coppersmith), padding ya da şifre çözme oracle'ları, ECB kes-yapıştır, ECDSA/GCM'de nonce tekrarı ya da gizli sayı problemleri için kafes indirgeme. İş matematikseldir; Python/Sage ile betiklenir.",
+  "detection": "İlkeli ve parametreleri sınıflandır, ardından bilinen saldırı kataloğuna karşı test et. RsaCtfTool RSA'yı ön değerlendirmeden geçirir; SageMath kafesleri, ayrık logaritmaları ve eğrileri halleder.",
+  "ctf_tips": "Görevler kaynak/oracle/şifreli metin verir ve anahtarın ya da düz metnin kurtarılmasını bekler. Saldırıyı parametrelerden tanımak oyunun tamamıdır; bir Sage/pwntools çözüm betiği kur."
+ },
+ "csrf": {
+  "root_cause": "Durum değiştiren bir istek, yetkilendirme için yalnızca ortamdaki oturum çerezine dayanır; saldırganın sayfasının bilemeyeceği öngörülemez bir token yoktur. Tarayıcı çerezi siteler arası isteklere kendiliğinden ekler.",
+  "exploitation": "Saldırgan, hedef uç noktaya kendiliğinden form gönderen ya da fetch yapan bir sayfa barındırır. Oturum açmış bir kurban sayfayı yüklediğinde istek onun oturumuyla çalışır ve isteği dışında bir işlem yapar (e-posta değiştirme, admin ekleme). GET tabanlı ya da gevşek CORS'lu JSON uç noktaları saldırıyı genişletir.",
+  "detection": "Durum değiştiren bir isteği CSRF token'ını/Referer'ı kaldırarak tekrarla; hâlâ başarılıysa uç nokta zafiyetlidir. Oturum çerezlerinin SameSite özniteliklerini kontrol et.",
+  "ctf_tips": "Tek başına bir CTF kategorisi olarak daha seyrektir; ama admin botuna senin doğrudan yapamadığın bir işlemi yaptırman gereken zincirli web görevlerinde karşına çıkar."
+ },
+ "deserialization": {
+  "root_cause": "Bir uygulama, saldırganın kontrol ettiği serileştirilmiş baytlardan nesneleri yeniden kurar ve bu sırada tip kurucularını ve sihirli metotları çağırır. Kök neden, nesne tiplerini ve durumunu tanımlaması için serileştirilmiş veriye güvenmektir.",
+  "exploitation": "Saldırgan bir gadget zinciri kurar: serileştirme çözme yan etkileri kod çalıştırmayla sonuçlanan, zaten mevcut sınıflardan oluşan bir dizi. ysoserial (Java), ysoserial.net (.NET) ve phpggc (PHP) gibi araçlar doğrulanmış zincirler sunar. Serileştirilmiş blob bir çerez, API gövdesi, önbellek ya da mesaj kuyruğu üzerinden iletilir; serileştirme çözülünce zincir tetiklenir.",
+  "detection": "Parametrelerde ve depolamada serileştirilmiş biçimleri belirle (Java AC ED 00 05, .NET başlıkları, PHP O:, Python pickle). Bant dışı bir geri çağrı tetikleyen zararsız bir gadget ile test et.",
+  "ctf_tips": "Serileştirilmiş bir nesneyi ya da kaynak kodu sızdıran Java/PHP/.NET görevleri. Bayrağa giden yol bir gadget zinciriyle RCE'dir; bazen verilen sınıflardan kendi zincirini yazman gerekir."
+ },
+ "dos": {
+  "root_cause": "Bir kusur, saldırganın az bir çabayla bir kaynağı tüketmesine ya da hedefi çökertmesine ve meşru kullanıcıların hizmet almasını engellemesine izin verir. Nedenler arasında sınırsız ayırma, algoritmik patlama (ReDoS, hash çakışmaları), sınırsız özyineleme ve erişilebilir assert'ler var. Kök neden, saldırganın tetiklediği iş üzerinde eksik sınırlardır.",
+  "exploitation": "Saldırgan orantısız CPU, bellek ya da süre harcatan bir girdi gönderir: felaket düzeyinde geri izleyen bir regex, bir açma bombası, derin iç içe bir belge ya da çökme tetikleyen bozuk bir paket. Yükseltme (amplification) ve bağlantı tüketme varyantları protokol katmanında çalışır.",
+  "detection": "Hazırlanmış en kötü durum girdilerine karşı kaynak kullanımını ölç; ayrıştırıcıları çökmeler için fuzz'la. Regex'leri ve açma işlemlerini eksik sınırlar için gözden geçir.",
+  "ctf_tips": "CTF'te nadiren amaçtır (bayraklar erişilebilirlik gerektirir), ama ReDoS ve ayrıştırıcı çökmeleri bileşen olarak görülür; pentestlerde kendi başına raporlanır."
+ },
+ "double-free": {
+  "root_cause": "Aynı ayırma iki kez serbest bırakılır; bellek ayırıcının serbest listesi bozulur ve bir blok listede birden fazla kez görünür. Kök neden, zaten serbest bırakılmış bir işaretçiyi serbest bırakan sahiplik hatasıdır.",
+  "exploitation": "glibc'de çift serbest bırakma tcache/fastbin'i zehirler; sonraki bir ayırma hâlâ serbest sayılan bir bloğu döndürür, örtüşen ayırmalar ve sahte bir blokla keyfi yazma (tcache zehirleme) mümkün olur. Saldırgan bir ayırmayı hedefin (ör. __free_hook ya da bir GOT girdisi) üzerine yönlendirir ve bir one_gadget yazar.",
+  "detection": "ASan çift serbest bırakmayı iki serbest bırakma yığınıyla birlikte raporlar. Hedef bir ikilide, hata ayıklayıcıda tcache/fastbin'i incelemek yinelenen bloğu ortaya çıkarır.",
+  "ctf_tips": "Temel bir glibc heap tekniği. Görevler malloc/free menüleri sunar; yol, bir kancanın ya da GOT girdisinin üzerine yazmak için tcache zehirleme ve ardından kabuk almaktır."
+ },
+ "file-upload": {
+  "root_cause": "Bir yükleme özelliği dosya türünü, adını ya da depolama konumunu kısıtlamaz; saldırganın çalıştırılabilir ya da zararlı içerik yerleştirmesine izin verir. Kök neden, istemcinin verdiği dosya özniteliklerine güvenmektir.",
+  "exploitation": "Saldırgan bir web kabuğu yükler; kontrolleri uzantıyı (shell.php.jpg, shell.pHp), Content-Type'ı, sihirli baytları ya da yolu (../) değiştirerek atlatır, ardından çalıştırmak için saklanan dosyayı ister. Doğrudan çalıştırma engelliyse, yapılandırmanın üzerine yazmak ya da bir .htaccess yerleştirmek onu yeniden etkinleştirebilir.",
+  "detection": "Zararsız bir işaretleyici dosya yükle; nerede ve nasıl sunulduğunu bul, ardından tür/uzantı denetimini yokla. Burp Intruder uzantı ve content-type atlatmalarını sırayla dener.",
+  "ctf_tips": "Web görevlerinde RCE'ye giden yaygın bir yoldur. Yükleme dizinini belirle, filtreyi aş ve kabuğuna göz at; çok dilli (polyglot) bir dosyayla karşılayacağın yalnızca-görüntü kontrollerine dikkat et."
+ },
+ "forensics": {
+  "root_cause": "Adli bilişim, olayları yeniden kurmak ve gizli kalıntıları çıkarmak için disk imajlarından, bellek dökümlerinden, paket yakalamalarından ve günlüklerden kanıt kurtarır ve yorumlar. Beceri, verinin (ve silinmiş verinin) biçimler arasında nerede yaşadığını bilmektir.",
+  "exploitation": "Analist kalıntı türünü belirler, ardından doğru aracı kullanır: bellek için Volatility (süreçler, enjekte edilmiş kod, sırlar), PCAP'ler için Wireshark (akışları izle, nesneleri dışa aktar), disk imajları için Autopsy/oyma ve gömülü bloklar için binwalk. Katmanlı kodlamalar ve silinmiş/boş alan yanıtı gizler.",
+  "detection": "Dosya türünü eşleştir (file/binwalk), ardından kalıntıya özel aracı uygula ve bayrak ortaya çıkana kadar katmanları oy/çöz.",
+  "ctf_tips": "Görevler bir .raw/.pcap/.img/.E01 verir. Bayrak bellekten, trafikten, silinmiş dosyalardan ya da çözülmüş bir diziden yeniden kurulur; iç içe biçimler ve steganografik sürprizler bekle."
+ },
+ "format-string": {
+  "root_cause": "Saldırganın kontrolündeki veri, printf ailesinden bir fonksiyona biçim argümanı olarak geçirilir; içindeki biçim belirteçleri yorumlanır. Kök neden printf(\"%s\", user) yerine printf(user) yazmaktır.",
+  "exploitation": "Saldırgan %x/%p ile yığın belleğini sızdırır (kanaryalar, libc ve PIE adresleri); %s ile işaretçileri izler; %n ile yazdırılan bayt sayısını yığına yerleştirilen bir adrese yazar ve keyfi yazma elde eder. Bu yazma, kod çalıştırmaya doğru bir GOT girdisinin ya da dönüş adresinin üzerine yazmak için kullanılır.",
+  "detection": "%p dizileri gönder ve çıktıda sızan onaltılık değerleri ara. Çıktıda görünen her kullanıcı dizgesi biçim belirteci enjeksiyonu için adaydır.",
+  "ctf_tips": "Klasik pwn ilkeli. Önce libc/kanaryayı sızdırmak için, sonra yürütmeyi yönlendirmek amacıyla keyfi yazma olarak kullan (çoğu zaman pwntools'un fmtstr_payload'ı ile)."
+ },
+ "hardcoded-creds": {
+  "root_cause": "Kimlik bilgileri ya da kriptografik anahtarlar kaynak koda, ikili dosyalara veya firmware'e gömülüdür ya da değiştirilemez varsayılanlar olarak gelir. Bu dosyayı ele geçiren herkes sırrı da ele geçirir. Kök neden, derlenmiş/dağıtılmış bir dosyayı gizli bir depo saymaktır.",
+  "exploitation": "Saldırgan sırrı strings çalıştırarak, decompile ederek ya da firmware'i çıkararak kurtarır, ardından yetkili bir kullanıcı olarak kimlik doğrular ya da korunan verinin şifresini çözer. Varsayılan kimlik bilgileri üretici belgelerinden ya da varsayılan kimlik bilgisi veritabanlarından bakılıp açıkta duran servislere topluca denenir.",
+  "detection": "İkili dosyaları ve firmware'i dizge ve entropi taramasından geçir; kaynak kod geçmişinde commit edilmiş sırları ara. Girişe üreticinin varsayılan kimlik bilgilerini dene.",
+  "ctf_tips": "Tersine mühendislik görevleri çoğu zaman bir anahtarı ikiliye saklar; IoT görevleri firmware'de varsayılan ya da arka kapı kimlik bilgileri barındırır. strings ve firmware çıkarma ilk hamlelerdir."
+ },
+ "idor": {
+  "root_cause": "Yetkilendirme nesne ya da işlev başına uygulanmaz; bir kimliği değiştirmek ya da gizli bir uç noktayı çağırmak başkalarına ait kaynaklara erişim verir. Kök neden, sunucu tarafında sahiplik kontrolü yerine gizliliğe ya da istemci tarafı kapılara güvenmektir.",
+  "exploitation": "Saldırgan nesne başvurularını (kimlikler, dosya adları, GUID'ler) numaralandırır ya da kurcalar ve yatay/dikey erişim sınırlarını sınar. Eksik işlev düzeyi kontroller sıradan bir kullanıcının admin uç noktalarına ulaşmasına izin verir; zorla gezinme bağlantısı verilmemiş sayfaları açığa çıkarır. Toplu atama ve parametre kirletme bu ilkeli genişletir.",
+  "detection": "İki hesap oluştur ve her nesneye ve işleme hesaplar arası erişim dene. Sayısal/sıralı kimlikleri numaralandır ve yanıtları karşılaştır.",
+  "ctf_tips": "API görevlerinde yaygındır. Bayrak başka bir kullanıcının (ya da adminin) nesnesidir; sıralı kimlikleri ve arayüzün hiç bağlantı vermediği uç noktaları ara."
+ },
+ "info-disclosure": {
+  "root_cause": "Hassas veri; ayrıntılı hatalar, hata ayıklama çıktısı, günlükler, başlıklar ya da tahmin edilebilir uç noktalar üzerinden görmemesi gereken aktörlere açılır. Kök neden, bağlamın gerektirdiğinden fazla bilgiyi döndürmek ya da saklamaktır.",
+  "exploitation": "Saldırgan yığın izlerini, iç yolları, sürüm başlıklarını, kaynak kodu, token'ları ya da kişisel verileri toplar ve sonraki saldırıları keskinleştirmek için kullanır. Bellek ifşası hataları ASLR'yi aşmak için adresleri sızdırır. Önemsiz görünen sızıntılar bile (kullanıcı adları, iç ana makine adları) hedeflemeyi hızlandırır.",
+  "detection": "Hata durumları için yanıtları karşılaştır, başlıkları ve yorumları incele ve yaygın hassas yolları iste. JS paketlerinde ve source map'lerde sır ara.",
+  "ctf_tips": "Çoğu görevde keşif düzeyindedir; bazen görevin tamamıdır (sızan bayrağı bir başlıkta, source map'te, .git dizininde ya da ayrıntılı bir hatada bul)."
+ },
+ "injection-other": {
+  "root_cause": "Güvenilmeyen girdi, yaygın web enjeksiyonu kümesi dışında bir sorgunun, iletinin ya da protokolün yapısını değiştirir: LDAP, XPath, NoSQL, CRLF/HTTP başlığı, günlük ve posta başlığı enjeksiyonu. Kök neden, bir yorumlayıcı ya da protokol bağlamında kaçışsız girdidir.",
+  "exploitation": "Saldırgan ilgili metakarakterleri enjekte eder: LDAP filtrelerini bozmak için * ve ), NoSQL yetki atlatma için $ne/$gt gibi operatörler, başlıkları ya da yanıtları bölmek için CRLF (%0d%0a) ve günlüklere ve e-postalara yeni satır/başlık enjeksiyonu. Her biri, denetimleri atlatmak, içerik sahtelemek ya da veri sızdırmak için hedef bağlamı büker.",
+  "detection": "Her bağlamı kendi metakarakterleriyle yokla ve yapısal değişiklikleri izle (fazladan sonuçlar, bölünmüş yanıtlar, sahte günlük satırları). Mongo/LDAP uç noktaları ve başlık yansımaları öncelikli yerlerdir.",
+  "ctf_tips": "NoSQL yetki atlatma ve LDAP filtre enjeksiyonu web görevlerinde tekrar tekrar karşına çıkar; CRLF, daha büyük saldırılara zincirlenen başlık/yanıt manipülasyonuna imkân verir."
+ },
+ "integer-overflow": {
+  "root_cause": "Bir aritmetik sonuç tamsayı tipinin aralığını aşar ve başa döner ya da işaretli/işaretsiz dönüşüm yanlış davranır; boyut ya da indeks olarak kullanılan yanlış bir değer ortaya çıkar. Kök neden, boyut ya da sınır hesaplarında kontrol edilmeyen aritmetiktir.",
+  "exploitation": "Saldırgan, bir boyut hesabını küçük bir sayıya döndürecek değerler verir; küçük boyutlu bir arabellek ayrılır ve sonraki kopyalama onu taşırır. Negatiften devasa işaretsiz değere dönüşümler uzunluk kontrollerini atlatır. Bu yüzden hata genellikle bir heap taşmasının ya da sınır dışı erişimin kolaylaştırıcısıdır.",
+  "detection": "Saldırganın kontrol ettiği boyutlar üzerindeki toplama/çarpmalar için ayırma ve uzunluk matematiğini denetle; UBSan fuzzing sırasında taşmayı çalışma anında yakalar.",
+  "ctf_tips": "Çoğu zaman bir pwn görevinin tamamı değil bir alt adımıdır: başa dönen boyut hesabını bul, ardından ortaya çıkan taşmayı istismar et."
+ },
+ "kernel": {
+  "root_cause": "Çekirdek istismarı, kullanıcı alanından erişilebilen işletim sistemi çekirdek kodunu (sürücüler, sistem çağrıları, alt sistemler) hedefler; bir hata ring-0 yürütmesi ya da yetki yükseltmesi verir. Kök neden, kullanıcı alanı pwn'ıyla aynı bellek/mantık sınıflarıdır, ama en yetkili bağlamdadır.",
+  "exploitation": "Saldırgan hataya bir sistem çağrısı ya da aygıt ioctl'si üzerinden ulaşır, komşu nesneleri kontrol etmek için çekirdek heap'ini (slab) düzenler, bir bilgi sızıntısıyla KASLR'yi aşar ve bir fonksiyon işaretçisinin ya da kimlik bilgisi yapısının üzerine yazar. Payload genellikle commit_creds(prepare_kernel_cred(0)) çağırır ve SMEP/SMAP/KPTI'yi hesaba katarak bir root kabuğuyla kullanıcı alanına döner.",
+  "detection": "Sistem çağrılarını ve sürücüleri, çekirdek bellek hatalarını kesin olarak raporlayan KASAN altında syzkaller ile fuzz'la. Hata ayıklanabilir bir çekirdekle bir VM'de yeniden üret.",
+  "ctf_tips": "Görevler, özel zafiyetli bir modülle birlikte bir çekirdek imajı ve bir cpio kök dosya sistemi verir. Slab'ı düzenle, sızdır, creds'in üzerine yaz, bir root kabuğuna dön ve /flag'i oku; ret2user/KROP'u ve SMEP/SMAP/KPTI atlatmayı çalış."
+ },
+ "linux-privesc": {
+  "root_cause": "Linux/Unix'te yerel yetki yükseltme, yanlış yapılandırmayı ya da zafiyetli yerel bileşenleri kötüye kullanarak bir kullanıcı kabuğundan root'a geçer. Kök neden, aşırı izinli bir ayar ya da kandırılabilen güvenilir bir ikilidir.",
+  "exploitation": "Saldırgan SUID/SGID ikililerini, sudo kurallarını, capabilities'i, yazılabilir PATH girdilerini, cron işlerini ve herkesin yazabildiği servis dosyalarını numaralandırır, ardından birini bir GTFOBins tekniğiyle ya da bir çekirdek exploit'iyle kötüye kullanır. root'un çalıştırdığı yazılabilir bir betik ya da kabuk açan bir SUID ikilisi tipik kazanımdır.",
+  "detection": "LinPEAS ve pspy çalıştır; sudo -l'i, SUID/capabilities'i, cron ve servis dosyası izinlerini GTFOBins'e karşı gözden geçir.",
+  "ctf_tips": "Çoğu Linux boot2root makinesinin son aşaması: iyice numaralandır, tek yanlış yapılandırmayı ya da zafiyetli ikiliyi bul, yüksel ve /root/root.txt'yi ya da bayrağı oku."
+ },
+ "memory-leak": {
+  "root_cause": "Ayrılan bellek bazı yollarda hiç serbest bırakılmaz; tekrarlanan yürütme, kaynaklar tükenene kadar sürecin bellek kullanımını büyütür. Kök neden eksik ya da erişilemeyen bir serbest bırakmadır.",
+  "exploitation": "Sızdıran yolu istediği gibi tetikleyebilen bir saldırgan (ör. ayırıp hiç serbest bırakmayan bir istek) belleği tüketir ve servisi yavaşlatır ya da çökertir; bu bir hizmet reddidir. CTF'teki ayrı 'bellek sızıntısı' anlamına dikkat: ASLR'yi aşmak için adresleri açığa çıkaran bir bilgi sızıntısı; bu, bilgi ifşası ve sınır dışı okuma ailelerine aittir.",
+  "detection": "Valgrind ve LeakSanitizer, test yükleri altında serbest bırakılmamış ayırmaları ayırma yığınlarıyla birlikte raporlar. Sürekli yük testi büyümeyi ortaya çıkarır.",
+  "ctf_tips": "Bir zafiyet sınıfı olarak erişilebilirlik sorunudur. pwn dilinde değerli 'leak', bu kaynak sızıntısı değil, ASLR'yi atlatmak için kullanılan bir adres ifşasıdır."
+ },
+ "mobile-android": {
+  "root_cause": "Android güvenliği uygulamaları, çalışma ortamını ve platformu inceler: güvensiz depolama, dışa açık bileşenler, intent kötüye kullanımı, zayıf kripto ve yerel kütüphane hataları. Kök neden, cihaza/istemciye güvenmek ve platform IPC'sini yanlış kullanmaktır.",
+  "exploitation": "Analist APK'yı decompile eder (jadx/apktool), dışa açık aktiviteler/servisler/sağlayıcılar ve gömülü sırlar için manifesti inceler, ardından root/SSL pinning'i atlatıp mantığa ulaşmak için çalışan uygulamayı Frida ile enstrümante eder. Yerel kütüphaneler sıradan ARM ikilileri olarak tersine çevrilir.",
+  "detection": "MobSF ve jadx ile statik tara; korumaları aşmak ve hassas çağrıları izlemek için Frida/objection ile dinamik kanca at. Sırlar için yerel depolamayı ve günlükleri incele.",
+  "ctf_tips": "Görevler bir APK verir; bayrak kodda, kaynaklarda, yerel depolamada ya da çalışma anında atlattığın bir kontrolün arkasında saklıdır. jadx ve strings ile başla, dinamik her şey için Frida'ya geç."
+ },
+ "mobile-ios": {
+  "root_cause": "iOS güvenliği uygulamaları ve platformu inceler: anahtar zinciri yanlış kullanımı, güvensiz IPC ve yerel depolama, zayıf aktarım güvenliği ve WebKit'e açıklık. Kök neden, kilitli bir işletim sisteminde istemci tarafı güven ve yanlış kullanılan platform korumalarıdır.",
+  "exploitation": "Analist IPA'nın şifresini çözüp inceler, Objective-C/Swift ikilisini ve Info.plist'i gözden geçirir, ardından jailbreak/pinning tespitini atlatmak ve anahtar zincirini dökmek için jailbreak'li bir cihazda ya da yeniden paketlenmiş bir uygulamada Frida/objection kullanır. Derin platform hataları WebKit'e ve çekirdeğe bağlanır.",
+  "detection": "Korumaları aşmak ve çalışma anı durumunu incelemek için Frida/objection ile enstrümante et; yerel depolamayı, anahtar zincirini ve ATS yapılandırmasını zayıflıklar için gözden geçir.",
+  "ctf_tips": "Saf iOS CTF görevleri Android'den azdır; olduğunda, kontrolleri atlatmak ve anahtar zincirini dökmek ya da yerel verinin şifresini çözmek için çalışma anı enstrümantasyonu bayrağı verir."
+ },
+ "null-deref": {
+  "root_cause": "Kod, genellikle bir dönüş değeri ya da isteğe bağlı bir alan kontrol edilmediği için NULL olabilen bir işaretçiyi kullanır. Kök neden, saldırganın zorlayabildiği bir yolda eksik null kontrolüdür.",
+  "exploitation": "Saldırgan programı işaretçinin NULL olduğu dala sürer ve hizmet reddi için çökertir. Tarihsel olarak, bir sürecin düşük belleği eşleyebildiği durumlarda çekirdekteki bir NULL başvurusu, sıfır adresine kontrollü veri yerleştirerek istismar edilebilir hale geliyordu; modern mmap_min_addr önlemleri bunu kullanıcı alanından tetiklenen çekirdek hataları için büyük ölçüde kapatır.",
+  "detection": "Fuzzing NULL başvurularını tekrarlanabilir çökmeler olarak güvenilir biçimde ortaya çıkarır; statik analizciler kontrol edilmeyen dönüş değerlerini işaretler.",
+  "ctf_tips": "Çoğunlukla bir DoS bulgusudur. CTF'te esas olarak eski hedeflerde bir çekirdek ilkeli olarak önemlidir; aksi halde bayrağa giden bir yol değil, bir güvenilirlik hatasıdır."
+ },
+ "open-redirect": {
+  "root_cause": "Bir yönlendirme hedefi doğrulanmamış girdiden alınır; uygulama kullanıcıları saldırganın seçtiği bir URL'ye gönderir. Kök neden, gezinme için kullanıcının verdiği bir konuma güvenmektir.",
+  "exploitation": "Tek başına, güvenilen bir alan adından inandırıcı oltalamaya imkân verir. Daha önemlisi bir zincirleme ilkelidir: SSRF URL filtrelerini atlatır ve OAuth/OIDC akışlarında girişten sonra saldırgana yönlendirerek yetkilendirme kodlarını ya da token'ları çalar.",
+  "detection": "redirect/return/next parametrelerini dış bir alan adına ayarla ve Location başlığını gözle. Protokole göreli (//evil) adresleri ve zayıf ana makine kontrollerinin atlatılmasını test et.",
+  "ctf_tips": "Web görevlerinde genellikle amacın kendisi değil bir basamaktır; çoğu zaman bayrağı veren bir OAuth ya da SSRF zincirinin anahtarıdır."
+ },
+ "osint": {
+  "root_cause": "Açık kaynak istihbaratı ve onu sızdıran ifşa kusurları: kullanıcı numaralandırma, meta veri, herkese açık kovalar, indekslenmiş sırlar ve sosyal ayak izleri. Kök neden, birbirine bağlanabilen bilgilerin istemeden herkese açık olmasıdır.",
+  "exploitation": "Araştırmacı açık kaynaklar arasında geçiş yapar: ters görsel arama, fotoğraf ayrıntılarından konum belirleme, platformlar arası kullanıcı adı eşleştirme, DNS/sertifika şeffaflığı ve yayımlanmış belgelerdeki meta veri. Her iz kimliği, konumu ya da altyapıyı daraltır.",
+  "detection": "İfşayı numaralandır: sertifika şeffaflığı günlükleri, herkese açık kovalar, sır için kod araması ve belge meta verisi. Uygulamalarda, farklı yanıtlar üzerinden kullanıcı numaralandırmayı test et.",
+  "ctf_tips": "OSINT görevleri, dağınık açık verilerden bir kişiyi, yeri, zamanı ya da hesabı bulmanı ister. Verilen kalıntıdan (fotoğraf, kullanıcı adı, alan adı) başla ve bayrak netleşene kadar dışarı doğru ilerle."
+ },
+ "out-of-bounds": {
+  "root_cause": "Bir indeks ya da işaretçi, okuma veya yazma için bir ayırmanın geçerli aralığının dışına düşer. Kök neden eksik ya da hatalı bir sınır kontrolüdür. Sınır dışı okumalar komşu belleği sızdırır; sınır dışı yazmalar onu bozar.",
+  "exploitation": "Sınır dışı bir okuma (Heartbleed'deki gibi) komşu heap verisini döndürür; anahtarları sızdırır ya da ASLR'yi aşar. Sınır dışı bir yazma komşu işaretçileri ya da meta veriyi bozar; kontrollü bir indeks onu kontrol akışını yönlendiren hedefli bir keyfi yazmaya çevirir. İkisine de çoğu zaman indeksteki bir tamsayı hatasıyla ulaşılır.",
+  "detection": "ASan tam sınır dışı erişimi ve sahibi olan ayırmayı raporlar. Dizi/uzunluk işlemeyi sınır ve negatif indekslerle fuzz'la.",
+  "ctf_tips": "Dizi indeksleme ilkelleri olan pwn ve tersine mühendislik görevlerinde yaygındır; önce okuma sonra yazma veren kontrollü bir indeks, sızdır-ve-üzerine-yaz exploit'ine giden olağan yoldur."
+ },
+ "path-traversal": {
+  "root_cause": "Kullanıcı girdisinden kurulan bir dosya yolu amaçlanan dizinle sınırlandırılmaz; ../ dizileri (ya da mutlak yollar) dizinin dışına çıkar. Kök neden, güvenilmeyen girdiyi kanonikleştirmeden dosya sistemi yollarında kullanmaktır.",
+  "exploitation": "Saldırgan keyfi dosyaları (/etc/passwd, yapılandırma, kaynak kod, anahtarlar) okumak için ../ ile ağaçta yukarı çıkar. Kodlama (%2e%2e%2f), çift kodlama, null baytlar ve mutlak yollar basit filtreleri atlatır. Yerel Dosya Dahil Etme (LFI); günlük zehirleme, PHP sarmalayıcıları (php://filter, data://) ya da oturum dosyalarıyla RCE'ye yükselebilir; Uzak Dosya Dahil Etme (RFI) saldırganın barındırdığı kodu çeker.",
+  "detection": "Bilinen bir dosyayı geçişle iste ve kodlamaları değiştir. Parametreyi bir geçiş kelime listesiyle fuzz'la ve yanıt uzunluklarını karşılaştır.",
+  "ctf_tips": "Web/IoT görevlerinde her yerdedir. Bayrak bilinen ya da tahmin edilebilir bir yoldaki bir dosyadır; günlük zehirleme ya da PHP sarmalayıcılarıyla LFI'dan RCE'ye geçiş klasik yükseltmedir."
+ },
+ "privesc": {
+  "root_cause": "Bir kusur, bir aktörün kendisine atananın ötesinde yetkiler kazanmasına, düşük yetkili bir bağlamdan daha yükseğine geçmesine izin verir (kullanıcıdan root/SYSTEM'e ya da bir rolden diğerine). Kök neden, aşılabilen bir güven ya da izin sınırıdır.",
+  "exploitation": "Ana makinelerde saldırgan SUID ikililerini, sudo kurallarını, yazılabilir servis yollarını, DLL ele geçirmeyi, tırnaksız yolları, token taklidini, capabilities'i ya da bir çekirdek exploit'ini kötüye kullanır. Uygulamalarda bir rol ya da kiracı sınırı ihlalidir. İlk dayanak noktasından sonraki ikinci aşamadır; erişimi kontrole çevirir.",
+  "detection": "LinPEAS/WinPEAS ile numaralandır; sudo haklarını, SUID/capabilities'i, servis izinlerini ve zamanlanmış görevleri kontrol et. Kötüye kullanılabilir ikililer için GTFOBins/LOLBAS'a bak.",
+  "ctf_tips": "boot2root ve AD görevlerinin çekirdeği: amansızca numaralandır, tek yanlış yapılandırmayı ya da zafiyetli ikiliyi bul ve root/admin bayrağını okumak için yüksel."
+ },
+ "prototype-pollution": {
+  "root_cause": "JavaScript'teki özyinelemeli bir birleştirme, klonlama ya da özellik atama rutini, saldırganın __proto__/constructor anahtarlarıyla Object.prototype'a yazmasına izin verir; enjekte edilen özellikleri her nesne miras alır. Kök neden, saldırganın kontrol ettiği anahtarların güvensiz işlenmesidir.",
+  "exploitation": "Saldırgan, sonraki bir kod yolunun yapılandırma ya da seçenek olarak okuduğu bir prototip özelliğini kirletir (ör. bir şablon bayrağı, bir komut argümanı, bir yetki boolean'ı). Bu gadget Node'da DoS, yetki yükseltme, XSS ya da RCE verir. İstismar, kirletme noktasını uygulamadaki ya da bağımlılıklarındaki uygun bir gadget ile eşleştirir.",
+  "detection": "JSON/birleştirme uç noktalarına __proto__ payload'ları gönder ve yeni bir nesnenin bu özelliği kazanıp kazanmadığını kontrol et (({}).polluted). Araçlar ve Burp eklentileri kirletme noktası keşfini otomatikleştirir.",
+  "ctf_tips": "JSON'unun birleştirilmesinin sonraki davranışı kontrol ettiği Node.js görevleri. Kazanmanın yolu, kirletilmiş bir özelliği RCE'ye ya da yetki atlatmaya çeviren gadget'ı bulmaktır."
+ },
+ "pwn": {
+  "root_cause": "İkili istismar, bellek güvenliği olmayan yerel programlara saldırır; saldırgan girdisi program durumunu bozar ve yürütmenin kontrolünü ele geçirir. Kök nedenler C/C++'taki bellek bozulması sınıflarıdır (taşma, UAF, biçim dizgesi).",
+  "exploitation": "İş akışı şudur: ikiliyi ve önlemlerini anla (checksec), bir bellek bozulması ilkeli bul, PIE/ASLR'yi aşmak için adresleri sızdır ve ilkeli ROP, GOT/kanca üzerine yazma ya da shellcode ile kontrol akışına çevir. Modern exploit'ler bir one_gadget'a ya da system('/bin/sh')'a ulaşmak için bir sızıntıyı keyfi yazmayla zincirler.",
+  "detection": "checksec çalıştır, ardından çökmeler için fuzz'la/izle; pwndbg/GEF'te yeniden üret ve kontrollü verinin bir işaretçiye ya da yığına nerede ulaştığını incele.",
+  "ctf_tips": "CTF pwn'ın tanımlayıcı döngüsü: yerel ikili + uzak servis; önce libc'yi sızdıran, sonra ./flag'i okumak için kabuk açan bir pwntools betiği yaz. Çalışan bir libc veritabanını ve one_gadget'ı elinin altında tut."
+ },
+ "race-condition": {
+  "root_cause": "Doğruluk eşzamanlı işlemlerin göreli zamanlamasına bağlıdır; onları araya sokan bir saldırgan geçersiz bir duruma ulaşır. TOCTOU yarışları bir kaynağı kontrol etmek ile kullanmak arasındaki boşluğu istismar eder. Kök neden, paylaşılan durumda atomik olmayan kontrol-sonra-işle akışıdır.",
+  "exploitation": "Saldırgan, kaynağı pencere içinde değiştirirken işlemi tekrar tekrar tetikler: access() ile open() arasında bir dosyayı sembolik bağlantıyla değiştirmek ya da bir bakiyeyi iki kez harcamak için iki isteği yarıştırmak. Çekirdekteki çift okuma (double-fetch) yarışları, kullanıcı belleğinin iki okuması arasında bir değeri değiştirir. Başarı çoğu zaman pencereyi yakalamak için binlerce deneme gerektirir.",
+  "detection": "Dosyalarda, bakiyelerde ya da durumda, özellikle zamanlaması kullanıcının kontrolünde olan kontrol-sonra-kullan akışlarını ara. İşlemi eşzamanlı olarak zorla ve tutarsız sonuçları izle.",
+  "ctf_tips": "pwn (çekirdek/SUID), web (çift harcama, kupon tekrarı) ve dosya sistemi görevlerinde görülür. Yarışı sıkı döngülerle ya da çok iş parçacıklı isteklerle otomatikleştir."
+ },
+ "rce": {
+  "root_cause": "Uzaktan kod çalıştırma, saldırganın hedefte, genellikle ağ üzerinden ve çoğu zaman kimlik doğrulaması olmadan keyfi kod çalıştırdığı etkidir. Kendisi bir hata sınıfı değil; enjeksiyon, serileştirme çözme ya da bellek bozulması gibi bir kök neden hatasıyla ulaşılan bir sonuçtur.",
+  "exploitation": "Saldırgan erişilebilir bir zafiyeti kod çalıştırmaya zincirler, ardından erişimi bir ters ya da web kabuğuyla sabitler ve saldırı sonrası aşamaya geçer. Teknik, altta yatan kusura bağlıdır (şablon/komut/kod enjeksiyonu, gadget zinciri ya da bir bellek bozulması exploit'i).",
+  "detection": "Silaha dönüştürmeden önce kontrollü bir bant dışı geri çağrıyla ya da zararsız bir komutla (id/whoami) doğrula. Erişilebilirliği ve kimlik doğrulama gereksinimlerini kontrol et.",
+  "ctf_tips": "Çoğu saldırı görevinin manşet hedefi. Kök neden hatasını belirle, bir kabuk al, ardından bayrağı bul ve oku; kabuğu erkenden sabitle."
+ },
+ "request-smuggling": {
+  "root_cause": "Çelişen Content-Length ve Transfer-Encoding işleyişi nedeniyle ön uç ve arka uç bir HTTP isteğinin nerede bittiği konusunda anlaşamaz. Kök neden, vekil zincirindeki birbirinin aynı olmayan ayrıştırmadır.",
+  "exploitation": "Saldırgan belirsiz bir istek hazırlar; ön uç bir istek, arka uç iki istek görür ve artan baytlar bir sonraki istemcinin isteğinin önüne eklenir. Bu, istek ele geçirmeye, önbellek zehirlemeye, kimlik bilgisi yakalamaya ve ön uç güvenlik denetimlerinin atlatılmasına imkân verir. CL.TE, TE.CL ve TE.TE temel varyantlardır.",
+  "detection": "Zamanlamaya dayalı CL.TE/TE.CL yoklamaları göndermek için Burp'ün HTTP Request Smuggler'ını kullan; gecikmeli bir yanıt senkron kaybını gösterir. Gerçek kullanıcıları zehirlememek için dikkatle doğrula.",
+  "ctf_tips": "Klasik CTF'te seyrektir ama önünde bir vekil bulunan ileri düzey web görevlerinde görülür; bayrağa giden yol bir admin isteğini ele geçirmek ya da önbelleğe alınmış bir yanıtı zehirlemektir."
+ },
+ "reverse": {
+  "root_cause": "Tersine mühendislik, derlenmiş ya da gizlenmiş koddan bir programın mantığını, gizli verisini ya da kontrollerini geri çıkarır. İfşanın kök nedeni, dağıtılan ikililerin okunabilmesidir; sırlar ve algoritmalar onların içinde güvende değildir.",
+  "exploitation": "Analist ikiliyi ön değerlendirmeden geçirir (file, strings, imports), ardından hedef fonksiyonu anlamak için Ghidra ya da IDA'da disassemble/decompile eder ve davranışı doğrulamak ve girdi kısıtlarını çözmek için dinamik analiz (gdb, Frida) ya da sembolik yürütme (angr) kullanır. Analiz karşıtı önlemler (paketleme, gizleme) önce çözülür.",
+  "detection": "Yapı için statik başla, doğrulamak için dinamiğe geç; karşılaştırmaya bir kesme noktası koyup beklenen değeri oku ya da girdiyi angr'a çözdür.",
+  "ctf_tips": "Görevler bir ikili verir (crackme, VM, keygen). Bayrağı kilitleyen kontrolü bul, ardından ya beklenen girdiyi oku ya da onu üretmek için algoritmayı yeniden kur."
+ },
+ "sandbox-escape": {
+  "root_cause": "Kod, onu sınırlamak için tasarlanmış bir yalıtım sınırından kurtulur: bir dil yorumlayıcısı sandbox'ı, tarayıcı render süreci, konteyner, VM ya da seccomp hapsi. Kök neden, dışarıya erişilebilir bir ilkel bırakan eksik bir sınırdır.",
+  "exploitation": "Saldırgan sandbox'ın ötesine uzanan izinli bir ilkel bulur: bir Python hapsinde filtrelenmemiş bir yerleşik fonksiyon ya da öznitelik, seccomp filtresinin izin verdiği bir sistem çağrısı, bir konteynerde paylaşılan bir ana makine kaynağı ya da bir VM'de emüle edilen aygıt hatası. Bunu daha geniş bağlamda kod çalıştırmak ya da kaynaklara erişmek için kullanır.",
+  "detection": "Sandbox'ın tam olarak neye izin verdiğini haritala (yerleşikler, sistem çağrıları, bağlamalar, aygıtlar) ve dışarıya giden tek izinli yolu ara. seccomp için filtreyi seccomp-tools ile dök.",
+  "ctf_tips": "Pyjail'ler, seccomp 'ORW' pwn görevleri, konteyner kaçışı ve tarayıcı render kaçışı görevleri. Bayrak hapsin dışındadır; bulmaca, ona ulaşan en küçük izinli ilkeldir."
+ },
+ "sqli": {
+  "root_cause": "Kullanıcı girdisi bir SQL ifadesine eklenir; böylece saldırganın verisi bir değer olarak değil, sorgu sözdizimi olarak ayrıştırılır. Kök neden, parametre bağlamak yerine sorguları dizge birleştirerek kurmaktır.",
+  "exploitation": "Saldırgan önce bir tırnakla sorguyu bozup bir hata ya da davranış değişikliği gözleyerek enjekte edilebilir bir parametre bulur. Ardından sütunların sayısını ve tiplerini belirler (ORDER BY / UNION SELECT), information_schema'dan şemayı çıkarır ve veriyi döker. Kör durumlar, istek başına bir bit olacak şekilde boolean ya da zamana dayalı çıkarımla çözülür; bazı motorlar dosya okuma/yazmaya ya da RCE'ye giden yığılmış sorgulara (stacked queries) da izin verir.",
+  "detection": "Her parametreyi tırnaklar, yorumlar ve boolean çiftleriyle (1=1'e karşı 1=2) fuzz'la; yanıtları ve süreleri izle. sqlmap bunu GET/POST/başlıklar/çerezler genelinde otomatikleştirir.",
+  "ctf_tips": "Görevler bir giriş ya da arama kutusu verir; bayrak genellikle bir users ya da flag tablosundaki bir satırdır. Anahtar kelimeleri gizlemeye zorlayan WAF filtrelerine ve yükün sonraki bir sayfada tetiklendiği ikinci dereceden (second-order) enjeksiyona dikkat et."
+ },
+ "ssrf": {
+  "root_cause": "Sunucu, hedefi kısıtlamadan kullanıcı girdisinden türetilen bir URL'yi çeker; güvenilen sunucunun nereye bağlanacağını saldırgan seçer. Kök neden, kullanıcının verdiği bir konumu güvenli saymaktır.",
+  "exploitation": "Saldırgan, sunucunun görebildiği ama kendisinin göremediği servislere ulaşmak için iç ya da meta veri URL'leri verir. Klasik hedef, IAM kimlik bilgilerini çalmak için bulut meta veri uç noktasıdır (169.254.169.254); diğer kullanımlar iç yönetim panellerini, gopher:// üzerinden Redis'i vurmak ya da iç ağda port taraması yapmaktır. Kör SSRF bant dışı bir collaborator ile doğrulanır.",
+  "detection": "Parametreyi bir interactsh/collaborator ana makinesine yönlendir ve sunucunun geri çağrısını bekle. Atlatmaları dene: alternatif IP kodlamaları, DNS rebinding ve iç adrese yönlendirme.",
+  "ctf_tips": "SSRF görevleri, bayrağı tutan ve yalnızca içeriden erişilen bir servise ulaşmayı ödüllendirir. http://127.0.0.1%23@allowed ya da ondalık/sekizlik IP'ler gibi hilelerle aşman gereken URL ayrıştırıcı filtreleri bekle."
+ },
+ "ssti": {
+  "root_cause": "Kullanıcı girdisi, sonradan değerlendirilen sunucu tarafı bir şablona eklenir; girdi, motorun nesne modeline erişimi olan şablon koduna dönüşür. Kök neden, kullanıcı verisini şablon kaynağı olarak işlemektir.",
+  "exploitation": "Saldırgan, motoru tanımlamak için bir aritmetik yoklamayla ({{7*7}} -> 49) enjeksiyonu doğrular, ardından tehlikeli çağrılabilirlere ulaşmak için nesne grafiğinde ilerler: Jinja2'de bir dizgenin sınıfından __mro__/__subclasses__ üzerinden subprocess'e ya da os'a kadar. Son payload işletim sistemi komutları çalıştırır ya da dosya okur. Farklı motorların (Twig, Freemarker, Velocity) kendi kaçış gadget'ları vardır.",
+  "detection": "Motora özel matematik ve sözdizimi yoklamaları gönder ve işlenmiş çıktıyı karşılaştır. SSTImap/tplmap motorun parmak izini çıkarır ve kaçışı otomatikleştirir.",
+  "ctf_tips": "Python/PHP web görevlerinde yaygındır. {{7*7}} testi imza hamledir; bayrağa giden yol neredeyse her zaman bir dosyayı okumak için komut çalıştırmaktır."
+ },
+ "stego": {
+  "root_cause": "Steganografi veriyi medyanın (görüntüler, ses, video, belgeler) içine gizler; ilgili ayrıştırıcı hataları bu dosyaları yanlış işler. Kök neden, bir biçimdeki kullanılmayan kapasitenin bir yükü görünmeden taşıyabilmesidir.",
+  "exploitation": "Analist meta veriyi ve yapıyı inceler (exiftool, binwalk), ardından kanal ve bit düzeyinde gizlemeyi test eder (LSB için zsteg, gömülü/parolalı veri için steghide/stegseek, ses için spektrogramlar). Geçerli bir görüntü sonu işaretinden sonra eklenmiş veri ve çok dilli (polyglot) dosyalar yaygın hilelerdir.",
+  "detection": "Biçimi adım adım incele: meta veri, sondaki baytlar, bit düzlemleri, renk kanalları, ardından ses spektrogramı. Parolayla korunan yükler için bir kelime listesiyle steghide/stegseek dene.",
+  "ctf_tips": "Pikselleri, meta verisi, sona eklenmiş baytları ya da ses spektrumu bayrağı gizleyen bir medya dosyası. Tek bir araç yok; okunabilir bir şey çıkana kadar araç setini yöntemli biçimde uygula."
+ },
+ "type-confusion": {
+  "root_cause": "Kod bir nesneyi gerçek tipinden farklı bir tip olarak yorumlar; alanlar, boyutlar ve metot tabloları uyuşmaz. Kök neden, JIT derleyicilerinde ve union'larda yaygın olan, kontrol edilmeyen ya da yanlış daraltılmış bir tip varsayımıdır.",
+  "exploitation": "JavaScript motorlarında saldırgan nesne şekillerini manipüle eder; JIT bir tipi varsayan kod üretirken çalışma ortamı başka bir tip tutar ve arka depoda sınır dışı erişim oluşur. Bu, addrof/fakeobj ilkellerine, ardından keyfi okuma/yazmaya ve sonunda render sürecinde shellcode çalıştırmaya dönüştürülür.",
+  "detection": "Motorların farksal ve kapsam güdümlü fuzzing'i ile JIT tip spekülasyonu ve geri çekilme (bailout) mantığının denetimi. Çökmeler, saldırganın ölçeklediği ofsetlerde erişimler gösterir.",
+  "ctf_tips": "Tarayıcı istismarı görevlerinin kalbi. Bir hatanın sonradan eklendiği yamalı bir motor bekle; addrof/fakeobj kur, keyfi okuma/yazma al, ardından shellcode'a kaç."
+ },
+ "use-after-free": {
+  "root_cause": "Belleğe serbest bırakıldıktan sonra erişilir; bir işaretçi yeniden kullanılmış olabilecek bir ayırmaya başvurur. Kök neden, sallanan bir başvuru bırakan yaşam süresi/sahiplik hatasıdır.",
+  "exploitation": "Saldırgan bir nesneyi serbest bırakır, serbest kalan bloğu aynı boyutta kontrollü bir ayırmayla geri alır (heap düzenleme) ve ardından eskimiş kullanımı tetikler; program saldırganın verisi üzerinde çalışır. Tarayıcılarda ve çekirdeklerde bu, tür karışıklığı ve bir okuma/yazma ilkeli verir; bir sızıntıyla birleşince ASLR'yi aşar ve kod çalıştırmaya ulaşır.",
+  "detection": "AddressSanitizer heap-use-after-free'yi ayırma/serbest bırakma yığınlarıyla birlikte kesin olarak işaretler. ASan ile fuzzing standart keşif yöntemidir.",
+  "ctf_tips": "Heap odaklı pwn ve tarayıcı görevleri. Nesneni boşluğun üzerine yerleştirmek için tcache/fastbin yeniden kullanımını öğren; exploit genellikle bir fonksiyon işaretçisini ya da vtable'ı ele geçirir."
+ },
+ "weak-crypto": {
+  "root_cause": "Kriptografi ilkel, kip ya da parametre seçimiyle bozulur: eskimiş özetler/şifreler, ECB kipi, sabit ya da tekrar kullanılan IV/nonce'lar, yetersiz rastgelelik ya da eksik kimlik doğrulama. Kök neden kriptografinin yanlış kullanımı ya da eksik tanımlanmasıdır.",
+  "exploitation": "Saldırgan belirli zayıflığı istismar eder: öngörülebilir bir RNG'den token sahtelemek, ECB'den düz metin yapısını kurtarmak, kimlik doğrulamasız CBC'ye karşı bit çevirmek, hızlı/tuzsuz parola özetlerini kırmak ya da doğrulaması kusurlu imzaları sahtelemek. Akış şifrelerinde ve GCM'de nonce tekrarı anahtar akışını ya da kimlik doğrulama anahtarını sızdırır.",
+  "detection": "Algoritmaların, kiplerin, anahtar/nonce yönetiminin ve RNG kaynaklarının envanterini çıkar. testssl.sh TLS'i denetler; uygulama kriptosu için ECB kalıplarını, sabit IV'leri ve Math.random token'larını gözden geçir.",
+  "ctf_tips": "Kripto görevleri böyle tek bir kusur üzerine kurulur: nonce tekrarı, ECB kes-yapıştır, padding oracle ya da kötü bir RNG. Yanlış kullanımı tanı, ardından anahtarı ya da düz metni kurtarmak için eşleşen saldırıyı uygula."
+ },
+ "web": {
+  "root_cause": "Web güvenliği, HTTP uygulamalarındaki, API'lerdeki ve yığınlarındaki zafiyetleri kapsar: hazırlanmış isteklerle ulaşılan enjeksiyon, bozuk erişim kontrolü, SSRF, istek işleme ve mantık kusurları. Ortak kök neden, istemcinin kontrol ettiği girdiye güvenmektir.",
+  "exploitation": "Yöntem önce-haritala-sonra-saldır şeklindedir: rotaları, parametreleri ve teknolojileri numaralandır; yığının parmak izini çıkar; ardından her girdiyi ilgili sınıf için yokla. İlkeller zincirlenir (ör. SSRF'ten meta veriye ve bulut ele geçirmeye ya da yüklemeden RCE'ye). İşi elle kurcalama için bir vekil (Burp) ve keşif için fuzzer'lar (ffuf) yürütür.",
+  "detection": "İçeriği tara ve kaba kuvvetle keşfet, ardından her parametreyi, başlığı ve çerezi fuzz'la; yanıtları ve süreleri karşılaştır. nuclei bilinen CVE'leri doğrular.",
+  "ctf_tips": "En büyük CTF kategorisi. Yığını belirle, amaçlanan hata sınıfını bul ve bayrağı (bir dosya, bir ortam değişkeni ya da yalnızca adminin görebildiği bir kayıt) okumak için ilkelleri zincirle."
+ },
+ "windows-privesc": {
+  "root_cause": "Windows'ta yerel yetki yükseltme, düşük yetkili bir kullanıcıdan SYSTEM'e ya da yöneticiye geçer. Kök neden zayıf bir izin, ele geçirilebilir bir yol ya da kötüye kullanılabilir bir yetki token'ıdır.",
+  "exploitation": "Vektörler arasında tırnaksız servis yolları, zayıf servis/kayıt defteri izinleri, DLL arama sırası ele geçirme, AlwaysInstallElevated, token taklidi (SeImpersonatePrivilege'ı kötüye kullanan Potato ailesi) ve zafiyetli imzalı sürücüler (BYOVD) var. Saldırgan numaralandırır, bir vektör seçer ve SYSTEM olarak çalıştırır.",
+  "detection": "WinPEAS/PrivescCheck/Seatbelt çalıştır; servis ve kayıt defteri ACL'lerini, yazılabilir yolları ve sahip olunan yetkileri LOLBAS'a karşı gözden geçir.",
+  "ctf_tips": "Windows ve AD makinelerinde yaygındır. Bir servis hesabında SeImpersonatePrivilege neredeyse her zaman SYSTEM'e giden bir Potato/PrintSpoofer demektir; aksi halde servis ve DLL yanlış yapılandırmalarını avla."
+ },
+ "xss": {
+  "root_cause": "Güvenilmeyen veri, bağlamına uygun kodlama yapılmadan bir HTML yanıtına (ya da DOM'a) yerleştirilir; tarayıcı onu işaretleme ya da betik olarak ayrıştırır. Saklanan, yansıtılan ve DOM tabanlı varyantlar yalnızca verinin nerede saklandığı ve yansıtıldığı konusunda farklıdır.",
+  "exploitation": "Saldırgan girdiyi geri yansıtan bir hedef nokta (sink) bulur, HTML/JS bağlamını belirler ve o bağlamdan kaçan bir payload enjekte eder. Betik bundan sonra kurbanın kökeni ve oturumuyla çalışır: DOM'u okuyabilir, çerezleri/token'ları çalabilir, kimliği doğrulanmış istekler yapabilir ya da BeEF tarzı bir kanca yerleştirebilir. DOM XSS, istemci JS'inde kaynakların (location.hash) hedef noktalara (innerHTML) kadar izlenmesiyle bulunur.",
+  "detection": "Benzersiz bir işaretleyici enjekte et; yanıt kaynağında ve canlı DOM'da kodlanmadan yansıyıp yansımadığına bak. dalfox ve XSStrike bağlam tespitini ve payload mutasyonunu otomatikleştirir.",
+  "ctf_tips": "Web görevlerinde çoğu zaman URL'ni ziyaret eden bir admin botu bulunur; amaç adminin çerezini sızdırmak ya da bir işlemi tetiklemektir. Bir atlatma bulmaya zorlayan CSP bekle (JSONP uç noktası, unsafe-inline boşluğu, DOM clobbering)."
+ },
+ "xxe": {
+  "root_cause": "Bir XML ayrıştırıcı, belgenin DTD'sinde tanımlanan dış varlıkları çözer ve saldırganın yerel dosyalara ya da uzak URL'lere başvurmasına izin verir. Kök neden, güvenilmeyen XML'de dış varlık işlemeyi açık bırakmaktır.",
+  "exploitation": "Saldırgan, bir dosyaya ya da URL'ye işaret eden dış varlık tanımlayan bir DOCTYPE içeren XML gönderir, ardından içeriği yanıtta görünsün diye gövdede ona başvurur. Çıktı yansıtılmıyorsa, bant dışı bir DTD veriyi saldırganın sunucusuna sızdırır ya da bir parametre varlığı hatası dosya içeriğini hata mesajında açığa çıkarır. Etkisi dosya okuma, SSRF ve bazen DoS (billion laughs) ya da expect:// ile RCE'dir.",
+  "detection": "Zararsız bir dış varlık gönder ve dosya içeriklerinin ya da bant dışı bir geri çağrının görünüp görünmediğine bak. XML, SVG, SOAP, SAML ya da DOCX/XLSX kabul eden her uç nokta adaydır.",
+  "ctf_tips": "XML/SVG ayrıştıran dosya yükleme ya da API uç noktalarını ara. Bayrak genellikle diskte bir dosyadır; kör varyantlar kendi makinende barındırılan bir dış DTD gerektirir."
+ }
+}

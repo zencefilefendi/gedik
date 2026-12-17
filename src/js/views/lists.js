@@ -1,7 +1,7 @@
 import { practiceBox } from "./learn.js";
 // List ("see all"), browse (all categories), category page, search, library.
 
-import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtCompact, cat, store, parseHash, openUrl, t, N_ } from "../core.js";
+import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtCompact, cat, store, parseHash, openUrl, t, N_, localPrimer } from "../core.js";
 import {
   infiniteTracks, filterBar, wireFilters, wireCards, gradient, card, cover, shelf, wireRows, trackTable, catArt,
 } from "../ui.js";
@@ -68,7 +68,7 @@ export async function category({ view, params, query, isCurrent }) {
   const f = { category: slug, sort: query.get("sort") || "heat" };
   view.className = "view flush";
   view.style.setProperty("--h", `hsl(${k.hue} 60% 45%)`);
-  const p = data.primer;
+  const p = localPrimer(data.primer);
   view.innerHTML = String(html`
     <div class="hero">
       <div class="bg" style="background:${gradient(k.hue, 46, 12)}"></div>

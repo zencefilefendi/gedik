@@ -51,10 +51,15 @@ data = dict(
                       ai_provider="anthropic", ai_model="", ai_key_set=False, github_token_set=False, vt_key_set=False, cvedetails_key_set=False,
                       ai_auto=True, ai_auto_count=12, auto_sync_hours=12, data_dir="~/Library/Application Support/io.github.zencefilefendi.gedik"),
     categories=cats, stats=stats, home=home, sync_status=dict(running=False, log=[], errors=[]), library=dict(saved=[], notes=[], history=[]))
-# Category page (web) for previews of #/c/web.
-web = next(c for c in cats if c["slug"] == "web")
-data["category"] = dict(category=web, stats=dict(total=web["count"], kev=web["kev"], exploits=0, msf=0, this_year=0),
-                        primer=None, products=[], featured=home["shelves"][2]["items"][:8])
+# Category page for previews of #/c/<slug>: SQL injection, with its primer
+# read from playbook.rs (the stub serves the same page for any slug).
+pb = (ROOT / "src-tauri/src/playbook.rs").read_text()
+m = re.search(r'primer!\("sqli",\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"\)', pb)
+un = lambda t: json.loads('"' + t + '"')
+primer = dict(slug="sqli", root_cause=un(m[1]), exploitation=un(m[2]), example=un(m[3]), detection=un(m[4]), ctf_tips=un(m[5]))
+sqli = next(c for c in cats if c["slug"] == "sqli")
+data["category"] = dict(category=sqli, stats=dict(total=sqli["count"], kev=sqli["kev"], exploits=0, msf=0, this_year=0),
+                        primer=primer, products=[], featured=home["shelves"][2]["items"][:8])
 data["list"] = dict(rows=home["shelves"][0]["items"], total=len(home["shelves"][0]["items"]))
 
 # Optional demo project: SCAN_JSON is `gedik scan <file> --json` output.

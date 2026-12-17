@@ -10,13 +10,15 @@ export const listen = (ev, cb) => T.event.listen(ev, cb);
 const LANGS = ["en", "tr"];
 let LANG = "en";
 let CATALOG = {};
-let CAT_NAMES = {}; // slug -> { name, tagline } in the UI language
+let CAT_NAMES = {}; // slug -> { name, tagline, description } in the UI language
+let PRIMERS = {}; // slug -> { root_cause, exploitation, detection, ctf_tips }
 export async function initI18n(pref) {
   const sys = (navigator.language || "en").toLowerCase().startsWith("tr") ? "tr" : "en";
   LANG = LANGS.includes(pref) ? pref : sys;
   document.documentElement.lang = LANG;
   const load = (f) => fetch(`i18n/${f}`).then((r) => r.json()).catch(() => ({}));
-  [CATALOG, CAT_NAMES] = LANG === "en" ? [{}, {}] : await Promise.all([load(`${LANG}.json`), load(`${LANG}.categories.json`)]);
+  [CATALOG, CAT_NAMES, PRIMERS] = LANG === "en" ? [{}, {}, {}]
+    : await Promise.all([load(`${LANG}.json`), load(`${LANG}.categories.json`), load(`${LANG}.primers.json`)]);
 }
 export const lang = () => LANG;
 
@@ -141,6 +143,8 @@ export async function loadCategories() {
 export const cat = (slug) => store.catMap.get(slug);
 /** A category object with its name and tagline in the UI language. */
 export const localCat = (c) => (c && CAT_NAMES[c.slug] ? { ...c, ...CAT_NAMES[c.slug] } : c);
+/** A bug-class primer in the UI language (the code example stays as it is). */
+export const localPrimer = (p) => (p && PRIMERS[p.slug] ? { ...p, ...PRIMERS[p.slug] } : p);
 
 // ---------------------------------------------------------------- toast / modal / clipboard
 let toastT;
