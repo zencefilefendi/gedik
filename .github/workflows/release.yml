@@ -7,7 +7,14 @@ name: release
 on:
   push:
     tags: ["v*"]
+  # Re-run a release by hand: gh workflow run release.yml --ref v0.11.0
+  # (add -f macos_hosted=true when the Mac runner is off).
   workflow_dispatch:
+    inputs:
+      macos_hosted:
+        description: Build macOS on a GitHub-hosted runner instead of the maintainer's Mac
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,9 +30,13 @@ jobs:
             args: ""
           - platform: windows-latest
             args: ""
+          # The maintainer's Apple Silicon Mac (scripts/mac-runner): hosted
+          # macOS runners were often not available at all. Its job-started
+          # guard accepts only this workflow at a v* tag.
           - platform: macos-latest
             args: "--target universal-apple-darwin"
-    runs-on: ${{ matrix.platform }}
+            runner: [self-hosted, macOS, ARM64, gedik-release]
+    runs-on: ${{ (matrix.platform == 'macos-latest' && !inputs.macos_hosted && matrix.runner) || matrix.platform }}
     steps:
       - uses: actions/checkout@v5
 

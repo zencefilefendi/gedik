@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Releases: the macOS build runs on the maintainer's Mac (a self-hosted
+  runner, `scripts/mac-runner`) instead of GitHub's hosted macOS runners,
+  which often never started. A guard on the Mac accepts only `release.yml`
+  at a `v*` tag, so pull requests can never run code there;
+  `gh workflow run release.yml --ref vX -f macos_hosted=true` falls back to
+  a hosted runner.
+
 ## 0.10.0 — 2026-12-17
 
 - Numbers follow the interface language everywhere: in Turkish decimals use
