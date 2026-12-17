@@ -421,7 +421,7 @@ fn import_file(ctx: &Ctx, path: &std::path::Path, label: &str) -> Result<(usize,
             }
         }
         let _ = batch.tick();
-        if n % 5000 == 0 && n > 0 {
+        if n.is_multiple_of(5000) && n > 0 {
             ctx.report("NVD", &format!("{label} — {n} CVEs parsed"), -1.0);
         }
     };

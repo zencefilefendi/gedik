@@ -212,7 +212,7 @@ impl<'c> Batch<'c> {
     }
     pub fn tick(&mut self) -> Result<()> {
         self.n += 1;
-        if self.n % self.every == 0 {
+        if self.n.is_multiple_of(self.every) {
             self.conn.execute_batch("COMMIT; BEGIN")?;
         }
         Ok(())

@@ -870,10 +870,9 @@ pub fn run() {
                 home_cache: Mutex::new(None),
             });
             // Background auto-sync: first run, or when the data is stale.
-            let stale = chrono::DateTime::parse_from_rfc3339(&last_sync)
-                .map(|t| (chrono::Utc::now() - t.with_timezone(&chrono::Utc)).num_hours() >= hours)
-                .unwrap_or(true);
-            if hours > 0 && stale {
+            let (due, why) = sync::auto_sync_due(&last_sync, hours, chrono::Utc::now());
+            eprintln!("gedik: automatic sync {}: {why}", if due { "starting" } else { "not needed" });
+            if due {
                 let h = app.handle().clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(3));

@@ -58,6 +58,21 @@ pub fn options_from_settings(conn: &Connection, force_full: bool) -> Options {
 }
 
 /// Run a complete sync. `emit` is called on every progress change.
+/// Should the app start a sync on launch? `last_sync` is RFC 3339 (empty or
+/// unreadable = never synced); `hours` is the setting, 0 = never automatically.
+pub fn auto_sync_due(last_sync: &str, hours: i64, now: chrono::DateTime<chrono::Utc>) -> (bool, String) {
+    if hours <= 0 {
+        return (false, "automatic sync is off".into());
+    }
+    match chrono::DateTime::parse_from_rfc3339(last_sync) {
+        Ok(t) => {
+            let age = (now - t.with_timezone(&chrono::Utc)).num_hours();
+            (age >= hours, format!("last sync {age} h ago, threshold {hours} h"))
+        }
+        Err(_) => (true, format!("no usable last sync time ({last_sync:?})")),
+    }
+}
+
 pub fn run(
     db_path: &std::path::Path,
     cache: &std::path::Path,
@@ -67,6 +82,13 @@ pub fn run(
     emit: &(dyn Fn(&Status) + Send + Sync),
 ) -> Result<()> {
     std::fs::create_dir_all(cache)?;
+    // One sync at a time across processes (the app, `gedik sync` from cron…):
+    // two writers would interleave deletes and inserts of the same feeds.
+    // The OS releases the lock when this process ends, even if it is killed.
+    let lock = std::fs::File::create(cache.join("sync.lock"))?;
+    if let Err(std::fs::TryLockError::WouldBlock) = lock.try_lock() {
+        return Err(anyhow::anyhow!("another sync is already running (the app or `gedik sync`)"));
+    }
     let conn = db::open(db_path)?;
     if opts.force {
         db::clear_feed_meta(&conn)?;
@@ -549,5 +571,39 @@ mod tests {
         assert_eq!(short_cwe("Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"), "SQL Injection");
         assert_eq!(short_cwe("Use After Free"), "Use After Free");
         assert_eq!(short_cwe("Improper Input Validation"), "Improper Input Validation");
+    }
+}
+
+#[cfg(test)]
+mod auto_sync_tests {
+    use super::auto_sync_due;
+
+    #[test]
+    fn decides_from_age_and_setting() {
+        let now = chrono::DateTime::parse_from_rfc3339("2026-12-16T15:38:00Z").unwrap().with_timezone(&chrono::Utc);
+        assert!(!auto_sync_due("2026-12-16T13:27:50Z", 12, now).0);
+        assert!(auto_sync_due("2026-12-16T03:27:50Z", 12, now).0);
+        assert!(auto_sync_due("", 12, now).0);
+        assert!(auto_sync_due("garbage", 12, now).0);
+        assert!(!auto_sync_due("", 0, now).0);
+        assert!(auto_sync_due("2026-12-16T13:27:50Z", 1, now).0);
+    }
+
+    #[test]
+    fn second_sync_is_refused_while_one_holds_the_lock() {
+        let dir = std::env::temp_dir().join(format!("gedik-lock-{}", std::process::id()));
+        let cache = dir.join("cache");
+        std::fs::create_dir_all(&cache).unwrap();
+        // Another process (here: another handle) holds the sync lock.
+        let held = std::fs::File::create(cache.join("sync.lock")).unwrap();
+        held.try_lock().unwrap();
+        let status: super::Shared = std::sync::Arc::new(std::sync::Mutex::new(super::Status::default()));
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let opts = super::Options { full: false, force: false, osv: vec![] };
+        let err = super::run(&dir.join("t.db"), &cache, opts, &status, &cancel, &|_| {}).unwrap_err();
+        assert!(err.to_string().contains("another sync"), "{err}");
+        assert!(!dir.join("t.db").exists(), "refused before touching the database");
+        drop(held);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -4,7 +4,7 @@ version = "0.5.0"
 description = "Gedik: an offline-first desktop library of every public vulnerability, exploit and patch, for CTF players and pentesters."
 authors = ["zencefilefendi"]
 edition = "2021"
-rust-version = "1.77"
+rust-version = "1.89"
 
 [lib]
 name = "gedik_lib"

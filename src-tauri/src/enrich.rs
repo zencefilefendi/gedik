@@ -186,7 +186,7 @@ fn texts(list: &Value) -> Vec<String> {
     list.as_array()
         .map(|a| {
             a.iter()
-                .filter(|d| d["lang"].as_str().map_or(true, |l| l.starts_with("en")))
+                .filter(|d| d["lang"].as_str().is_none_or(|l| l.starts_with("en")))
                 .filter_map(|d| d["value"].as_str().map(|s| s.trim().to_string()))
                 .filter(|s| !s.is_empty())
                 .collect()
