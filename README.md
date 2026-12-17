@@ -96,6 +96,8 @@ The same check runs in a terminal or CI:
 gedik scan package-lock.json                  # table of findings
 gedik scan Cargo.lock --json                  # machine-readable report
 gedik scan go.sum --sarif > gedik.sarif        # SARIF 2.1.0 for GitHub code scanning
+gedik scan-db scan.db                          # the 8 MB (xz) slice of the library a scan needs, for CI
+gedik scan Cargo.lock --library scan.db        # scan with it (or GEDIK_LIBRARY=scan.db)
 gedik scan sbom.cdx.json --fail-on high       # exit 3 on critical/high or anything exploited
 ```
 

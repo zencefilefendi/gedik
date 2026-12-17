@@ -16,6 +16,7 @@ mod menu;
 mod app;
 mod sarif;
 mod scan;
+mod scandb;
 mod secrets;
 mod sync;
 mod taxonomy;

@@ -108,5 +108,8 @@
  "Indexing": "İndeksleme",
  "Done": "Bitti",
  "Finished with warnings": "Uyarılarla bitti",
- "Unknown stack": "Bilinmeyen proje"
+ "Unknown stack": "Bilinmeyen proje",
+ "no library at {}": "{0} konumunda kütüphane yok",
+ "the library has no package advisories: sync with at least one OSV ecosystem first": "kütüphanede paket bülteni yok: önce en az bir OSV ekosistemiyle eşitle",
+ "cannot open the library read-only": "kütüphane salt okunur açılamadı"
 }

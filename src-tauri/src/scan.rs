@@ -30,7 +30,7 @@ pub struct Dep {
 }
 
 impl Dep {
-    fn new(ecosystem: &str, name: &str, version: &str) -> Option<Dep> {
+    pub(crate) fn new(ecosystem: &str, name: &str, version: &str) -> Option<Dep> {
         let name = name.trim();
         let version = version.trim().trim_start_matches('=').trim();
         if name.is_empty() || version.is_empty() {

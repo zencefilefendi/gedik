@@ -11,6 +11,11 @@
   --no-default-features` makes a `gedik` with search, show, scan, sync and
   the rest but no window and no GUI libraries (no WebKit/GTK on Linux), for
   CI runners and servers. CI builds and runs it on a bare Ubuntu runner.
+- **Scan library**: `gedik scan-db out.db` writes the part of the library a
+  scan needs (every package range and a card per vulnerability they name):
+  54 MB, 8 MB with xz, instead of 1.8 GB. `gedik scan --library out.db` (or
+  `GEDIK_LIBRARY=out.db` for every reading command) uses it; on five real
+  projects it gives exactly the same report as the full library.
 
 ## 0.8.0 — 2026-12-17
 

@@ -33,11 +33,16 @@ USAGE
                                           recent CISA KEV additions (h, d or w)
   gedik product <vendor> <product> [version] [--json]
                                           versions of a product and what hits them
-  gedik scan <file> [--json] [--fail-on kev|critical|high|any]
+  gedik scan <file> [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]
                                           check a lockfile or SBOM against the library
+  gedik scan-db <out.db>                  write the small library `scan` needs (for CI)
   gedik sync [--full]                     download the feeds (headless)
   gedik reindex                           rebuild categories, ranking and search
   gedik help | version
+
+ENVIRONMENT
+  GEDIK_LIBRARY=<file>   read this library (a full one or a scan-db) instead
+                         of the app's; sync and reindex still write the app's
 
 EXIT CODES
   0 ok · 1 error · 2 sync with warnings · 3 scan threshold hit · 4 unknown id
@@ -68,6 +73,7 @@ pub fn dispatch(args: &[String]) -> Option<i32> {
         "sync" => cmd_sync(rest.iter().any(|a| a == "--full")),
         "reindex" => cmd_reindex(),
         "scan" => cmd_scan(rest),
+        "scan-db" => cmd_scan_db(rest),
         "search" => cmd_search(rest),
         "show" => cmd_show(rest),
         "kev" => cmd_kev(rest),
@@ -153,12 +159,47 @@ fn check_known(opts: &[(&str, &str)], known: &[&str]) -> Result<(), String> {
     }
 }
 
-fn open_library() -> Result<rusqlite::Connection, String> {
-    let path = data_dir().join("gedik.db");
-    if !path.exists() {
-        return Err("no library yet: run `gedik sync` (or open the app) first".into());
+/// The library reading commands use: GEDIK_LIBRARY, else the app's.
+fn library_path() -> std::path::PathBuf {
+    match std::env::var_os("GEDIK_LIBRARY") {
+        Some(p) if !p.is_empty() => p.into(),
+        _ => data_dir().join("gedik.db"),
     }
-    db::open(&path).map_err(|e| format!("cannot open the library: {e}"))
+}
+
+fn open_library() -> Result<rusqlite::Connection, String> {
+    open_library_at(&library_path())
+}
+
+fn open_library_at(path: &std::path::Path) -> Result<rusqlite::Connection, String> {
+    if !path.exists() {
+        return Err(if std::env::var_os("GEDIK_LIBRARY").is_some() || path != data_dir().join("gedik.db") {
+            format!("no library at {}", path.display())
+        } else {
+            "no library yet: run `gedik sync` (or open the app) first".into()
+        });
+    }
+    db::open(path).map_err(|e| format!("cannot open the library: {e}"))
+}
+
+fn cmd_scan_db(args: &[String]) -> i32 {
+    let (pos, opts) = match parse_args(args, &[]) {
+        Ok(x) => x,
+        Err(e) => return fail("scan-db", e),
+    };
+    if let Err(e) = check_known(&opts, &[]) {
+        return fail("scan-db", e);
+    }
+    let Some(out) = pos.first() else {
+        return fail("scan-db", "usage: gedik scan-db <out.db>");
+    };
+    match crate::scandb::export(&library_path(), std::path::Path::new(out)) {
+        Ok(e) => {
+            println!("{out}: {} package ranges, {} vulnerabilities, {:.1} MB", e.ranges, e.vulns, e.bytes as f64 / 1_048_576.0);
+            0
+        }
+        Err(e) => fail("scan-db", format!("{e:#}")),
+    }
 }
 
 fn fail(cmd: &str, e: impl std::fmt::Display) -> i32 {
@@ -523,11 +564,11 @@ fn cmd_sync(full: bool) -> i32 {
 
 /// `gedik scan <file> [--json] [--fail-on kev|critical|high|any]`.
 fn cmd_scan(args: &[String]) -> i32 {
-    let (pos, opts) = match parse_args(args, &["fail-on"]) {
+    let (pos, opts) = match parse_args(args, &["fail-on", "library"]) {
         Ok(x) => x,
         Err(e) => return fail("scan", e),
     };
-    if let Err(e) = check_known(&opts, &["json", "sarif", "fail-on"]) {
+    if let Err(e) = check_known(&opts, &["json", "sarif", "fail-on", "library"]) {
         return fail("scan", e);
     }
     if has(&opts, "json") && has(&opts, "sarif") {
@@ -538,7 +579,7 @@ fn cmd_scan(args: &[String]) -> i32 {
         return fail("scan", "--fail-on takes kev, critical, high or any");
     }
     let Some(file) = pos.first() else {
-        return fail("scan", "usage: gedik scan <lockfile|sbom.json> [--json | --sarif] [--fail-on kev|critical|high|any]");
+        return fail("scan", "usage: gedik scan <lockfile|sbom.json> [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]");
     };
     let content = match std::fs::read_to_string(file) {
         Ok(c) => c,
@@ -548,7 +589,8 @@ fn cmd_scan(args: &[String]) -> i32 {
         Ok(x) => x,
         Err(e) => return fail("scan", e),
     };
-    let conn = match open_library() {
+    let lib = opt(&opts, "library").map(std::path::PathBuf::from).unwrap_or_else(library_path);
+    let conn = match open_library_at(&lib) {
         Ok(c) => c,
         Err(e) => return fail("scan", e),
     };
