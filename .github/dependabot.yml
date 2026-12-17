@@ -1,0 +1,20 @@
+# Weekly update pull requests for the Rust crates and the GitHub Actions
+# used by the workflows. Security fixes arrive as soon as they are published
+# (Dependabot security updates are on for the repository).
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

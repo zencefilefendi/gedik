@@ -1,0 +1,42 @@
+name: Scan result
+description: A finding that should not be there, or one that is missing.
+labels: [scanner]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong
+      options:
+        - A dependency is reported but is not affected (false positive)
+        - A dependency is affected but not reported (false negative)
+        - The fixed version or upgrade plan is wrong
+        - The manifest is not read correctly
+    validations:
+      required: true
+  - type: input
+    id: advisory
+    attributes:
+      label: Advisory
+      description: CVE, GHSA, RUSTSEC, GO, PYSEC… id, if there is one.
+      placeholder: GHSA-xxxx-xxxx-xxxx
+  - type: textarea
+    id: manifest
+    attributes:
+      label: The manifest lines
+      description: The file name and the lines naming the dependency (no need to paste the whole file).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What Gedik says
+      description: Output of `gedik scan <file>` (or a screenshot of Projects).
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Gedik version
+      description: "`gedik --version`, and the library date from Settings → Sync."
+    validations:
+      required: true

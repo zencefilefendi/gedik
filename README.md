@@ -151,6 +151,10 @@ Everything is stored locally: `~/Library/Application Support/io.github.zencefile
 
 NIST NVD (public domain) · CISA KEV (public domain) · FIRST EPSS · Exploit-DB (GPLv2) · Rapid7 Metasploit (BSD) · ProjectDiscovery nuclei-templates (MIT) · nomi-sec PoC-in-GitHub · OSV.dev / GitHub Advisory Database (CC-BY 4.0) · MITRE CWE, CAPEC, ATT&CK (© MITRE, used under their terms of use) · CTID Mappings Explorer (Apache-2.0) · Vulhub (MIT) · cve.org CVE Services. Icons: Lucide (ISC), Simple Icons (CC0). Fonts: Inter, JetBrains Mono (OFL).
 
+## Contributing
+
+Wrong scan results, bugs, translations and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for building and the checks a pull request has to pass. Found a security problem in Gedik itself? Report it privately, as described in [SECURITY.md](SECURITY.md).
+
 ## Credits
 
 Gedik started as a fork of [CVEDeck](https://github.com/HACKER2025998/cvedeck) by HACKER2025998, released under the MIT licence. The original copyright notice is kept in [LICENSE](LICENSE). Development: verify everything with `./scripts/check.sh` before committing. `tools/ui-preview/shoot.sh` renders the frontend in headless Chrome against your own library (the screenshots above were made with it).
