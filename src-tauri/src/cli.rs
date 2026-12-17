@@ -659,6 +659,9 @@ fn print_scan(st: &Style, file: &str, kind: &str, report: &scan::Report) {
             if f.vuln.kev { st.paint("1;31", "  [KEV]") } else { String::new() },
             f.notice.as_ref().map(|n| format!("  [{n}]")).unwrap_or_default(),
         );
+        if !f.symbols.is_empty() {
+            println!("      in {}", crate::sarif::symbol_list(&f.symbols, 3));
+        }
     }
     if s.notices > 0 {
         let names: std::collections::BTreeSet<String> = report.findings.iter().filter(|f| f.is_notice() && !f.unconfirmed).map(|f| format!("{}@{}", f.dep.name, f.dep.version)).collect();

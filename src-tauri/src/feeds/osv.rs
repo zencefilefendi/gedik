@@ -160,20 +160,21 @@ fn import_entry(ctx: &Ctx, v: &Value, eco: &str) -> Result<usize> {
                 first_pkg = pn.clone();
             }
             let notice = a["database_specific"]["informational"].as_str().unwrap_or("").to_string();
+            let symbols = symbols(&a["ecosystem_specific"]);
             let before = pkgs.len();
             for r in a["ranges"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
                 if r["type"].as_str() == Some("GIT") {
                     continue; // commit hashes, not versions
                 }
                 for (intro, fixed) in segments(r["events"].as_array().map(Vec::as_slice).unwrap_or(&[])) {
-                    pkgs.push(Range { ecosystem: pe.clone(), name: pn.clone(), introduced: intro, fixed, versions: String::new(), notice: notice.clone() });
+                    pkgs.push(Range { ecosystem: pe.clone(), name: pn.clone(), introduced: intro, fixed, versions: String::new(), notice: notice.clone(), symbols: symbols.clone() });
                 }
             }
             if pkgs.len() == before {
                 // No usable range: keep the explicit version list when there is one
                 // (an empty list means "unknown", which the scanner reports as such).
                 let versions: Vec<&str> = a["versions"].as_array().map(|l| l.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
-                pkgs.push(Range { ecosystem: pe, name: pn, introduced: String::new(), fixed: String::new(), versions: versions.join(" "), notice });
+                pkgs.push(Range { ecosystem: pe, name: pn, introduced: String::new(), fixed: String::new(), versions: versions.join(" "), notice, symbols });
             }
         }
     }
@@ -232,7 +233,7 @@ fn import_entry(ctx: &Ctx, v: &Value, eco: &str) -> Result<usize> {
             db::upsert_vuln(ctx.conn, &vin)?;
         }
         for r in &pkgs {
-            let range = db::PackageRange { ecosystem: &r.ecosystem, name: &r.name, introduced: &r.introduced, fixed: &r.fixed, versions: &r.versions, notice: &r.notice };
+            let range = db::PackageRange { ecosystem: &r.ecosystem, name: &r.name, introduced: &r.introduced, fixed: &r.fixed, versions: &r.versions, notice: &r.notice, symbols: &r.symbols };
             db::upsert_package(ctx.conn, id, &osv_id, &range)?;
             written += 1;
         }
@@ -249,6 +250,33 @@ struct Range {
     versions: String,
     /// RustSec "informational" kind: unmaintained, unsound or notice.
     notice: String,
+    /// The vulnerable functions, space separated (see `symbols`).
+    symbols: String,
+}
+
+/// The code an advisory names as vulnerable, when it does: Go
+/// (`imports[].path` + `symbols`, as "path.Symbol", or the bare path when
+/// the whole package is affected) and RustSec (`affects.functions`).
+/// Space separated; empty when the advisory does not say.
+fn symbols(es: &Value) -> String {
+    let mut out: Vec<String> = Vec::new();
+    for imp in es["imports"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
+        let Some(path) = imp["path"].as_str() else { continue };
+        let syms: Vec<&str> = imp["symbols"].as_array().map(|l| l.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+        if syms.is_empty() {
+            out.push(path.to_string());
+        } else {
+            out.extend(syms.iter().map(|s| format!("{path}.{s}")));
+        }
+    }
+    for f in es["affects"]["functions"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
+        if let Some(f) = f.as_str() {
+            out.push(f.to_string());
+        }
+    }
+    out.retain(|s| !s.is_empty() && !s.contains(char::is_whitespace));
+    out.dedup();
+    out.join(" ")
 }
 
 /// Split an OSV range's events into (introduced, fixed) segments. A segment
@@ -343,5 +371,18 @@ mod tests {
         assert_eq!(super::cvss3_base("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"), Some(9.8));
         assert_eq!(super::cvss3_base("CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:L"), Some(8.5));
         assert_eq!(super::cvss3_base("CVSS:3.0/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"), Some(8.1));
+    }
+
+    #[test]
+    fn symbols_from_go_and_rustsec() {
+        let go = serde_json::json!({"imports": [
+            {"path": "golang.org/x/net/http2", "symbols": ["Server.ServeConn", "serverConn.serve"]},
+            {"path": "golang.org/x/net/html"}
+        ]});
+        assert_eq!(super::symbols(&go), "golang.org/x/net/http2.Server.ServeConn golang.org/x/net/http2.serverConn.serve golang.org/x/net/html");
+        let rs = serde_json::json!({"affects": {"functions": ["tokio::sync::oneshot::Receiver::close"], "os": [], "arch": []}});
+        assert_eq!(super::symbols(&rs), "tokio::sync::oneshot::Receiver::close");
+        assert_eq!(super::symbols(&serde_json::json!({"affects": {"functions": []}})), "");
+        assert_eq!(super::symbols(&serde_json::Value::Null), "");
     }
 }

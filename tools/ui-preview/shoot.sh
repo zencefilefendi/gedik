@@ -13,9 +13,12 @@ cp -R "$ROOT/src/." "$WORK/"
 # upgrades (public, and it has real findings).
 BIN="$ROOT/src-tauri/target/debug/gedik"
 if [ -x "$BIN" ]; then
-  git -C "$ROOT" show 1ffbc10:src-tauri/Cargo.lock > "$WORK/Cargo.lock"
-  "$BIN" scan "$WORK/Cargo.lock" --json > "$WORK/scan.json" || true
-  export SCAN_JSON="$WORK/scan.json" SCAN_NAME="gedik 0.3.0"
+  # (or your own: SCAN_JSON=<gedik scan … --json output> SCAN_NAME=… shoot.sh)
+  if [ -z "${SCAN_JSON:-}" ]; then
+    git -C "$ROOT" show 1ffbc10:src-tauri/Cargo.lock > "$WORK/Cargo.lock"
+    "$BIN" scan "$WORK/Cargo.lock" --json > "$WORK/scan.json" || true
+    export SCAN_JSON="$WORK/scan.json" SCAN_NAME="gedik 0.3.0"
+  fi
   "$BIN" show CVE-2021-44228 --page-json > "$WORK/vuln.json" 2>/dev/null || true
   export VULN_JSON="$WORK/vuln.json"
 fi

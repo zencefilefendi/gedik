@@ -26,7 +26,7 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
     Ok(conn)
 }
 
-const SCHEMA_VERSION: i64 = 5;
+const SCHEMA_VERSION: i64 = 6;
 
 pub fn init(conn: &Connection) -> Result<()> {
     let v: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -61,6 +61,15 @@ pub fn init(conn: &Connection) -> Result<()> {
         conn.execute_batch(
             "ALTER TABLE packages ADD COLUMN notice TEXT NOT NULL DEFAULT '';
              DELETE FROM feeds_meta WHERE url LIKE '%osv-vulnerabilities%crates.io%';",
+        )
+        .ok();
+    }
+    if v == 5 {
+        // v6 records the vulnerable functions (Go symbols, RustSec
+        // functions) per range: add the column and re-read Go and crates.io.
+        conn.execute_batch(
+            "ALTER TABLE packages ADD COLUMN symbols TEXT NOT NULL DEFAULT '';
+             DELETE FROM feeds_meta WHERE url LIKE '%osv-vulnerabilities%crates.io%' OR url LIKE '%osv-vulnerabilities/Go/%';",
         )
         .ok();
     }
@@ -147,6 +156,7 @@ pub fn init(conn: &Connection) -> Result<()> {
             versions   TEXT NOT NULL DEFAULT '',
             nname      TEXT NOT NULL DEFAULT '',
             notice     TEXT NOT NULL DEFAULT '',
+            symbols    TEXT NOT NULL DEFAULT '',
             PRIMARY KEY (vuln_id, ecosystem, name, advisory, introduced, fixed)
         ) WITHOUT ROWID;
         CREATE INDEX IF NOT EXISTS ix_pkg_match ON packages(ecosystem, nname);
@@ -443,12 +453,14 @@ pub struct PackageRange<'a> {
     pub fixed: &'a str,
     pub versions: &'a str,
     pub notice: &'a str,
+    /// Vulnerable functions, space separated; "" when the advisory names none.
+    pub symbols: &'a str,
 }
 
 pub fn upsert_package(conn: &Connection, vuln_id: &str, advisory: &str, p: &PackageRange) -> Result<()> {
     conn.prepare_cached(
-        "INSERT OR REPLACE INTO packages (vuln_id, ecosystem, name, introduced, fixed, advisory, versions, nname, notice)
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+        "INSERT OR REPLACE INTO packages (vuln_id, ecosystem, name, introduced, fixed, advisory, versions, nname, notice, symbols)
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
     )?
     .execute(params![
         vuln_id,
@@ -459,7 +471,8 @@ pub fn upsert_package(conn: &Connection, vuln_id: &str, advisory: &str, p: &Pack
         advisory,
         p.versions,
         crate::scan::norm_name(p.ecosystem, p.name),
-        p.notice
+        p.notice,
+        p.symbols
     ])?;
     Ok(())
 }

@@ -93,7 +93,19 @@ fn message(f: &Finding) -> String {
     if f.vuln.kev {
         m.push_str(" Exploited in the wild (CISA KEV).");
     }
+    if !f.symbols.is_empty() {
+        m.push_str(&format!(" Vulnerable code: {}.", symbol_list(&f.symbols, 5)));
+    }
     m
+}
+
+/// The first `n` names, then "and N more".
+pub fn symbol_list(symbols: &[String], n: usize) -> String {
+    let mut s = symbols.iter().take(n).cloned().collect::<Vec<_>>().join(", ");
+    if symbols.len() > n {
+        s.push_str(&format!(" and {} more", symbols.len() - n));
+    }
+    s
 }
 
 /// One scanned manifest: its path as given on the command line, its text
@@ -151,7 +163,7 @@ pub fn report(scans: &[Scanned], last_sync: &str) -> Value {
                 "properties": {
                     "package": f.dep.name, "version": f.dep.version, "ecosystem": f.dep.ecosystem,
                     "fixedIn": f.fix, "kev": f.vuln.kev, "epss": f.vuln.epss, "notice": f.notice,
-                    "unconfirmed": f.unconfirmed, "advisories": f.advisories,
+                    "unconfirmed": f.unconfirmed, "advisories": f.advisories, "symbols": f.symbols,
                 },
             })
         })

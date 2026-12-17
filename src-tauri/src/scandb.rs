@@ -36,8 +36,8 @@ pub fn export(library: &Path, out: &Path) -> Result<Exported> {
     let cols = COLS.join(", ");
     conn.execute_batch(&format!(
         "BEGIN;
-         INSERT INTO packages (vuln_id, ecosystem, name, introduced, fixed, advisory, versions, nname, notice)
-           SELECT vuln_id, ecosystem, name, introduced, fixed, advisory, versions, nname, notice FROM src.packages;
+         INSERT INTO packages (vuln_id, ecosystem, name, introduced, fixed, advisory, versions, nname, notice, symbols)
+           SELECT vuln_id, ecosystem, name, introduced, fixed, advisory, versions, nname, notice, symbols FROM src.packages;
          INSERT INTO vulns ({cols}, description)
            SELECT {cols}, substr(description, 1, 260) FROM src.vulns WHERE id IN (SELECT vuln_id FROM src.packages);
          INSERT OR REPLACE INTO settings (key, value)
@@ -73,7 +73,7 @@ mod tests {
             let c = db::open(&lib).unwrap();
             c.execute("INSERT INTO vulns (id, title, severity, cvss, kev, description, refs, source) VALUES ('CVE-1', 'zip slip', 'HIGH', 7.5, 1, ?1, '[\"https://x\"]', 'nvd')", [&"d".repeat(1000)]).unwrap();
             c.execute("INSERT INTO vulns (id, title, source) VALUES ('CVE-2', 'not a package', 'nvd')", []).unwrap();
-            db::upsert_package(&c, "CVE-1", "GHSA-1", &db::PackageRange { ecosystem: "crates.io", name: "zip", introduced: "0", fixed: "2.3.0", versions: "", notice: "" }).unwrap();
+            db::upsert_package(&c, "CVE-1", "GHSA-1", &db::PackageRange { ecosystem: "crates.io", name: "zip", introduced: "0", fixed: "2.3.0", versions: "", notice: "", symbols: "" }).unwrap();
             db::set_setting(&c, "last_sync", "2026-12-17T10:00:00Z").unwrap();
         }
         let e = export(&lib, &out).unwrap();

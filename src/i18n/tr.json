@@ -544,5 +544,7 @@
  "unsound": "güvensiz (unsound)",
  "notice": "duyuru",
  "{n} maintenance notices": "{n} bakım uyarısı",
- "These packages are no longer maintained. That is not a vulnerability by itself, so they are not counted above, but nobody will fix the next one: plan a replacement.": "Bu paketlerin bakımı artık yapılmıyor. Bu tek başına bir zafiyet değil, o yüzden yukarıda sayılmadı; ama bir sonrakini düzelten olmayacak: yerine ne koyacağını planla."
+ "These packages are no longer maintained. That is not a vulnerability by itself, so they are not counted above, but nobody will fix the next one: plan a replacement.": "Bu paketlerin bakımı artık yapılmıyor. Bu tek başına bir zafiyet değil, o yüzden yukarıda sayılmadı; ama bir sonrakini düzelten olmayacak: yerine ne koyacağını planla.",
+ "Vulnerable code": "Zafiyetli kod",
+ "+{n} more": "+{n} tane daha"
 }

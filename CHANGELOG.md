@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Vulnerable functions**: when an advisory names the code that is
+  vulnerable (Go's `imports`/`symbols`, RustSec's `affects.functions`),
+  findings now say so: "Vulnerable code: http2.Server.ServeConn, …" under
+  the package in Projects, an `in …` line in `gedik scan`, `symbols` in
+  JSON and SARIF, and in the SARIF message. If your code never reaches
+  those functions the finding may not apply to you. Library schema v6: the
+  first sync after updating re-reads the Go and crates.io advisories
+  (about 1,900 Go and 470 Rust ranges carry this today).
 - `go.mod`: `replace` directives are applied as Go applies them. A module
   replaced by another module@version is checked at the version that is
   actually built (a `replace` to a patched release no longer reports the

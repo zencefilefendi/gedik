@@ -84,6 +84,16 @@ export async function stacksHome({ view }) {
 // ------------------------------------------------------------------ report
 // RustSec "unmaintained" / "notice" advisories are maintenance notices, not
 // vulnerabilities (scan.rs Finding::is_notice); "unsound" stays a finding.
+// The functions an advisory names as vulnerable (Go symbols, RustSec
+// functions): if the code never calls them, the finding may not apply.
+// Go names lose their module path ("http2.Server.ServeConn"); hover for all.
+const symbols = (f) => {
+  const s = f.symbols || [];
+  if (!s.length) return "";
+  const short = s.map((x) => x.slice(x.lastIndexOf("/") + 1));
+  const more = s.length > 2 ? " " + t("+{n} more", { n: s.length - 2 }) : "";
+  return html`<div class="faint ell" style="font-size:11.5px;max-width:300px" title="${s.join("\n")}">${t("Vulnerable code")}: <span class="mono">${short.slice(0, 2).join(", ")}</span>${more}</div>`;
+};
 const isNotice = (f) => f.notice === "unmaintained" || f.notice === "notice";
 const NOTICE = { unmaintained: N_("unmaintained"), unsound: N_("unsound"), notice: N_("notice") };
 export async function stackPage({ view, params, isCurrent }) {
@@ -105,7 +115,7 @@ export async function stackPage({ view, params, isCurrent }) {
       ${list.map((f) => html`<tr data-vid="${f.vuln.id}">
         <td>${sevBadge(f.vuln.severity, f.vuln.cvss)}</td>
         <td><b class="mono">${f.vuln.id}</b>${f.notice ? html` <span class="tag">${t(NOTICE[f.notice] || f.notice)}</span>` : ""}<div class="muted ell" style="max-width:420px">${f.vuln.title}</div></td>
-        <td><span class="mono">${f.dep.name}</span> <span class="bad-v mono">${f.dep.version}</span><div class="faint" style="font-size:11.5px">${f.dep.ecosystem}</div></td>
+        <td><span class="mono">${f.dep.name}</span> <span class="bad-v mono">${f.dep.version}</span><div class="faint" style="font-size:11.5px">${f.dep.ecosystem}</div>${symbols(f)}</td>
         <td>${f.fix ? html`<span class="fixed-v mono">${f.fix}</span>` : html`<span class="faint">${t("no fix yet")}</span>`}</td>
         <td>${exIcons(f.vuln)}</td></tr>`)}
       </tbody></table>` : html`<div class="empty">${icon("lucide:shield-check")}<b>${t("Nothing matches")}</b></div>`;

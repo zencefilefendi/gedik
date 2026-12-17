@@ -660,6 +660,10 @@ pub struct Finding {
     /// RustSec informational advisory: "unmaintained", "unsound" or
     /// "notice" (only when every matching range says so).
     pub notice: Option<String>,
+    /// The vulnerable functions the advisory names (Go "pkg/path.Func",
+    /// RustSec "crate::path::fn"); empty when it names none. If your code
+    /// never reaches them, the finding may not apply to you.
+    pub symbols: Vec<String>,
 }
 
 impl Finding {
@@ -717,28 +721,29 @@ pub struct Report {
 
 /// Per (dependency index, vulnerability id): any confirmed range hit, the
 /// fixed versions of the hit ranges (None once a hit range has no fix), the
-/// advisories involved, the informational kind shared by every hit range.
-type HitAcc = (bool, Option<BTreeSet<String>>, BTreeSet<String>, Option<String>);
+/// advisories involved, the informational kind shared by every hit range,
+/// the vulnerable functions named by the hit ranges.
+type HitAcc = (bool, Option<BTreeSet<String>>, BTreeSet<String>, Option<String>, BTreeSet<String>);
 
 /// Match deps against the library. Findings are sorted most urgent first:
 /// exploited (KEV), then by severity, EPSS and CVSS.
 pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
     let mut q = conn.prepare_cached(
-        "SELECT vuln_id, introduced, fixed, versions, advisory, notice FROM packages WHERE ecosystem = ?1 AND nname = ?2",
+        "SELECT vuln_id, introduced, fixed, versions, advisory, notice, symbols FROM packages WHERE ecosystem = ?1 AND nname = ?2",
     )?;
     let mut hits: BTreeMap<(usize, String), HitAcc> = BTreeMap::new();
     for (i, d) in deps.iter().enumerate() {
         let rows = q.query_map(params![d.ecosystem, norm_name(&d.ecosystem, &d.name)], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?, r.get::<_, String>(5)?))
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?, r.get::<_, String>(5)?, r.get::<_, String>(6)?))
         })?;
         for row in rows {
-            let (vid, intro, fixed, versions, adv, notice) = row?;
+            let (vid, intro, fixed, versions, adv, notice, syms) = row?;
             let hit = check(&d.ecosystem, &d.version, &intro, &fixed, &versions);
             if hit == Hit::NotAffected {
                 continue;
             }
             let notice = (!notice.is_empty()).then_some(notice);
-            let e = hits.entry((i, vid)).or_insert_with(|| (false, Some(BTreeSet::new()), BTreeSet::new(), notice.clone()));
+            let e = hits.entry((i, vid)).or_insert_with(|| (false, Some(BTreeSet::new()), BTreeSet::new(), notice.clone(), BTreeSet::new()));
             if e.3 != notice {
                 e.3 = None; // a plain advisory for the same vulnerability wins
             }
@@ -753,12 +758,13 @@ pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
             if !adv.is_empty() {
                 e.2.insert(adv);
             }
+            e.4.extend(syms.split_whitespace().map(str::to_string));
         }
     }
 
     let mut cards: HashMap<String, Option<Card>> = HashMap::new();
     let mut findings = Vec::new();
-    for ((i, vid), (confirmed, fixes, advs, notice)) in hits {
+    for ((i, vid), (confirmed, fixes, advs, notice, symbols)) in hits {
         let card = match cards.get(&vid) {
             Some(c) => c.clone(),
             None => {
@@ -769,7 +775,7 @@ pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
         };
         let Some(vuln) = card else { continue };
         let fix = fixes.and_then(|f| f.into_iter().map(|f| (Ver::parse_in(&deps[i].ecosystem, &f), f)).max_by(|a, b| a.0.cmp(&b.0)).map(|x| x.1));
-        findings.push(Finding { dep: deps[i].clone(), vuln, fix, unconfirmed: !confirmed, advisories: advs.into_iter().collect(), notice });
+        findings.push(Finding { dep: deps[i].clone(), vuln, fix, unconfirmed: !confirmed, advisories: advs.into_iter().collect(), notice, symbols: symbols.into_iter().collect() });
     }
     findings.sort_by(|a, b| urgency(b).partial_cmp(&urgency(a)).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.dep.cmp(&b.dep)));
 
@@ -1139,7 +1145,7 @@ mod tests {
         c.execute("INSERT INTO vulns (id, title, severity, cvss, kev, source) VALUES ('CVE-1','log4shell','CRITICAL',10.0,1,'nvd')", []).unwrap();
         c.execute("INSERT INTO vulns (id, title, severity, cvss, source) VALUES ('CVE-2','other','MEDIUM',5.0,'nvd')", []).unwrap();
         c.execute("INSERT INTO vulns (id, title, severity, source) VALUES ('CVE-3','vague','HIGH','osv')", []).unwrap();
-        let r = |id, eco, name, i, f, v| db::upsert_package(&c, id, "GHSA-x", &db::PackageRange { ecosystem: eco, name, introduced: i, fixed: f, versions: v, notice: "" }).unwrap();
+        let r = |id, eco, name, i, f, v| db::upsert_package(&c, id, "GHSA-x", &db::PackageRange { ecosystem: eco, name, introduced: i, fixed: f, versions: v, notice: "", symbols: "" }).unwrap();
         // log4j-style: several ranges; 2.14.1 sits in two of them -> the fix must
         // leave both, so the highest fixed version wins
         r("CVE-1", "Maven", "org.apache.logging.log4j:log4j-core", "2.0", "2.12.2", "");
@@ -1149,7 +1155,7 @@ mod tests {
         // advisories disagree (python-jose style): one fixed, one "last affected" -> no promised fix
         c.execute("INSERT INTO vulns (id, title, severity, source) VALUES ('CVE-4','jose','HIGH','nvd')", []).unwrap();
         r("CVE-4", "PyPI", "python-jose", "0", "3.4.0", "");
-        db::upsert_package(&c, "CVE-4", "PYSEC-y", &db::PackageRange { ecosystem: "PyPI", name: "python_jose", introduced: "0", fixed: "> 3.5.0", versions: "", notice: "" }).unwrap();
+        db::upsert_package(&c, "CVE-4", "PYSEC-y", &db::PackageRange { ecosystem: "PyPI", name: "python_jose", introduced: "0", fixed: "> 3.5.0", versions: "", notice: "", symbols: "" }).unwrap();
         r("CVE-3", "PyPI", "django", "", "", "");
         let deps = vec![
             Dep::new("Maven", "org.apache.logging.log4j:log4j-core", "2.14.1").unwrap(),
@@ -1210,7 +1216,7 @@ mod tests {
         let c = db::open(&p).unwrap();
         let rng = |id: &str, name: &str, notice: &str| {
             c.execute("INSERT OR IGNORE INTO vulns (id, title, source) VALUES (?1, ?1, 'osv')", [id]).unwrap();
-            db::upsert_package(&c, id, id, &db::PackageRange { ecosystem: "crates.io", name, introduced: "0.0.0-0", fixed: "", versions: "", notice }).unwrap();
+            db::upsert_package(&c, id, id, &db::PackageRange { ecosystem: "crates.io", name, introduced: "0.0.0-0", fixed: "", versions: "", notice, symbols: "" }).unwrap();
         };
         rng("RUSTSEC-1", "chrono", "unmaintained");
         rng("RUSTSEC-2", "lru", "unsound");
@@ -1231,8 +1237,8 @@ mod tests {
         assert!(!fails(&only_notice, "any"));
         assert!(only_notice.upgrades.is_empty());
         // the plan picks the higher fix the ecosystem's way: 1.0.post1 > 1.0
-        db::upsert_package(&c, "PYSEC-1", "PYSEC-1", &db::PackageRange { ecosystem: "PyPI", name: "beaker", introduced: "0", fixed: "1.6.5", versions: "", notice: "" }).unwrap();
-        db::upsert_package(&c, "PYSEC-2", "PYSEC-2", &db::PackageRange { ecosystem: "PyPI", name: "beaker", introduced: "0", fixed: "1.6.5.post1", versions: "", notice: "" }).unwrap();
+        db::upsert_package(&c, "PYSEC-1", "PYSEC-1", &db::PackageRange { ecosystem: "PyPI", name: "beaker", introduced: "0", fixed: "1.6.5", versions: "", notice: "", symbols: "" }).unwrap();
+        db::upsert_package(&c, "PYSEC-2", "PYSEC-2", &db::PackageRange { ecosystem: "PyPI", name: "beaker", introduced: "0", fixed: "1.6.5.post1", versions: "", notice: "", symbols: "" }).unwrap();
         c.execute("INSERT INTO vulns (id, title, source) VALUES ('PYSEC-1','a','osv'), ('PYSEC-2','b','osv')", []).unwrap();
         let py = scan(&c, &[Dep::new("PyPI", "beaker", "1.6.4").unwrap()]).unwrap();
         assert_eq!(py.upgrades[0].to.as_deref(), Some("1.6.5.post1"));
@@ -1274,5 +1280,32 @@ mod tests {
         // Debian epochs and ordinary versions stay
         assert_eq!(Dep::new("Debian", "libc6", "1:2.36-9").unwrap().version, "1:2.36-9");
         assert_eq!(Dep::new("Go", "x", "v0.0.0-20230101000000-abcdef123456").unwrap().version, "v0.0.0-20230101000000-abcdef123456");
+    }
+
+    #[test]
+    fn findings_carry_the_vulnerable_functions() {
+        let dir = std::env::temp_dir().join(format!("gedik-symbols-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let c = db::open(&dir.join("t.db")).unwrap();
+        let rng = |id: &str, intro: &str, fixed: &str, symbols: &str| {
+            c.execute("INSERT OR IGNORE INTO vulns (id) VALUES (?1)", params![id]).unwrap();
+            db::upsert_package(&c, id, id, &db::PackageRange { ecosystem: "Go", name: "golang.org/x/net", introduced: intro, fixed, versions: "", notice: "", symbols }).unwrap();
+        };
+        // two ranges of one advisory naming different functions: both listed once
+        rng("GO-1", "0", "0.17.0", "golang.org/x/net/http2.Server.ServeConn golang.org/x/net/http2.serverConn.serve");
+        rng("GO-1", "0.18.0", "0.18.1", "golang.org/x/net/http2.serverConn.serve golang.org/x/net/html");
+        rng("GO-2", "0", "0.20.0", "");
+        let rep = scan(&c, &[Dep::new("Go", "golang.org/x/net", "v0.16.0").unwrap()]).unwrap();
+        let by = |id: &str| rep.findings.iter().find(|f| f.vuln.id == id).unwrap();
+        assert_eq!(by("GO-1").symbols, ["golang.org/x/net/http2.Server.ServeConn", "golang.org/x/net/http2.serverConn.serve"]);
+        assert!(by("GO-2").symbols.is_empty());
+        let rep = scan(&c, &[Dep::new("Go", "golang.org/x/net", "v0.18.0").unwrap()]).unwrap();
+        assert_eq!(rep.findings.iter().find(|f| f.vuln.id == "GO-1").unwrap().symbols, ["golang.org/x/net/html", "golang.org/x/net/http2.serverConn.serve"]);
+        let sarif = crate::sarif::report(&[crate::sarif::Scanned { file: "go.mod", content: "", report: &rep }], "");
+        let msg = sarif["runs"][0]["results"].as_array().unwrap().iter().find(|r| r["ruleId"] == "GO-1").unwrap()["message"]["text"].as_str().unwrap().to_string();
+        assert!(msg.ends_with("Vulnerable code: golang.org/x/net/html, golang.org/x/net/http2.serverConn.serve."), "{msg}");
+        let many: Vec<String> = (0..8).map(|i| format!("f{i}")).collect();
+        assert_eq!(crate::sarif::symbol_list(&many, 3), "f0, f1, f2 and 5 more");
+        std::fs::remove_dir_all(&dir).ok();
     }
 }
