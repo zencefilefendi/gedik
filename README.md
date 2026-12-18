@@ -107,6 +107,16 @@ gedik scan sbom.cdx.json --fail-on high       # exit 3 on critical/high or anyth
 
 `--fail-on` takes `kev`, `critical`, `high` or `any`. Advisories that name a package without any version data are listed separately and never counted as hits. `--sarif` writes one rule per vulnerability and one result per affected dependency, pointing at the manifest line that names it, with GitHub's `security-severity` from the CVSS score; upload it with `github/codeql-action/upload-sarif`.
 
+**Accepting a finding.** A finding you have looked at and decided does not apply goes in `.gedikignore` (in the directory you run from or scan, or `--ignore-file <path>`), with a reason and, best, an end date:
+
+```text
+# id               [package]   [until=YYYY-MM-DD]   # reason
+CVE-2023-1234      lodash      until=2027-03-01     # only used by the test suite
+GHSA-abcd-efgh-ijkl                                 # the server never parses untrusted YAML
+```
+
+The id can be the CVE or any advisory id of the finding; without a package the rule covers every package it hits. Accepted findings are still listed, with the reason, but leave the counts, the upgrade plan and `--fail-on`; in SARIF they are suppressed (status *accepted*, with the reason as justification), so code scanning shows them as dismissed instead of losing them. After its `until` date a rule stops applying and Gedik says so, and a rule that matches nothing is reported too, so the file does not rot. A malformed line is an error, not a silent skip.
+
 ### In GitHub Actions
 
 The action downloads the command-line build (no GUI libraries) and the scan library, rebuilt every day from all sources by [`scan-db.yml`](.github/workflows/scan-db.yml) and published on the [`scan-db`](https://github.com/zencefilefendi/gedik/releases/tag/scan-db) pre-release (both checked against their SHA-256), scans, writes SARIF and a summary table, and can fail the job:
@@ -118,11 +128,12 @@ permissions:
 steps:
   - uses: actions/checkout@v5
   - id: gedik
-    uses: zencefilefendi/gedik@v0.9.0
+    uses: zencefilefendi/gedik@v0.13.0
     with:
       fail-on: high          # optional: kev, critical, high or any
       # files: defaults to "." (every lockfile and SBOM in the repository);
       # or list files, globs and directories, one per line
+      # ignore-file: defaults to .gedikignore when the repository has one
   - uses: github/codeql-action/upload-sarif@v4
     if: always()
     with:

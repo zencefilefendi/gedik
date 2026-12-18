@@ -26,7 +26,8 @@ fn security_severity(f: &Finding) -> Option<String> {
 }
 
 fn level(f: &Finding) -> &'static str {
-    if !f.counted() {
+    // an accepted finding keeps its real level; the suppression says it is accepted
+    if f.unconfirmed || f.is_notice() {
         return "note";
     }
     if f.vuln.kev {
@@ -151,7 +152,7 @@ pub fn report(scans: &[Scanned], last_sync: &str) -> Value {
             if let Some(line) = locate(s.content, &f.dep.name, &f.dep.version) {
                 loc["physicalLocation"]["region"] = json!({ "startLine": line });
             }
-            json!({
+            let mut result = json!({
                 "ruleId": f.vuln.id,
                 "ruleIndex": index[f.vuln.id.as_str()],
                 "level": level(f),
@@ -165,7 +166,12 @@ pub fn report(scans: &[Scanned], last_sync: &str) -> Value {
                     "fixedIn": f.fix, "kev": f.vuln.kev, "epss": f.vuln.epss, "notice": f.notice,
                     "unconfirmed": f.unconfirmed, "advisories": f.advisories, "symbols": f.symbols,
                 },
-            })
+            });
+            if let Some(reason) = &f.ignored {
+                let why = if reason.is_empty() { "Accepted in .gedikignore".to_string() } else { format!("Accepted in .gedikignore: {reason}") };
+                result["suppressions"] = json!([{ "kind": "external", "status": "accepted", "justification": why }]);
+            }
+            result
         })
         .collect();
     json!({

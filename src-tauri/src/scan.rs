@@ -907,6 +907,8 @@ pub struct Finding {
     /// RustSec "crate::path::fn"); empty when it names none. If your code
     /// never reaches them, the finding may not apply to you.
     pub symbols: Vec<String>,
+    /// Accepted in a .gedikignore: the reason given there. Listed, not counted.
+    pub ignored: Option<String>,
 }
 
 impl Finding {
@@ -919,7 +921,7 @@ impl Finding {
 
     /// Counted in the summary, the CLI list, `--fail-on` and notifications.
     pub fn counted(&self) -> bool {
-        !self.unconfirmed && !self.is_notice()
+        !self.unconfirmed && !self.is_notice() && self.ignored.is_none()
     }
 }
 
@@ -937,6 +939,8 @@ pub struct Summary {
     pub unconfirmed: usize,
     /// Maintenance notices (unmaintained / notice), not counted as vulnerabilities.
     pub notices: usize,
+    /// Findings accepted in a .gedikignore, not counted.
+    pub ignored: usize,
     pub fixable: usize,
 }
 
@@ -1018,20 +1022,52 @@ pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
         };
         let Some(vuln) = card else { continue };
         let fix = fixes.and_then(|f| f.into_iter().map(|f| (Ver::parse_in(&deps[i].ecosystem, &f), f)).max_by(|a, b| a.0.cmp(&b.0)).map(|x| x.1));
-        findings.push(Finding { dep: deps[i].clone(), vuln, fix, unconfirmed: !confirmed, advisories: advs.into_iter().collect(), notice, symbols: symbols.into_iter().collect() });
+        findings.push(Finding { dep: deps[i].clone(), vuln, fix, unconfirmed: !confirmed, advisories: advs.into_iter().collect(), notice, symbols: symbols.into_iter().collect(), ignored: None });
     }
     findings.sort_by(|a, b| urgency(b).partial_cmp(&urgency(a)).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.dep.cmp(&b.dep)));
 
-    let mut s = Summary { deps: deps.len(), ..Default::default() };
+    let s = summarize(deps.len(), &findings);
+    let ecos: BTreeSet<&str> = deps.iter().map(|d| d.ecosystem.as_str()).collect();
+    let mut missing = Vec::new();
+    for e in ecos {
+        let n: i64 = conn.query_row("SELECT EXISTS(SELECT 1 FROM packages WHERE ecosystem = ?1)", [e], |r| r.get(0))?;
+        if n == 0 {
+            missing.push(e.to_string());
+        }
+    }
+    let upgrades = upgrade_plan(&findings);
+    Ok(Report { summary: s, findings, upgrades, missing_ecosystems: missing })
+}
+
+/// Accept findings named in a .gedikignore (see `ignore`): they stay in the
+/// report, marked, and leave the counts, the upgrade plan and `--fail-on`.
+/// `used[i]` is set for every rule that matched something.
+pub fn apply_ignores(report: &mut Report, rules: &[crate::ignore::Rule], today: &str, used: &mut [bool]) {
+    for f in &mut report.findings {
+        if let Some(i) = rules.iter().position(|r| r.active(today) && r.matches(f)) {
+            used[i] = true;
+            f.ignored = Some(rules[i].reason.clone());
+        }
+    }
+    report.summary = summarize(report.summary.deps, &report.findings);
+    report.upgrades = upgrade_plan(&report.findings);
+}
+
+fn summarize(deps: usize, findings: &[Finding]) -> Summary {
+    let mut s = Summary { deps, ..Default::default() };
     let mut seen = BTreeSet::new();
     let mut affected = BTreeSet::new();
-    for f in &findings {
+    for f in findings {
         if f.unconfirmed {
             s.unconfirmed += 1;
             continue;
         }
         if f.is_notice() {
             s.notices += 1;
+            continue;
+        }
+        if f.ignored.is_some() {
+            s.ignored += 1;
             continue;
         }
         affected.insert(&f.dep);
@@ -1051,17 +1087,7 @@ pub fn scan(conn: &Connection, deps: &[Dep]) -> Result<Report> {
     }
     s.vulns = seen.len();
     s.affected_deps = affected.len();
-
-    let ecos: BTreeSet<&str> = deps.iter().map(|d| d.ecosystem.as_str()).collect();
-    let mut missing = Vec::new();
-    for e in ecos {
-        let n: i64 = conn.query_row("SELECT EXISTS(SELECT 1 FROM packages WHERE ecosystem = ?1)", [e], |r| r.get(0))?;
-        if n == 0 {
-            missing.push(e.to_string());
-        }
-    }
-    let upgrades = upgrade_plan(&findings);
-    Ok(Report { summary: s, findings, upgrades, missing_ecosystems: missing })
+    s
 }
 
 fn upgrade_plan(findings: &[Finding]) -> Vec<Upgrade> {
@@ -1541,6 +1567,47 @@ mod tests {
         c.execute("INSERT INTO vulns (id, title, source) VALUES ('PYSEC-1','a','osv'), ('PYSEC-2','b','osv')", []).unwrap();
         let py = scan(&c, &[Dep::new("PyPI", "beaker", "1.6.4").unwrap()]).unwrap();
         assert_eq!(py.upgrades[0].to.as_deref(), Some("1.6.5.post1"));
+    }
+
+    #[test]
+    fn gedikignore_accepts_findings() {
+        let dir = std::env::temp_dir().join(format!("gedik-ignore-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("t.db");
+        let _ = std::fs::remove_file(&p);
+        let c = db::open(&p).unwrap();
+        c.execute("INSERT INTO vulns (id, title, source, severity) VALUES ('CVE-2099-9', 't', 'osv', 'HIGH')", []).unwrap();
+        for name in ["lodash", "minimist"] {
+            db::upsert_package(&c, "CVE-2099-9", "GHSA-aaaa-bbbb-cccc", &db::PackageRange { ecosystem: "npm", name, introduced: "0", fixed: "2.0.0", versions: "", notice: "", symbols: "" }).unwrap();
+        }
+        let deps = ["lodash", "minimist"].map(|n| Dep::new("npm", n, "1.0.0").unwrap());
+        let fresh = || scan(&c, &deps).unwrap();
+        let rules = |text: &str| crate::ignore::parse(".gedikignore", text).unwrap();
+
+        // by the GHSA alias, one package: the other stays counted
+        let mut rep = fresh();
+        let r = rules("GHSA-aaaa-bbbb-cccc LoDash # test only");
+        let mut used = vec![false];
+        apply_ignores(&mut rep, &r, "2026-12-18", &mut used);
+        assert!(used[0]);
+        let lodash = rep.findings.iter().find(|f| f.dep.name == "lodash").unwrap();
+        assert_eq!(lodash.ignored.as_deref(), Some("test only"));
+        assert_eq!((rep.summary.vulns, rep.summary.affected_deps, rep.summary.ignored), (1, 1, 1));
+        assert_eq!(rep.upgrades.len(), 1);
+        assert!(fails(&rep, "high"));
+
+        // the id alone covers every package: nothing left to fail on
+        let mut rep = fresh();
+        apply_ignores(&mut rep, &rules("cve-2099-9"), "2026-12-18", &mut [false]);
+        assert_eq!((rep.summary.vulns, rep.summary.ignored), (0, 2));
+        assert!(!fails(&rep, "any") && rep.upgrades.is_empty());
+
+        // expired: no effect, not marked used
+        let mut rep = fresh();
+        let mut used = vec![false];
+        apply_ignores(&mut rep, &rules("CVE-2099-9 until=2026-12-17"), "2026-12-18", &mut used);
+        assert!(!used[0] && fails(&rep, "high") && rep.summary.ignored == 0);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

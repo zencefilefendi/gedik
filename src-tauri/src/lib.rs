@@ -10,6 +10,7 @@ mod db;
 mod enrich;
 mod feeds;
 mod fixfuncs;
+mod ignore;
 mod playbook;
 #[cfg(all(feature = "gui", target_os = "macos"))]
 mod menu;

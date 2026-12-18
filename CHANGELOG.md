@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **`.gedikignore`: accept a finding with a reason and an end date.**
+  `gedik scan` and the Action read it from the working directory and the
+  directories scanned (or `--ignore-file`); a rule is `id [package]
+  [until=YYYY-MM-DD] # reason`, by CVE or any advisory id. Accepted
+  findings stay in the output with their reason but leave the counts, the
+  upgrade plan and `--fail-on`; SARIF marks them suppressed (*accepted*,
+  reason as justification). Expired rules stop applying and are reported,
+  so are rules that match nothing; a malformed line is an error. The
+  Action gains an `ignore-file` input and an *Accepted* column.
+
 ## 0.12.0 — 2026-12-18
 
 - **Five more ecosystems in Projects and `gedik scan`**: Elixir `mix.lock`,

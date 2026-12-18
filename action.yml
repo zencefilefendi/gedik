@@ -14,6 +14,10 @@ inputs:
     description: Fail the step on kev, critical, high or any finding. Empty (the default) never fails.
     required: false
     default: ""
+  ignore-file:
+    description: Accepted findings, one rule per line (id [package] [until=YYYY-MM-DD] # reason). Empty (the default) uses .gedikignore in the working directory and in the directories scanned, if there is one.
+    required: false
+    default: ""
   sarif:
     description: Where to write the SARIF file.
     required: false
@@ -71,6 +75,7 @@ runs:
         FILES: ${{ inputs.files }}
         FAIL_ON: ${{ inputs.fail-on }}
         SARIF: ${{ inputs.sarif }}
+        IGNORE_FILE: ${{ inputs.ignore-file }}
       run: |
         set -uo pipefail
         shopt -s globstar nullglob
@@ -81,9 +86,12 @@ runs:
           [ ${#matched[@]} -gt 0 ] || { echo "::error::no file matches $pat"; exit 1; }
           files+=( "${matched[@]}" )
         done
+        opts=()
+        [ -z "$IGNORE_FILE" ] || opts=( --ignore-file "$IGNORE_FILE" )
         mkdir -p "$(dirname "$SARIF")"
-        gedik scan "${files[@]}" --sarif > "$SARIF" || { echo "::error::gedik scan failed"; exit 1; }
-        gedik scan "${files[@]}" --json > "$RUNNER_TEMP/gedik.json" || exit 1
+        # warnings (expired or unused ignore rules) are printed by this first run only
+        gedik scan "${files[@]}" "${opts[@]}" --sarif > "$SARIF" || { echo "::error::gedik scan failed"; exit 1; }
+        gedik scan "${files[@]}" "${opts[@]}" --json > "$RUNNER_TEMP/gedik.json" 2>/dev/null || exit 1
         python3 - "$RUNNER_TEMP/gedik.json" <<'PY'
         import json, os, sys
         data = json.load(open(sys.argv[1]))
@@ -91,10 +99,10 @@ runs:
         total = sum(s["report"]["summary"]["vulns"] for s in scans)
         synced = scans[0]["library"]["last_sync"] if scans else ""
         lines = ["### Gedik scan", "", f"Library synced {synced}.", "",
-                 "| File | Dependencies | Vulnerabilities | Critical | High | Exploited (KEV) | Fixable |", "|---|---:|---:|---:|---:|---:|---:|"]
+                 "| File | Dependencies | Vulnerabilities | Critical | High | Exploited (KEV) | Fixable | Accepted |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
         for s in scans:
             m = s["report"]["summary"]
-            lines.append(f"| `{s['file']}` | {m['deps']} | {m['vulns']} | {m['critical']} | {m['high']} | {m['kev']} | {m['fixable']} |")
+            lines.append(f"| `{s['file']}` | {m['deps']} | {m['vulns']} | {m['critical']} | {m['high']} | {m['kev']} | {m['fixable']} | {m.get('ignored', 0)} |")
         for s in scans:
             for u in s["report"]["upgrades"][:20]:
                 to = u["to"] or "no fix yet"
@@ -106,7 +114,7 @@ runs:
         PY
         echo "sarif=$SARIF" >> "$GITHUB_OUTPUT"
         if [ -n "$FAIL_ON" ]; then
-          gedik scan "${files[@]}" --fail-on "$FAIL_ON" > /dev/null
+          gedik scan "${files[@]}" "${opts[@]}" --fail-on "$FAIL_ON" > /dev/null 2>&1
           code=$?
           if [ $code = 3 ]; then echo "::error::Gedik found vulnerabilities at or above '$FAIL_ON'"; exit 1; fi
           [ $code = 0 ] || exit 1

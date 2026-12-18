@@ -639,11 +639,11 @@ fn cmd_sync(full: bool) -> i32 {
 
 /// `gedik scan <file> [--json] [--fail-on kev|critical|high|any]`.
 fn cmd_scan(args: &[String]) -> i32 {
-    let (pos, opts) = match parse_args(args, &["fail-on", "library"]) {
+    let (pos, opts) = match parse_args(args, &["fail-on", "library", "ignore-file"]) {
         Ok(x) => x,
         Err(e) => return fail("scan", e),
     };
-    if let Err(e) = check_known(&opts, &["json", "sarif", "fail-on", "library"]) {
+    if let Err(e) = check_known(&opts, &["json", "sarif", "fail-on", "library", "ignore-file"]) {
         return fail("scan", e);
     }
     if has(&opts, "json") && has(&opts, "sarif") {
@@ -654,7 +654,7 @@ fn cmd_scan(args: &[String]) -> i32 {
         return fail("scan", "--fail-on takes kev, critical, high or any");
     }
     if pos.is_empty() {
-        return fail("scan", "usage: gedik scan <lockfile|sbom.json|directory>... [--json | --sarif] [--fail-on kev|critical|high|any] [--library <db>]");
+        return fail("scan", "usage: gedik scan <lockfile|sbom.json|directory>... [--json | --sarif] [--fail-on kev|critical|high|any] [--ignore-file <path>] [--library <db>]");
     }
     // A directory stands for every manifest under it. Those are found by
     // name, so one that turns out not to parse is skipped with a warning;
@@ -704,6 +704,24 @@ fn cmd_scan(args: &[String]) -> i32 {
             Err(e) => return fail("scan", e),
         }
     }
+    let rules = match ignore_rules(opt(&opts, "ignore-file"), &pos) {
+        Ok(r) => r,
+        Err(e) => return fail("scan", e),
+    };
+    if !rules.is_empty() {
+        let today = time::OffsetDateTime::now_utc().date().to_string();
+        let mut used = vec![false; rules.len()];
+        for r in &mut reports {
+            scan::apply_ignores(r, &rules, &today, &mut used);
+        }
+        for (r, used) in rules.iter().zip(used) {
+            if !r.active(&today) {
+                eprintln!("gedik scan: {}: {} expired on {}, it no longer applies", r.at, r.id, r.until.as_deref().unwrap_or(""));
+            } else if !used {
+                eprintln!("gedik scan: {}: {} matched no finding (fixed? then remove the line)", r.at, r.id);
+            }
+        }
+    }
     let last_sync = db::get_setting(&conn, "last_sync");
     if has(&opts, "json") {
         let one = |i: usize| json!({ "file": inputs[i].0, "kind": inputs[i].2, "report": reports[i], "library": { "last_sync": last_sync } });
@@ -724,6 +742,29 @@ fn cmd_scan(args: &[String]) -> i32 {
         }
     }
     if reports.iter().any(|r| scan::fails(r, fail_on)) { 3 } else { 0 }
+}
+
+/// The rules of `--ignore-file`, else of every `.gedikignore` in the working
+/// directory and in the directories scanned (each read once).
+fn ignore_rules(explicit: Option<&str>, args: &[&str]) -> anyhow::Result<Vec<crate::ignore::Rule>> {
+    let files: Vec<std::path::PathBuf> = match explicit {
+        Some(p) => vec![std::path::PathBuf::from(p)],
+        None => {
+            let mut seen = std::collections::BTreeSet::new();
+            std::iter::once(".".to_string())
+                .chain(args.iter().filter(|a| std::path::Path::new(a).is_dir()).map(|a| a.to_string()))
+                .map(|d| std::path::Path::new(&d).join(".gedikignore"))
+                .filter(|p| p.is_file() && seen.insert(std::fs::canonicalize(p).unwrap_or_else(|_| p.clone())))
+                .collect()
+        }
+    };
+    let mut rules = Vec::new();
+    for f in files {
+        let name = f.to_string_lossy().trim_start_matches("./").to_string();
+        let content = std::fs::read_to_string(&f).map_err(|e| anyhow::anyhow!("{name}: {e}"))?;
+        rules.extend(crate::ignore::parse(&name, &content)?);
+    }
+    Ok(rules)
 }
 
 fn print_scan(st: &Style, file: &str, kind: &str, report: &scan::Report) {
@@ -751,6 +792,13 @@ fn print_scan(st: &Style, file: &str, kind: &str, report: &scan::Report) {
     if s.notices > 0 {
         let names: std::collections::BTreeSet<String> = report.findings.iter().filter(|f| f.is_notice() && !f.unconfirmed).map(|f| format!("{}@{}", f.dep.name, f.dep.version)).collect();
         println!("  {} maintenance notices (unmaintained, not counted): {}", s.notices, names.into_iter().collect::<Vec<_>>().join(", "));
+    }
+    if s.ignored > 0 {
+        println!("  {} accepted in .gedikignore (not counted):", s.ignored);
+        for f in report.findings.iter().filter(|f| f.ignored.is_some() && !f.unconfirmed && !f.is_notice()) {
+            let why = f.ignored.as_deref().filter(|r| !r.is_empty()).map(|r| format!(" — {r}")).unwrap_or_default();
+            println!("    {} {}@{}{why}", f.vuln.id, f.dep.name, f.dep.version);
+        }
     }
     if s.unconfirmed > 0 {
         println!("  {} advisories name a dependency without version data (not counted)", s.unconfirmed);
